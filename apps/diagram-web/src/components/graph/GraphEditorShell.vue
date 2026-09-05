@@ -149,6 +149,7 @@ function currentSvgText(): string | null {
   )
   const bounds = computeGraphBounds(props.diagramType, editor.elements, editor.positions, {
     maxY: props.diagramType === 'UML_SEQUENCE' ? 160 + (maxOrder + 1) * 64 : undefined,
+    connections: editor.connections,
   })
   return buildExportSvg(svg, bounds, document_.metadata.name)
 }
@@ -159,6 +160,15 @@ function handleExportSvg(): void {
   if (svgText === null || document_ === null) return
   downloadSvg(svgText, exportFilename(document_.metadata.name, 'svg'))
   tracker().track({ type: 'export_svg', props: { diagramType: props.diagramType } })
+  tracker().track({
+    type: 'diagram_exported',
+    props: {
+      diagramType: props.diagramType,
+      exportType: 'svg',
+      elementCount: editor.elementCount,
+      connectionCount: editor.connectionCount,
+    },
+  })
 }
 
 async function handleExportPng(): Promise<void> {
@@ -167,6 +177,15 @@ async function handleExportPng(): Promise<void> {
   if (svgText === null || document_ === null) return
   await downloadPng(svgText, exportFilename(document_.metadata.name, 'png'))
   tracker().track({ type: 'export_png', props: { diagramType: props.diagramType } })
+  tracker().track({
+    type: 'diagram_exported',
+    props: {
+      diagramType: props.diagramType,
+      exportType: 'png',
+      elementCount: editor.elementCount,
+      connectionCount: editor.connectionCount,
+    },
+  })
 }
 
 function handleExportJson(): void {
@@ -174,12 +193,37 @@ function handleExportJson(): void {
   if (document_ === null) return
   downloadJson(JSON.stringify(document_, null, 2), exportFilename(document_.metadata.name, 'json'))
   tracker().track({ type: 'export_json', props: { diagramType: props.diagramType } })
+  tracker().track({
+    type: 'diagram_exported',
+    props: {
+      diagramType: props.diagramType,
+      exportType: 'json',
+      elementCount: editor.elementCount,
+      connectionCount: editor.connectionCount,
+    },
+  })
 }
 
 /* ---------------- 云端 ---------------- */
 
+function trackDraftOpened(): void {
+  tracker().track({
+    type: 'diagram_opened',
+    props: { diagramType: props.diagramType, source: 'draft' },
+  })
+}
+
 function onCloudSaved(diagramId: string): void {
   tracker().track({ type: 'save_cloud', props: { mode: 'create', diagramType: props.diagramType } })
+  tracker().track({
+    type: 'diagram_saved',
+    props: {
+      diagramType: props.diagramType,
+      mode: 'create',
+      elementCount: editor.elementCount,
+      connectionCount: editor.connectionCount,
+    },
+  })
   cloudSavedTip.value = '已保存到云端 ✓'
   setTimeout(() => (cloudSavedTip.value = null), 2400)
   void editor.loadCloudDiagram(diagramId)
@@ -223,7 +267,16 @@ onMounted(() => {
       (ready) => {
         if (!ready) return
         stop()
-        if (userStore.isLoggedIn) void editor.loadCloudDiagram(diagramId)
+        if (userStore.isLoggedIn) {
+          void editor.loadCloudDiagram(diagramId).then((ok) => {
+            if (ok) {
+              tracker().track({
+                type: 'diagram_opened',
+                props: { diagramType: props.diagramType, source: 'cloud' },
+              })
+            }
+          })
+        }
       },
       { immediate: true },
     )
@@ -256,7 +309,15 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
         <div v-if="editor.pendingDraft !== null" class="workbench__draft-banner" role="status">
           <span>检测到 {{ draftTime }} 的未完成草稿</span>
           <span class="workbench__draft-actions">
-            <button type="button" @click="editor.restoreDraft()">恢复</button>
+            <button
+              type="button"
+              @click="
+                editor.restoreDraft()
+                trackDraftOpened()
+              "
+            >
+              恢复
+            </button>
             <button type="button" @click="editor.discardDraft()">忽略</button>
           </span>
         </div>

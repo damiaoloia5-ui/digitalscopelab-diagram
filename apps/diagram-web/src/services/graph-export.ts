@@ -1,5 +1,6 @@
-import type { GraphDiagramType, GraphElement } from '@digitalscopelab/diagram-core'
+import type { GraphConnection, GraphDiagramType, GraphElement } from '@digitalscopelab/diagram-core'
 
+import { routeBounds, routeGraphEdge } from './graph-edge-routing'
 import { measureGraphElement } from './graph-measure'
 
 /**
@@ -34,7 +35,7 @@ export function computeGraphBounds(
   type: GraphDiagramType,
   elements: GraphElement[],
   positions: Record<string, { x: number; y: number }>,
-  extra?: { maxY?: number },
+  extra?: { maxY?: number; connections?: GraphConnection[] },
 ): GraphExportBounds {
   let minX = Number.POSITIVE_INFINITY
   let minY = Number.POSITIVE_INFINITY
@@ -48,6 +49,20 @@ export function computeGraphBounds(
     minY = Math.min(minY, position.y)
     maxX = Math.max(maxX, position.x + size.width)
     maxY = Math.max(maxY, position.y + size.height)
+  }
+  // 连线几何（折线/自环）+ 标签必须完整进入取景，导出不裁切
+  if (type !== 'UML_SEQUENCE' && (extra?.connections?.length ?? 0) > 0) {
+    const elementMap = new Map(elements.map((element) => [element.id, element]))
+    const routes = (extra?.connections ?? [])
+      .map((connection) => routeGraphEdge(type, elementMap, positions, connection)?.points ?? null)
+      .filter((route): route is Array<{ x: number; y: number }> => route !== null)
+    const edgeBox = routeBounds(routes)
+    if (edgeBox !== null) {
+      minX = Math.min(minX, edgeBox.minX)
+      minY = Math.min(minY, edgeBox.minY)
+      maxX = Math.max(maxX, edgeBox.maxX)
+      maxY = Math.max(maxY, edgeBox.maxY)
+    }
   }
   if (extra?.maxY !== undefined) maxY = Math.max(maxY, extra.maxY)
   if (!Number.isFinite(minX)) return { minX: 0, minY: 0, width: PADDING * 2, height: PADDING * 2 }

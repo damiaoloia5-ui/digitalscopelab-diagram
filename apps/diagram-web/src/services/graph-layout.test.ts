@@ -7,9 +7,11 @@ import {
   parseDocumentV2,
   sampleClassDocument,
   type GraphDocumentV2,
+  type GraphElement,
 } from '@digitalscopelab/diagram-core'
 
-import { elementRect, routeGraphEdge } from './graph-edge-routing'
+import { computeGraphBounds } from './graph-export'
+import { elementRect, routeGraphEdge, segmentIntersectsRect } from './graph-edge-routing'
 import { measureClassElement, measureFlowchartElement } from './graph-measure'
 import { computeGraphLayout, sequenceMessageY, sequenceParticipantOrder } from './graph-layout'
 
@@ -165,6 +167,108 @@ describe('graph-edge-routing', () => {
         point.y > rect.y &&
         point.y < rect.y + rect.height
       expect(inside).toBe(false)
+    }
+  })
+})
+
+describe('避障路由（C2）', () => {
+  const type = 'FLOWCHART' as const
+  function elementOf(id: string): GraphElement {
+    return newGraphElement('process', { name: id }, id)
+  }
+
+  it('中间存在无关节点时，路由绕行不穿盒', () => {
+    const elements = new Map(['a', 'b', 'wall'].map((id) => [id, elementOf(id)]))
+    const positions = {
+      a: { x: 0, y: 0 },
+      wall: { x: 80, y: -30 }, // 正挡在 a→b 直线路径上
+      b: { x: 160, y: 0 },
+    }
+    const geometry = routeGraphEdge(type, elements, positions, {
+      id: 'rel-1',
+      kind: 'flow',
+      sourceElementId: 'a',
+      targetElementId: 'b',
+      data: {},
+    })
+    expect(geometry).not.toBeNull()
+    const points = geometry!.points
+    for (let index = 1; index < points.length; index += 1) {
+      // 壁垒是障碍（CLEARANCE=6 外扩后仍不得相交）
+      const wallRect = elementRect(type, elementOf('wall'), positions.wall!)
+      expect(segmentIntersectsRect(points[index - 1]!, points[index]!, wallRect, 0)).toBe(false)
+    }
+  })
+
+  it('平行边：同端点对两条边几何可分辨', () => {
+    const elements = new Map(['a', 'b'].map((id) => [id, elementOf(id)]))
+    const positions = { a: { x: 0, y: 0 }, b: { x: 0, y: 240 } }
+    const first = routeGraphEdge(
+      type,
+      elements,
+      positions,
+      { id: 'rel-1', kind: 'flow', sourceElementId: 'a', targetElementId: 'b', data: {} },
+      { parallelIndex: 0 },
+    )
+    const second = routeGraphEdge(
+      type,
+      elements,
+      positions,
+      { id: 'rel-2', kind: 'flow', sourceElementId: 'a', targetElementId: 'b', data: {} },
+      { parallelIndex: 1 },
+    )
+    const keyOf = (points: Array<{ x: number; y: number }>) =>
+      points.map((p) => `${p.x},${p.y}`).join('|')
+    expect(keyOf(first!.points)).not.toEqual(keyOf(second!.points))
+  })
+
+  it('自环保持在节点盒外（≥4 点）', () => {
+    const elements = new Map([['a', elementOf('a')]])
+    const positions = { a: { x: 40, y: 40 } }
+    const geometry = routeGraphEdge(type, elements, positions, {
+      id: 'rel-self',
+      kind: 'flow',
+      sourceElementId: 'a',
+      targetElementId: 'a',
+      data: {},
+    })
+    expect(geometry!.points.length).toBeGreaterThanOrEqual(4)
+    const rect = elementRect(type, elementOf('a'), positions.a!)
+    for (const point of geometry!.points) {
+      const inside =
+        point.x > rect.x &&
+        point.x < rect.x + rect.width &&
+        point.y > rect.y &&
+        point.y < rect.y + rect.height
+      expect(inside).toBe(false)
+    }
+  })
+
+  it('导出取景包含连线折线（不裁切）', async () => {
+    const document: GraphDocumentV2 = {
+      ...createGraphDocument('FLOWCHART'),
+      semantic: { kind: 'graph', elements: [], connections: [] },
+    }
+    document.semantic.elements.push(newGraphElement('process', { name: '提交' }, 's'))
+    document.semantic.elements.push(newGraphElement('process', { name: '审核' }, 't'))
+    document.semantic.connections.push(
+      newGraphConnection('flow', 's', 't', { label: '通过' }, 'rel-1'),
+    )
+    const positions = { s: { x: 0, y: 0 }, t: { x: 300, y: 200 } }
+    const bounds = computeGraphBounds('FLOWCHART', document.semantic.elements, positions, {
+      connections: document.semantic.connections,
+    })
+    const geometry = routeGraphEdge(
+      'FLOWCHART',
+      new Map(document.semantic.elements.map((e) => [e.id, e])),
+      positions,
+      document.semantic.connections[0]!,
+    )
+    for (const point of geometry!.points) {
+      expect(point.x).toBeGreaterThanOrEqual(bounds.minX)
+      expect(point.x).toBeLessThanOrEqual(bounds.minX + bounds.width)
+      expect(point.y).toBeGreaterThanOrEqual(bounds.minY)
+      expect(point.y).toBeLessThanOrEqual(bounds.minY + bounds.height)
     }
   })
 })
