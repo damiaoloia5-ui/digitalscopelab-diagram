@@ -23,7 +23,7 @@ const modules: PlatformModule[] = [
     name: 'DigitalScope Diagram',
     kind: '产品',
     phase: 'building',
-    description: '面向软件工程的在线图表编辑器：SQL 到 ER 图、UML 等工程图的生成与编辑。',
+    description: '面向软件工程的在线图表编辑器：SQL→ER 图、Java→UML 类图、交互脚本→时序图、流程脚本→流程图的生成与编辑。',
     href: diagramUrl,
   },
   {
