@@ -96,17 +96,30 @@ async function onImportFile(event: Event): Promise<void> {
   }
 }
 
+function exportSemantics() {
+  const document = editor.document
+  if (document === null) return undefined
+  return {
+    relations: document.semantic.relations.map((relation) => ({
+      id: relation.id,
+      cardinality: relation.cardinality,
+      sourceParticipation: relation.sourceParticipation,
+      targetParticipation: relation.targetParticipation,
+    })),
+  }
+}
+
 function handleExportPng(): void {
   const projection = editor.relationalProjection
   if (editor.document === null || projection === null) return
-  void exportPng(projection, editor.document.metadata.name)
+  void exportPng(projection, editor.document.metadata.name, exportSemantics())
   tracker().track({ type: 'export_png' })
 }
 
 function handleExportSvg(): void {
   const projection = editor.relationalProjection
   if (editor.document === null || projection === null) return
-  exportSvg(projection, editor.document.metadata.name)
+  exportSvg(projection, editor.document.metadata.name, exportSemantics())
   tracker().track({ type: 'export_svg' })
 }
 

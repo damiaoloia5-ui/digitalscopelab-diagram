@@ -5,6 +5,7 @@ import type {
 } from '@digitalscopelab/diagram-core'
 
 import {
+  cardinalityLabels,
   crowFootPath,
   groupEdgesByPair,
   oneTickPath,
@@ -62,7 +63,16 @@ export function computeBounds(view: RelationalProjection): ExportBounds {
 }
 
 /** 从投影构建独立 SVG 文本（视觉与画布一致；内容全部转义） */
-export function buildSvg(view: RelationalProjection): string {
+export interface SvgSemanticsInput {
+  relations: Array<{
+    id: string
+    cardinality: '1:1' | '1:N' | 'M:N'
+    sourceParticipation: 'total' | 'partial'
+    targetParticipation: 'total' | 'partial'
+  }>
+}
+
+export function buildSvg(view: RelationalProjection, semantics?: SvgSemanticsInput): string {
   const bounds = computeBounds(view)
   const parts: string[] = []
 
@@ -75,6 +85,7 @@ export function buildSvg(view: RelationalProjection): string {
 
   // 边（laneIndex 与画布一致，导出不丢 parallel 错峰）
   const laneById = laneIndexByEdgePair(view)
+  const semanticsById = new Map((semantics?.relations ?? []).map((item) => [item.id, item]))
   for (const edge of view.edges) {
     const route = routeEdge(view, edge, laneById.get(edge.id) ?? 0)
     if (route === null) continue
@@ -83,6 +94,14 @@ export function buildSvg(view: RelationalProjection): string {
       `<path d="${crowFootPath(route.source)}" fill="none" stroke="#6f7b90" stroke-width="1.6"/>`,
       `<path d="${oneTickPath(route.target)}" fill="none" stroke="#6f7b90" stroke-width="1.6"/>`,
     )
+    const relation = semanticsById.get(edge.id)
+    if (relation !== undefined) {
+      const labels = cardinalityLabels(relation)
+      parts.push(
+        `<text x="${route.source.x + route.source.direction * 34}" y="${route.source.y - 8}" font-size="10.5" fill="#6f7b90" text-anchor="${route.source.direction === 1 ? 'start' : 'end'}" font-family="ui-monospace, Consolas, monospace">${labels.source}</text>`,
+        `<text x="${route.target.x + route.target.direction * 34}" y="${route.target.y - 8}" font-size="10.5" fill="#6f7b90" text-anchor="${route.target.direction === 1 ? 'start' : 'end'}" font-family="ui-monospace, Consolas, monospace">${labels.target}</text>`,
+      )
+    }
   }
 
   // 节点
@@ -142,12 +161,20 @@ export function downloadBlob(content: BlobPart, filename: string, mime: string):
   URL.revokeObjectURL(url)
 }
 
-export function exportSvg(view: RelationalProjection, name: string): void {
-  downloadBlob(buildSvg(view), `${safeFileName(name)}.svg`, 'image/svg+xml')
+export function exportSvg(
+  view: RelationalProjection,
+  name: string,
+  semantics?: SvgSemanticsInput,
+): void {
+  downloadBlob(buildSvg(view, semantics), `${safeFileName(name)}.svg`, 'image/svg+xml')
 }
 
-export async function exportPng(view: RelationalProjection, name: string): Promise<void> {
-  const svg = buildSvg(view)
+export async function exportPng(
+  view: RelationalProjection,
+  name: string,
+  semantics?: SvgSemanticsInput,
+): Promise<void> {
+  const svg = buildSvg(view, semantics)
   const bounds = computeBounds(view)
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
   const url = URL.createObjectURL(blob)

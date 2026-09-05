@@ -1,21 +1,42 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import type { ErRelationEdge, RelationalProjection } from '@digitalscopelab/diagram-core'
+import type {
+  DiagramDocumentV2,
+  ErRelationEdge,
+  ErRelationSemantics,
+  RelationalProjection,
+} from '@digitalscopelab/diagram-core'
 
-import { crowFootPath, oneTickPath, routeEdge } from './edge-routing'
+import { cardinalityLabels, crowFootPath, oneTickPath, routeEdge } from './edge-routing'
 
 const props = defineProps<{
   view: RelationalProjection
   edge: ErRelationEdge
   laneIndex: number
   active: boolean
+  document: DiagramDocumentV2 | null | undefined
 }>()
 
 const route = computed(() => routeEdge(props.view, props.edge, props.laneIndex))
 
+const relation = computed<ErRelationSemantics | undefined>(() =>
+  props.document?.semantic.relations.find((item) => item.id === props.edge.id),
+)
+
+const labels = computed(() =>
+  relation.value === undefined
+    ? null
+    : cardinalityLabels({
+        cardinality: relation.value.cardinality,
+        sourceParticipation: relation.value.sourceParticipation,
+        targetParticipation: relation.value.targetParticipation,
+      }),
+)
+
 const tooltip = computed(() => {
   const parts = [props.edge.name].filter((item): item is string => item !== undefined)
+  if (labels.value !== null) parts.push(`基数 ${labels.value.source} : ${labels.value.target}`)
   if (props.edge.onDelete !== undefined) parts.push(`删除：${props.edge.onDelete}`)
   if (props.edge.onUpdate !== undefined) parts.push(`更新：${props.edge.onUpdate}`)
   const label = parts.join(' · ')
@@ -30,12 +51,43 @@ const tooltip = computed(() => {
     <path class="er-edge__line" :d="route.path" />
     <!-- “多”端（FK 侧）鸦脚 -->
     <path class="er-edge__marker" :d="crowFootPath(route.source)" />
+    <text
+      v-if="labels !== null"
+      class="er-edge__label"
+      :x="route.source.x + route.source.direction * 34"
+      :y="route.source.y - 8"
+      :text-anchor="route.source.direction === 1 ? 'start' : 'end'"
+      >{{ labels.source }}</text
+    >
+    <text
+      v-if="labels !== null"
+      class="er-edge__label"
+      :x="route.target.x + route.target.direction * 34"
+      :y="route.target.y - 8"
+      :text-anchor="route.target.direction === 1 ? 'start' : 'end'"
+      >{{ labels.target }}</text
+    >
     <!-- “一”端单刻线 -->
     <path class="er-edge__marker" :d="oneTickPath(route.target)" />
   </g>
 </template>
 
 <style scoped>
+.er-edge__label {
+  font-size: 10.5px;
+  font-family: var(--ds-font-mono);
+  fill: #6f7b90;
+  paint-order: stroke;
+  stroke: #fbfcfe;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.er-edge--active .er-edge__label,
+.er-edge:hover .er-edge__label {
+  fill: var(--ds-color-primary);
+}
+
 .er-edge__hit {
   fill: none;
   stroke: transparent;

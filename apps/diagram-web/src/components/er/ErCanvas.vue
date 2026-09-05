@@ -258,6 +258,7 @@ function zoomCenter(factor: number): void {
           :edge="edge"
           :lane-index="edgeLanes.get(edge.id) ?? 0"
           :active="activeEdgeIds.has(edge.id)"
+          :document="editor.document"
         />
         <ErEntityNodeView
           v-for="node in projection.nodes"
