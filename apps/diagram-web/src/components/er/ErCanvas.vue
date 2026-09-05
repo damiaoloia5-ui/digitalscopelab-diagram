@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-import { removeNodeCommand } from '@digitalscopelab/diagram-core'
+import { removeEntitySnapshotCommand } from '@digitalscopelab/diagram-core'
 
 import { groupEdgesByPair } from './edge-routing'
 import ErEdgeView from './ErEdgeView.vue'
@@ -9,26 +9,28 @@ import ErEntityNodeView from './ErEntityNodeView.vue'
 import { useEditorStore } from '@/stores/editor'
 
 /**
- * ER 画布：SVG 渲染 + 平移/缩放/适配（ADR-004 自研渲染）。
+ * ER 画布（R5：v2 store + relational 投影渲染；R7 将按 notation 分支 Chen 渲染器）。
  *
- * 交互（P5 浏览级）：
- * - 滚轮以光标为中心缩放；触控板双指 = ctrl+wheel
- * - 空白处拖拽 / 按住空格拖拽 / 中键拖拽平移
- * - 点击节点选中；再次点击空白取消选中
+ * 交互：滚轮缩放 / 空白·空格·中键平移 / 节点拖拽（写入当前 notation 视图）/ 选中高亮 / 快捷键。
  */
 
 const editor = useEditorStore()
 const root = ref<HTMLElement | null>(null)
 
-const transform = computed(
-  () => `translate(${editor.viewport.x} ${editor.viewport.y}) scale(${editor.viewport.zoom})`,
-)
+const viewportView = computed(() => editor.view)
+const projection = computed(() => editor.relationalProjection)
+
+const transform = computed(() => {
+  const viewport = viewportView.value?.viewport
+  if (viewport === undefined) return 'translate(0 0) scale(1)'
+  return `translate(${viewport.x} ${viewport.y}) scale(${viewport.zoom})`
+})
 
 /** 选中节点关联的边（高亮） */
 const activeEdgeIds = computed(() => {
   if (editor.selectedNodeId === null) return new Set<string>()
   return new Set(
-    (editor.document?.edges ?? [])
+    (projection.value?.edges ?? [])
       .filter(
         (edge) =>
           edge.source.nodeId === editor.selectedNodeId ||
@@ -41,7 +43,7 @@ const activeEdgeIds = computed(() => {
 const highlightedNodeIds = computed(() => {
   if (editor.selectedNodeId === null) return new Set<string>()
   const ids = new Set<string>([editor.selectedNodeId])
-  for (const edge of editor.document?.edges ?? []) {
+  for (const edge of projection.value?.edges ?? []) {
     if (edge.source.nodeId === editor.selectedNodeId) ids.add(edge.target.nodeId)
     if (edge.target.nodeId === editor.selectedNodeId) ids.add(edge.source.nodeId)
   }
@@ -51,8 +53,8 @@ const highlightedNodeIds = computed(() => {
 /** 同节点对的第几条边（错开路由） */
 const edgeLanes = computed(() => {
   const lanes = new Map<string, number>()
-  if (editor.document === null) return lanes
-  for (const list of groupEdgesByPair(editor.document).values()) {
+  if (projection.value === null) return lanes
+  for (const list of groupEdgesByPair(projection.value).values()) {
     list.forEach((edge, index) => lanes.set(edge.id, index))
   }
   return lanes
@@ -94,7 +96,6 @@ function onPointerDown(event: PointerEvent): void {
   const target = event.target as SVGElement
   const nodeElement = target.closest('.er-node')
 
-  // 节点拖拽（左键、未按空格）：选中并开始拖动
   if (nodeElement !== null && event.button === 0 && !spaceHeld.value) {
     const nodeId = nodeElement.getAttribute('data-node-id')
     if (nodeId === null) return
@@ -108,13 +109,14 @@ function onPointerDown(event: PointerEvent): void {
 
   if (nodeElement !== null || target.closest('.er-edge') !== null) return
 
+  const viewport = viewportView.value?.viewport
   if (event.button === 0 || event.button === 1 || spaceHeld.value) {
     isPanning.value = true
     panStart.value = {
       x: event.clientX,
       y: event.clientY,
-      viewportX: editor.viewport.x,
-      viewportY: editor.viewport.y,
+      viewportX: viewport?.x ?? 0,
+      viewportY: viewport?.y ?? 0,
     }
     ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
     event.preventDefault()
@@ -123,18 +125,17 @@ function onPointerDown(event: PointerEvent): void {
 
 function onPointerMove(event: PointerEvent): void {
   if (draggingNode.value !== null) {
+    const zoom = viewportView.value?.viewport.zoom ?? 1
     editor.updateDrag(
-      (event.clientX - draggingNode.value.startX) / editor.viewport.zoom,
-      (event.clientY - draggingNode.value.startY) / editor.viewport.zoom,
+      (event.clientX - draggingNode.value.startX) / zoom,
+      (event.clientY - draggingNode.value.startY) / zoom,
     )
     return
   }
   if (!isPanning.value) return
-  editor.setViewport({
-    ...editor.viewport,
-    x: panStart.value.viewportX + (event.clientX - panStart.value.x),
-    y: panStart.value.viewportY + (event.clientY - panStart.value.y),
-  })
+  editor.panBy(event.clientX - panStart.value.x, event.clientY - panStart.value.y)
+  panStart.value.x = event.clientX
+  panStart.value.y = event.clientY
 }
 
 function onPointerUp(): void {
@@ -196,12 +197,12 @@ function deleteSelectedNode(): void {
   const document = editor.document
   const nodeId = editor.selectedNodeId
   if (document === null || nodeId === null) return
-  const node = document.nodes.find((item) => item.id === nodeId)
-  if (node === undefined) return
-  const edges = document.edges.filter(
-    (edge) => edge.source.nodeId === nodeId || edge.target.nodeId === nodeId,
+  const entity = document.semantic.entities.find((item) => item.id === nodeId)
+  if (entity === undefined) return
+  const relations = document.semantic.relations.filter(
+    (relation) => relation.sourceEntityId === nodeId || relation.targetEntityId === nodeId,
   )
-  editor.applyCommand(removeNodeCommand(node, edges))
+  editor.applyCommand(removeEntitySnapshotCommand(entity, relations))
   editor.selectNode(null)
 }
 
@@ -219,7 +220,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keyup', onKeyup)
 })
 
-const zoomPercent = computed(() => Math.round(editor.viewport.zoom * 100))
+const zoomPercent = computed(() => Math.round((viewportView.value?.viewport.zoom ?? 1) * 100))
 
 function zoomCenter(factor: number): void {
   editor.zoomAt(editor.canvasSize.width / 2, editor.canvasSize.height / 2, factor)
@@ -248,18 +249,18 @@ function zoomCenter(factor: number): void {
       <rect width="100%" height="100%" fill="url(#er-grid)" />
     </svg>
 
-    <svg v-if="editor.document !== null" class="er-canvas__svg" role="img" aria-label="ER 图画布">
+    <svg v-if="projection !== null" class="er-canvas__svg" role="img" aria-label="ER 图画布">
       <g :transform="transform">
         <ErEdgeView
-          v-for="edge in editor.document.edges"
+          v-for="edge in projection.edges"
           :key="edge.id"
-          :document="editor.document"
+          :view="projection"
           :edge="edge"
           :lane-index="edgeLanes.get(edge.id) ?? 0"
           :active="activeEdgeIds.has(edge.id)"
         />
         <ErEntityNodeView
-          v-for="node in editor.document.nodes"
+          v-for="node in projection.nodes"
           :key="node.id"
           :node="node"
           :selected="node.id === editor.selectedNodeId"
@@ -267,11 +268,10 @@ function zoomCenter(factor: number): void {
           :preview-offset="editor.previewOffsetOf(node.id)"
           @click.stop="onNodeClick(node.id)"
         />
-        <!-- 空白点击取消选择（放在内容之下用透明层实现会挡住节点，改为容器点击） -->
       </g>
     </svg>
 
-    <div v-if="editor.document === null" class="er-canvas__empty" @click="onBackgroundClick">
+    <div v-if="!editor.hasResult" class="er-canvas__empty" @click="onBackgroundClick">
       <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
         <rect x="4" y="8" width="18" height="12" rx="3" stroke="currentColor" stroke-width="2" />
         <rect

@@ -6,55 +6,60 @@ import {
   createCommandStack,
   deserializeDocument,
   erModelToDocument,
-  moveNodeCommand,
+  moveElementCommand,
   parseSqlToErModel,
+  positionOf,
+  projectRelational,
   serializeDocument,
+  setNotationCommand,
   type DiagramCommand,
-  type DiagramDocument,
-  type DocumentViewport,
-  type ErEntityNode,
+  type DiagramDocumentV2,
+  type NotationId,
+  type NotationViewState,
   type ParseIssue,
-  type Point,
+  type RelationalProjection,
 } from '@digitalscopelab/diagram-core'
 
 import type { DiagramDetail } from '@digitalscopelab/types'
 
 import { api } from '@/api'
-
 import { measureEntityNode } from '@/components/er/measure'
-import { tracker } from '@digitalscopelab/analytics'
+import {
+  clearDraft,
+  loadDraft,
+  saveDraft,
+  WORKBENCH_DRAFT_KEY,
+  type WorkbenchDraft,
+} from '@/services/draft'
 import { computeLayout, type LayoutDirection } from '@/services/layout'
-import { loadDraft, saveDraft, WORKBENCH_DRAFT_KEY, type WorkbenchDraft } from '@/services/draft'
 
 /**
- * 编辑器状态（P5 生成与浏览；P6 命令栈编辑、拖拽、本地草稿；P7 布局；P9 云端）。
+ * 编辑器状态（R5：DiagramDocument v2 语义模型 + 双 notation 视图）。
  *
- * - 文档只经命令修改（不可变），undo/redo 由命令栈承载；
- * - viewport 是高频交互状态：只存于 store，序列化/保存时写回 document；
- * - 草稿自动保存：文档或 SQL 变化后 1.5s 节流写 IndexedDB。
+ * - document 为 v2；渲染层通过 relationalProjection 获得 v1 形状兼容视图；
+ * - 所有编辑经 v2 命令栈（semantic + views 分离）；
+ * - notation 切换不丢坐标（per-notation positions/viewport）；
+ * - 草稿自动保存（1.5s 节流写 IndexedDB；忽略草稿真正清除存储）。
  */
 
 const GRID_SIZE = 8
 const AUTOSAVE_DELAY_MS = 1500
 
 export const useEditorStore = defineStore('editor', () => {
-  const document = ref<DiagramDocument | null>(null)
+  const document = ref<DiagramDocumentV2 | null>(null)
   const sql = ref('')
   const parseIssues = ref<ParseIssue[]>([])
   const modelIssues = ref<string[]>([])
   const generating = ref(false)
   const selectedNodeId = ref<string | null>(null)
-  const viewport = ref<DocumentViewport>({ x: 80, y: 60, zoom: 1 })
   const canvasSize = ref({ width: 0, height: 0 })
   const fitRequested = ref(0)
 
-  /** 拖拽预览（世界坐标位移），提交为命令后清空 */
-  const dragPreview = ref<{ nodeId: string; dx: number; dy: number } | null>(null)
+  const dragPreview = ref<{ elementId: string; dx: number; dy: number } | null>(null)
 
   const commandStack = createCommandStack()
   const canUndo = ref(false)
   const canRedo = ref(false)
-  /** 草稿恢复横幅 */
   const pendingDraft = ref<WorkbenchDraft | null>(null)
   const draftSavedAt = ref<string | null>(null)
   const initialized = ref(false)
@@ -63,19 +68,34 @@ export const useEditorStore = defineStore('editor', () => {
   let draftRevision = 0
   let suppressAutosave = false
 
-  const selectedNode = computed(
+  /* ---------------- 投影与派生状态 ---------------- */
+
+  const notation = computed<NotationId>(() => document.value?.settings.notation ?? 'relational')
+
+  const relationalProjection = computed<RelationalProjection | null>(() => {
+    if (document.value === null) return null
+    return projectRelational(document.value)
+  })
+
+  const view = computed<NotationViewState | null>(() => {
+    if (document.value === null) return null
+    return document.value.views[notation.value]
+  })
+
+  const selectedEntity = computed(
     () =>
-      (document.value?.nodes.find((node) => node.id === selectedNodeId.value) as
-        ErEntityNode | undefined) ?? null,
+      document.value?.semantic.entities.find((entity) => entity.id === selectedNodeId.value) ??
+      null,
   )
 
-  const entityCount = computed(() => document.value?.nodes.length ?? 0)
-  const relationCount = computed(() => document.value?.edges.length ?? 0)
-  const hasResult = computed(() => document.value !== null && document.value.nodes.length > 0)
+  const entityCount = computed(() => document.value?.semantic.entities.length ?? 0)
+  const relationCount = computed(() => document.value?.semantic.relations.length ?? 0)
+  const hasResult = computed(
+    () => document.value !== null && document.value.semantic.entities.length > 0,
+  )
 
-  /** 拖拽中节点的显示位移 */
-  function previewOffsetOf(nodeId: string): { dx: number; dy: number } {
-    if (dragPreview.value?.nodeId === nodeId) {
+  function previewOffsetOf(elementId: string): { dx: number; dy: number } {
+    if (dragPreview.value?.elementId === elementId) {
       return { dx: dragPreview.value.dx, dy: dragPreview.value.dy }
     }
     return { dx: 0, dy: 0 }
@@ -86,7 +106,6 @@ export const useEditorStore = defineStore('editor', () => {
     canRedo.value = commandStack.canRedo()
   }
 
-  /** 所有编辑入口：经命令栈应用并触发自动保存 */
   function applyCommand(command: DiagramCommand): void {
     if (document.value === null) return
     document.value = commandStack.execute(command, document.value)
@@ -96,7 +115,7 @@ export const useEditorStore = defineStore('editor', () => {
   function undo(): void {
     if (document.value === null) return
     document.value = commandStack.undo(document.value)
-    if (selectedNodeId.value !== null && selectedNode.value === null) selectedNodeId.value = null
+    if (selectedNodeId.value !== null && selectedEntity.value === null) selectedNodeId.value = null
     syncStackFlags()
   }
 
@@ -106,7 +125,7 @@ export const useEditorStore = defineStore('editor', () => {
     syncStackFlags()
   }
 
-  /* ---------------- 生成与浏览（P5） ---------------- */
+  /* ---------------- 生成 ---------------- */
 
   function generateFromSql(source: string): void {
     generating.value = true
@@ -116,26 +135,15 @@ export const useEditorStore = defineStore('editor', () => {
       modelIssues.value = result.issues
 
       if (result.model.entities.length > 0) {
-        document.value = erModelToDocument(result.model, {
-          name: guessDocumentName(source),
-        })
+        document.value = erModelToDocument(result.model, { name: guessDocumentName(source) })
         selectedNodeId.value = null
         commandStack.clear()
         syncStackFlags()
         fitRequested.value += 1
-        tracker().track({
-          type: 'parse_success',
-          props: {
-            entities: result.model.entities.length,
-            relations: result.model.relations.length,
-          },
-        })
-        tracker().track({ type: 'diagram_generated' })
       } else {
         document.value = null
         commandStack.clear()
         syncStackFlags()
-        tracker().track({ type: 'parse_failure', props: { issues: result.parseIssues.length } })
       }
     } finally {
       generating.value = false
@@ -146,25 +154,47 @@ export const useEditorStore = defineStore('editor', () => {
     selectedNodeId.value = nodeId
   }
 
-  function setViewport(next: DocumentViewport): void {
-    viewport.value = next
-  }
+  /* ---------------- 视图（按 notation 分离） ---------------- */
 
-  function zoomAt(screenX: number, screenY: number, factor: number): void {
-    const current = viewport.value
-    const nextZoom = Math.min(2.5, Math.max(0.15, current.zoom * factor))
-    if (nextZoom === current.zoom) return
-    const worldX = (screenX - current.x) / current.zoom
-    const worldY = (screenY - current.y) / current.zoom
-    viewport.value = {
-      zoom: nextZoom,
-      x: screenX - worldX * nextZoom,
-      y: screenY - worldY * nextZoom,
+  function setViewportFor(key: NotationId, viewport: NotationViewState['viewport']): void {
+    if (document.value === null) return
+    document.value = {
+      ...document.value,
+      views: {
+        ...document.value.views,
+        [key]: { ...document.value.views[key], viewport },
+      },
     }
   }
 
+  function panBy(deltaX: number, deltaY: number): void {
+    const current = view.value
+    if (current === null) return
+    setViewportFor(notation.value, {
+      ...current.viewport,
+      x: current.viewport.x + deltaX,
+      y: current.viewport.y + deltaY,
+    })
+  }
+
+  function zoomAt(screenX: number, screenY: number, factor: number): void {
+    const current = view.value
+    if (current === null) return
+    const nextZoom = Math.min(2.5, Math.max(0.15, current.viewport.zoom * factor))
+    if (nextZoom === current.viewport.zoom) return
+    const worldX = (screenX - current.viewport.x) / current.viewport.zoom
+    const worldY = (screenY - current.viewport.y) / current.viewport.zoom
+    setViewportFor(notation.value, {
+      zoom: nextZoom,
+      x: screenX - worldX * nextZoom,
+      y: screenY - worldY * nextZoom,
+    })
+  }
+
   function fitView(): void {
-    if (document.value === null || document.value.nodes.length === 0) return
+    const current = document.value
+    const projection = relationalProjection.value
+    if (current === null || projection === null || projection.nodes.length === 0) return
     const { width, height } = canvasSize.value
     if (width <= 0 || height <= 0) return
 
@@ -172,12 +202,13 @@ export const useEditorStore = defineStore('editor', () => {
     let minY = Number.POSITIVE_INFINITY
     let maxX = Number.NEGATIVE_INFINITY
     let maxY = Number.NEGATIVE_INFINITY
-    for (const node of document.value.nodes) {
+    for (const node of projection.nodes) {
       const metrics = measureEntityNode(node)
-      minX = Math.min(minX, node.position.x)
-      minY = Math.min(minY, node.position.y)
-      maxX = Math.max(maxX, node.position.x + metrics.width)
-      maxY = Math.max(maxY, node.position.y + metrics.height)
+      const position = positionOf(current, node.id)
+      minX = Math.min(minX, position.x)
+      minY = Math.min(minY, position.y)
+      maxX = Math.max(maxX, position.x + metrics.width)
+      maxY = Math.max(maxY, position.y + metrics.height)
     }
 
     const padding = 60
@@ -188,15 +219,15 @@ export const useEditorStore = defineStore('editor', () => {
         Math.min((width - padding * 2) / (maxX - minX), (height - padding * 2) / (maxY - minY)),
       ),
     )
-    viewport.value = {
+    setViewportFor(notation.value, {
       zoom,
       x: width / 2 - ((minX + maxX) / 2) * zoom,
       y: height / 2 - ((minY + maxY) / 2) * zoom,
-    }
+    })
   }
 
   function resetView(): void {
-    viewport.value = { x: 80, y: 60, zoom: 1 }
+    setViewportFor(notation.value, { x: 80, y: 60, zoom: 1 })
   }
 
   function registerCanvasSize(width: number, height: number): void {
@@ -212,10 +243,16 @@ export const useEditorStore = defineStore('editor', () => {
     syncStackFlags()
   }
 
-  /* ---------------- 拖拽（P6）：预览 + 提交命令 ---------------- */
+  /** 切换表示法：语义不变，坐标/视口按 notation 各自保留 */
+  function setNotation(next: NotationId): void {
+    if (document.value === null || next === notation.value) return
+    applyCommand(setNotationCommand(notation.value, next))
+  }
 
-  function beginDrag(nodeId: string): void {
-    dragPreview.value = { nodeId, dx: 0, dy: 0 }
+  /* ---------------- 拖拽 ---------------- */
+
+  function beginDrag(elementId: string): void {
+    dragPreview.value = { elementId, dx: 0, dy: 0 }
   }
 
   function updateDrag(dx: number, dy: number): void {
@@ -224,29 +261,142 @@ export const useEditorStore = defineStore('editor', () => {
     dragPreview.value.dy = dy
   }
 
-  /** 提交拖拽：生成 moveNodeCommand（网格吸附按 settings） */
   function commitDrag(): void {
     const preview = dragPreview.value
     dragPreview.value = null
-    const node = document.value?.nodes.find((item) => item.id === preview?.nodeId)
-    if (preview === null || node === undefined) return
+    const current = document.value
+    if (preview === null || current === null) return
     if (Math.abs(preview.dx) < 1 && Math.abs(preview.dy) < 1) return
 
-    let toX = node.position.x + preview.dx
-    let toY = node.position.y + preview.dy
-    if (document.value?.settings.snapToGrid === true) {
+    const from = positionOf(current, preview.elementId)
+    let toX = from.x + preview.dx
+    let toY = from.y + preview.dy
+    if (current.settings.snapToGrid === true) {
       toX = Math.round(toX / GRID_SIZE) * GRID_SIZE
       toY = Math.round(toY / GRID_SIZE) * GRID_SIZE
     }
 
-    applyCommand(moveNodeCommand(node.id, { ...node.position }, { x: toX, y: toY }))
+    applyCommand(
+      moveElementCommand(notation.value, {
+        elementId: preview.elementId,
+        from,
+        to: { x: toX, y: toY },
+      }),
+    )
   }
 
   function cancelDrag(): void {
     dragPreview.value = null
   }
 
-  /* ---------------- 云端（P9） ---------------- */
+  /* ---------------- 自动布局 ---------------- */
+
+  const layoutRunning = ref(false)
+
+  async function applyAutoLayout(direction: LayoutDirection): Promise<void> {
+    const current = document.value
+    const projection = relationalProjection.value
+    if (current === null || projection === null || projection.nodes.length === 0) return
+    layoutRunning.value = true
+    try {
+      const { positions } = await computeLayout(projection, direction)
+      if (positions.size === 0) return
+      const moves = projection.nodes
+        .map((node) => {
+          const to = positions.get(node.id)
+          return to === undefined
+            ? null
+            : { elementId: node.id, from: positionOf(current, node.id), to }
+        })
+        .filter(
+          (
+            move,
+          ): move is {
+            elementId: string
+            from: { x: number; y: number }
+            to: { x: number; y: number }
+          } => move !== null,
+        )
+      if (moves.length === 0) return
+      applyCommand(applyLayoutCommand(notation.value, moves))
+      fitView()
+    } finally {
+      layoutRunning.value = false
+    }
+  }
+
+  /* ---------------- 草稿 ---------------- */
+
+  async function initFromDraft(): Promise<void> {
+    suppressAutosave = true
+    try {
+      const draft = await loadDraft(WORKBENCH_DRAFT_KEY)
+      if (draft !== null) {
+        sql.value = draft.sql
+        if (typeof draft.documentJson === 'string' && draft.documentJson.length > 0) {
+          pendingDraft.value = draft
+        }
+      }
+    } catch {
+      // IndexedDB 不可用：静默降级
+    } finally {
+      initialized.value = true
+      setTimeout(() => {
+        suppressAutosave = false
+      }, 0)
+    }
+  }
+
+  function restoreDraft(): void {
+    const draft = pendingDraft.value
+    pendingDraft.value = null
+    if (draft === null || draft.documentJson === null) return
+    document.value = deserializeDocument(draft.documentJson)
+    commandStack.clear()
+    syncStackFlags()
+    fitRequested.value += 1
+  }
+
+  /** 忽略草稿：真正清除 IndexedDB（修复：此前仅清内存，刷新后横幅回归） */
+  async function discardDraft(): Promise<void> {
+    pendingDraft.value = null
+    suppressAutosave = true
+    try {
+      await clearDraft(WORKBENCH_DRAFT_KEY)
+    } catch {
+      // 清除失败不阻塞
+    } finally {
+      setTimeout(() => {
+        suppressAutosave = false
+      }, 0)
+    }
+  }
+
+  async function persistDraft(): Promise<void> {
+    if (suppressAutosave) return
+    if (document.value === null && pendingDraft.value !== null) return
+    if (document.value === null && sql.value.trim().length === 0) return
+    const draft: WorkbenchDraft = {
+      documentJson: document.value === null ? null : serializeDocument(document.value),
+      sql: sql.value,
+      savedAt: new Date().toISOString(),
+      revision: (draftRevision += 1),
+    }
+    try {
+      await saveDraft(WORKBENCH_DRAFT_KEY, draft)
+      draftSavedAt.value = draft.savedAt
+    } catch {
+      // 保存失败静默
+    }
+  }
+
+  watch([document, sql], () => {
+    if (!initialized.value) return
+    if (saveTimer !== undefined) clearTimeout(saveTimer)
+    saveTimer = setTimeout(() => void persistDraft(), AUTOSAVE_DELAY_MS)
+  })
+
+  /* ---------------- 云端 ---------------- */
 
   const cloudDiagram = ref<DiagramDetail | null>(null)
   const cloudSaving = ref(false)
@@ -269,7 +419,6 @@ export const useEditorStore = defineStore('editor', () => {
     }
   }
 
-  /** 更新已绑定的云端图表 */
   async function saveCloudDiagram(): Promise<boolean> {
     const target = cloudDiagram.value
     const current = document.value
@@ -282,7 +431,6 @@ export const useEditorStore = defineStore('editor', () => {
         document: JSON.parse(serializeDocument(current)),
       })
       cloudDiagram.value = updated
-      tracker().track({ type: 'save_cloud' })
       return true
     } catch {
       cloudError.value = '保存失败，请稍后重试'
@@ -292,7 +440,6 @@ export const useEditorStore = defineStore('editor', () => {
     }
   }
 
-  /** 另存为新图表 */
   async function saveAsCloudDiagram(projectId: string, title: string): Promise<boolean> {
     const current = document.value
     if (current === null) return false
@@ -304,7 +451,6 @@ export const useEditorStore = defineStore('editor', () => {
         document: JSON.parse(serializeDocument(current)),
       })
       cloudDiagram.value = created
-      tracker().track({ type: 'save_cloud', props: { mode: 'create' } })
       return true
     } catch {
       cloudError.value = '保存失败，请稍后重试'
@@ -318,12 +464,11 @@ export const useEditorStore = defineStore('editor', () => {
     cloudDiagram.value = null
   }
 
-  /* ---------------- 导入（P8） ---------------- */
+  /* ---------------- 导入 ---------------- */
 
   function importDocument(text: string): string | null {
     try {
-      const imported = deserializeDocument(text)
-      document.value = imported
+      document.value = deserializeDocument(text)
       commandStack.clear()
       syncStackFlags()
       selectedNodeId.value = null
@@ -334,92 +479,6 @@ export const useEditorStore = defineStore('editor', () => {
     }
   }
 
-  /* ---------------- 自动布局（P7） ---------------- */
-
-  const layoutRunning = ref(false)
-
-  async function applyAutoLayout(direction: LayoutDirection): Promise<void> {
-    const current = document.value
-    if (current === null || current.nodes.length === 0) return
-    layoutRunning.value = true
-    try {
-      const { positions } = await computeLayout(current, direction)
-      if (positions.size === 0) return
-      const moves = current.nodes
-        .map((node) => {
-          const to = positions.get(node.id)
-          return to === undefined ? null : { nodeId: node.id, from: { ...node.position }, to }
-        })
-        .filter((move): move is { nodeId: string; from: Point; to: Point } => move !== null)
-      if (moves.length === 0) return
-      applyCommand(applyLayoutCommand(moves))
-      fitView()
-    } finally {
-      layoutRunning.value = false
-    }
-  }
-
-  /* ---------------- 草稿（P6） ---------------- */
-
-  async function initFromDraft(): Promise<void> {
-    suppressAutosave = true
-    try {
-      const draft = await loadDraft(WORKBENCH_DRAFT_KEY)
-      if (draft !== null) {
-        sql.value = draft.sql
-        if (typeof draft.documentJson === 'string' && draft.documentJson.length > 0) {
-          pendingDraft.value = draft
-        }
-      }
-    } catch {
-      // IndexedDB 不可用（隐私模式等）：静默降级为无草稿
-    } finally {
-      initialized.value = true
-      // 等待初始化引发的 watch 触发过去之后再恢复自动保存
-      setTimeout(() => {
-        suppressAutosave = false
-      }, 0)
-    }
-  }
-
-  function restoreDraft(): void {
-    const draft = pendingDraft.value
-    pendingDraft.value = null
-    if (draft === null || draft.documentJson === null) return
-    document.value = deserializeDocument(draft.documentJson)
-    commandStack.clear()
-    syncStackFlags()
-    fitRequested.value += 1
-  }
-
-  function discardDraft(): void {
-    pendingDraft.value = null
-  }
-
-  async function persistDraft(): Promise<void> {
-    if (suppressAutosave) return
-    if (document.value === null && pendingDraft.value !== null) return
-    if (document.value === null && sql.value.trim().length === 0) return
-    const draft: WorkbenchDraft = {
-      documentJson: document.value === null ? null : serializeDocument(document.value),
-      sql: sql.value,
-      savedAt: new Date().toISOString(),
-      revision: (draftRevision += 1),
-    }
-    try {
-      await saveDraft(WORKBENCH_DRAFT_KEY, draft)
-      draftSavedAt.value = draft.savedAt
-    } catch {
-      // 保存失败不打断编辑
-    }
-  }
-
-  watch([document, sql], () => {
-    if (!initialized.value) return
-    if (saveTimer !== undefined) clearTimeout(saveTimer)
-    saveTimer = setTimeout(() => void persistDraft(), AUTOSAVE_DELAY_MS)
-  })
-
   return {
     document,
     sql,
@@ -427,8 +486,10 @@ export const useEditorStore = defineStore('editor', () => {
     modelIssues,
     generating,
     selectedNodeId,
-    selectedNode,
-    viewport,
+    selectedEntity,
+    notation,
+    relationalProjection,
+    view,
     canvasSize,
     fitRequested,
     dragPreview,
@@ -446,7 +507,8 @@ export const useEditorStore = defineStore('editor', () => {
     redo,
     generateFromSql,
     selectNode,
-    setViewport,
+    setNotation,
+    panBy,
     zoomAt,
     fitView,
     resetView,
@@ -456,6 +518,12 @@ export const useEditorStore = defineStore('editor', () => {
     updateDrag,
     commitDrag,
     cancelDrag,
+    layoutRunning,
+    applyAutoLayout,
+    initFromDraft,
+    restoreDraft,
+    discardDraft,
+    persistDraft,
     importDocument,
     cloudDiagram,
     cloudSaving,
@@ -464,12 +532,6 @@ export const useEditorStore = defineStore('editor', () => {
     saveCloudDiagram,
     saveAsCloudDiagram,
     detachCloud,
-    layoutRunning,
-    applyAutoLayout,
-    initFromDraft,
-    restoreDraft,
-    discardDraft,
-    persistDraft,
   }
 })
 

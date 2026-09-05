@@ -1,4 +1,4 @@
-import type { DiagramDocument, ErRelationEdge } from '@digitalscopelab/diagram-core'
+import type { ErRelationEdge, RelationalProjection } from '@digitalscopelab/diagram-core'
 
 import { measureEntityNode } from './measure'
 
@@ -27,12 +27,12 @@ const EDGE_STUB = 18
 const EDGE_MIN_MID_GAP = 24
 
 export function routeEdge(
-  document: DiagramDocument,
+  view: RelationalProjection,
   edge: ErRelationEdge,
   laneIndex = 0,
 ): EdgeRoute | null {
-  const sourceNode = document.nodes.find((node) => node.id === edge.source.nodeId)
-  const targetNode = document.nodes.find((node) => node.id === edge.target.nodeId)
+  const sourceNode = view.nodes.find((node) => node.id === edge.source.nodeId)
+  const targetNode = view.nodes.find((node) => node.id === edge.target.nodeId)
   if (sourceNode === undefined || targetNode === undefined) return null
 
   const sourceMetrics = measureEntityNode(sourceNode)
@@ -119,9 +119,9 @@ export function oneTickPath(anchor: AnchorPoint, size = 9): string {
   return `M ${x} ${anchor.y - size} L ${x} ${anchor.y + size}`
 }
 
-export function groupEdgesByPair(document: DiagramDocument): Map<string, ErRelationEdge[]> {
+export function groupEdgesByPair(view: RelationalProjection): Map<string, ErRelationEdge[]> {
   const groups = new Map<string, ErRelationEdge[]>()
-  for (const edge of document.edges) {
+  for (const edge of view.edges) {
     const key = [edge.source.nodeId, edge.target.nodeId].sort().join('::')
     const list = groups.get(key)
     if (list === undefined) groups.set(key, [edge])

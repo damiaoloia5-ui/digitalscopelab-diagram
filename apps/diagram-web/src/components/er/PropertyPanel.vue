@@ -5,11 +5,12 @@ import {
   addFieldCommand,
   createFieldId,
   createRemoveFieldCascadeCommand,
-  removeNodeCommand,
+  removeEntitySnapshotCommand,
   setEntityCommentCommand,
   setEntityNameCommand,
+  setEntityWeakCommand,
   updateFieldCommand,
-  type ErFieldData,
+  type ErFieldSemantics,
 } from '@digitalscopelab/diagram-core'
 
 import { DsButton, DsInput } from '@digitalscopelab/ui'
@@ -17,8 +18,9 @@ import { DsButton, DsInput } from '@digitalscopelab/ui'
 import { useEditorStore } from '@/stores/editor'
 
 /**
- * 属性面板：编辑选中实体（名称/注释/字段增删改/约束切换）。
- * 所有修改经命令栈提交（可撤销）；删除字段级联清理关系边。
+ * 属性面板（R5：v2 语义模型编辑）。
+ * 实体名/注释/弱实体（Chen）；字段增删改与约束切换；删除实体（快照式）。
+ * 所有修改经命令栈（可撤销）。
  */
 
 const editor = useEditorStore()
@@ -26,56 +28,62 @@ const editor = useEditorStore()
 const form = reactive({ name: '', comment: '' })
 
 watch(
-  () => editor.selectedNodeId,
+  () => editor.selectedEntity?.id,
   () => {
-    form.name = editor.selectedNode?.data.name ?? ''
-    form.comment = editor.selectedNode?.data.comment ?? ''
+    form.name = editor.selectedEntity?.name ?? ''
+    form.comment = editor.selectedEntity?.comment ?? ''
   },
   { immediate: true },
 )
 
 function commitName(): void {
-  const node = editor.selectedNode
-  if (node === null) return
+  const entity = editor.selectedEntity
+  if (entity === null) return
   const next = form.name.trim()
-  if (next.length === 0 || next === node.data.name) return
-  editor.applyCommand(setEntityNameCommand(node.id, node.data.name, next))
+  if (next.length === 0 || next === entity.name) return
+  editor.applyCommand(setEntityNameCommand(entity.id, entity.name, next))
 }
 
 function commitComment(): void {
-  const node = editor.selectedNode
-  if (node === null) return
+  const entity = editor.selectedEntity
+  if (entity === null) return
   const next = form.comment.trim()
-  const previous = node.data.comment
+  const previous = entity.comment
   if (next === previous || (next.length === 0 && previous === undefined)) return
   editor.applyCommand(
-    setEntityCommentCommand(node.id, previous, next.length > 0 ? next : undefined),
+    setEntityCommentCommand(entity.id, previous, next.length > 0 ? next : undefined),
   )
 }
 
-function commitField(field: ErFieldData, patch: Partial<ErFieldData>): void {
-  const node = editor.selectedNode
+function toggleWeak(): void {
+  const entity = editor.selectedEntity
+  if (entity === null) return
+  editor.applyCommand(setEntityWeakCommand(entity.id, entity.weak, !entity.weak))
+}
+
+function commitField(field: ErFieldSemantics, patch: Partial<ErFieldSemantics>): void {
+  const entity = editor.selectedEntity
   const document = editor.document
-  if (node === null || document === null) return
-  const current = node.data.fields.find((item) => item.id === field.id)
+  if (entity === null || document === null) return
+  const current = entity.fields.find((item) => item.id === field.id)
   if (current === undefined) return
   const next = { ...current, ...patch }
   if (JSON.stringify(next) === JSON.stringify(current)) return
-  editor.applyCommand(updateFieldCommand(node.id, field.id, current, next))
+  editor.applyCommand(updateFieldCommand(entity.id, field.id, current, next))
 }
 
 function addField(): void {
-  const node = editor.selectedNode
-  if (node === null) return
-  let index = node.data.fields.length + 1
-  let fieldId = createFieldId(node.id, `field_${index}`)
-  const existing = new Set(node.data.fields.map((field) => field.id))
+  const entity = editor.selectedEntity
+  if (entity === null) return
+  let index = entity.fields.length + 1
+  let fieldId = createFieldId(entity.id, `field_${index}`)
+  const existing = new Set(entity.fields.map((field) => field.id))
   while (existing.has(fieldId)) {
     index += 1
-    fieldId = createFieldId(node.id, `field_${index}`)
+    fieldId = createFieldId(entity.id, `field_${index}`)
   }
   editor.applyCommand(
-    addFieldCommand(node.id, {
+    addFieldCommand(entity.id, {
       id: fieldId,
       name: `field_${index}`,
       type: 'VARCHAR(255)',
@@ -83,31 +91,32 @@ function addField(): void {
       primaryKey: false,
       unique: false,
       autoIncrement: false,
+      attributeKind: 'normal',
     }),
   )
 }
 
-function removeField(field: ErFieldData): void {
-  const node = editor.selectedNode
+function removeField(field: ErFieldSemantics): void {
+  const entity = editor.selectedEntity
   const document = editor.document
-  if (node === null || document === null) return
-  editor.applyCommand(createRemoveFieldCascadeCommand(document, node.id, field.id))
+  if (entity === null || document === null) return
+  editor.applyCommand(createRemoveFieldCascadeCommand(document, entity.id, field.id))
 }
 
 function removeEntity(): void {
-  const node = editor.selectedNode
+  const entity = editor.selectedEntity
   const document = editor.document
-  if (node === null || document === null) return
-  const edges = document.edges.filter(
-    (edge) => edge.source.nodeId === node.id || edge.target.nodeId === node.id,
+  if (entity === null || document === null) return
+  const relations = document.semantic.relations.filter(
+    (relation) => relation.sourceEntityId === entity.id || relation.targetEntityId === entity.id,
   )
-  editor.applyCommand(removeNodeCommand(node, edges))
+  editor.applyCommand(removeEntitySnapshotCommand(entity, relations))
   editor.selectNode(null)
 }
 </script>
 
 <template>
-  <aside v-if="editor.selectedNode !== null" class="props">
+  <aside v-if="editor.selectedEntity !== null" class="props">
     <header class="props__head">
       <h2 class="props__title">实体属性</h2>
       <button
@@ -135,17 +144,21 @@ function removeEntity(): void {
         />
       </div>
 
+      <div class="props__field props__field--row">
+        <span class="props__label">弱实体（Chen 双矩形）</span>
+        <label class="props__switch">
+          <input type="checkbox" :checked="editor.selectedEntity.weak" @change="toggleWeak" />
+          <span>{{ editor.selectedEntity.weak ? '是' : '否' }}</span>
+        </label>
+      </div>
+
       <div class="props__section-head">
-        <span class="props__label">字段（{{ editor.selectedNode.data.fields.length }}）</span>
+        <span class="props__label">字段（{{ editor.selectedEntity.fields.length }}）</span>
         <DsButton variant="secondary" size="sm" @click="addField">+ 字段</DsButton>
       </div>
 
       <ul class="props__fields">
-        <li
-          v-for="field in editor.selectedNode.data.fields"
-          :key="field.id"
-          class="props__field-row"
-        >
+        <li v-for="field in editor.selectedEntity.fields" :key="field.id" class="props__field-row">
           <div class="props__field-main">
             <input
               class="props__input props__input--name"
@@ -273,6 +286,12 @@ function removeEntity(): void {
   gap: 6px;
 }
 
+.props__field--row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .props__input {
   width: 100%;
   padding: 8px 10px;
@@ -292,6 +311,14 @@ function removeEntity(): void {
 .props__input--type {
   font-family: var(--ds-font-mono);
   font-size: 12px;
+}
+
+.props__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
 }
 
 .props__section-head {
@@ -324,11 +351,7 @@ function removeEntity(): void {
   gap: 6px;
 }
 
-.props__input--name {
-  flex: 1;
-}
-
-.props__input--type {
+.props__field-main > :first-child {
   flex: 1;
 }
 

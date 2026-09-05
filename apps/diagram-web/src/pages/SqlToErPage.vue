@@ -97,20 +97,23 @@ async function onImportFile(event: Event): Promise<void> {
 }
 
 function handleExportPng(): void {
-  if (editor.document === null) return
-  void exportPng(editor.document)
+  const projection = editor.relationalProjection
+  if (editor.document === null || projection === null) return
+  void exportPng(projection, editor.document.metadata.name)
   tracker().track({ type: 'export_png' })
 }
 
 function handleExportSvg(): void {
-  if (editor.document === null) return
-  exportSvg(editor.document)
+  const projection = editor.relationalProjection
+  if (editor.document === null || projection === null) return
+  exportSvg(projection, editor.document.metadata.name)
   tracker().track({ type: 'export_svg' })
 }
 
 function handleExportJson(): void {
-  if (editor.document === null) return
-  exportJson(editor.document)
+  const viewport = editor.view?.viewport
+  if (editor.document === null || viewport === undefined) return
+  exportJson(editor.document, viewport)
   tracker().track({ type: 'export_json' })
 }
 

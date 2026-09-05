@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import type { DiagramDocument, ErRelationEdge } from '@digitalscopelab/diagram-core'
+import type { ErRelationEdge, RelationalProjection } from '@digitalscopelab/diagram-core'
 
 import { crowFootPath, oneTickPath, routeEdge } from './edge-routing'
 
 const props = defineProps<{
-  document: DiagramDocument
+  view: RelationalProjection
   edge: ErRelationEdge
   laneIndex: number
   active: boolean
 }>()
 
-const route = computed(() => routeEdge(props.document, props.edge, props.laneIndex))
+const route = computed(() => routeEdge(props.view, props.edge, props.laneIndex))
 
 const tooltip = computed(() => {
   const parts = [props.edge.name].filter((item): item is string => item !== undefined)

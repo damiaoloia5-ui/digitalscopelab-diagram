@@ -1,14 +1,23 @@
-import type { DiagramDocument } from '@digitalscopelab/diagram-core'
+import type {
+  DiagramDocumentV2,
+  RelationalProjection,
+  ViewportState,
+} from '@digitalscopelab/diagram-core'
 
+import {
+  crowFootPath,
+  groupEdgesByPair,
+  oneTickPath,
+  routeEdge,
+} from '../components/er/edge-routing'
 import { measureEntityNode, truncateText } from '../components/er/measure'
-import { crowFootPath, oneTickPath, routeEdge } from '../components/er/edge-routing'
 
 /**
  * 导出服务（全部在客户端生成，符合"云端只存 JSON"的存储策略）。
  *
- * - SVG：从 DiagramDocument 独立构建（复用渲染层几何函数），文本一律 XML 转义；
+ * - SVG：从 relational 投影独立构建（与画布同一路由几何，含 parallel 错峰），文本一律 XML 转义；
  * - PNG：SVG → Image → canvas（2x）；
- * - JSON：直接序列化文档。
+ * - JSON：序列化 v2 文档（写回当前 notation 视口）。
  */
 
 const PADDING = 48
@@ -30,17 +39,18 @@ export interface ExportBounds {
   height: number
 }
 
-export function computeBounds(document: DiagramDocument): ExportBounds {
+export function computeBounds(view: RelationalProjection): ExportBounds {
   let minX = Number.POSITIVE_INFINITY
   let minY = Number.POSITIVE_INFINITY
   let maxX = Number.NEGATIVE_INFINITY
   let maxY = Number.NEGATIVE_INFINITY
-  for (const node of document.nodes) {
+  for (const node of view.nodes) {
     const metrics = measureEntityNode(node)
-    minX = Math.min(minX, node.position.x)
-    minY = Math.min(minY, node.position.y)
-    maxX = Math.max(maxX, node.position.x + metrics.width)
-    maxY = Math.max(maxY, node.position.y + metrics.height)
+    const position = node.position
+    minX = Math.min(minX, position.x)
+    minY = Math.min(minY, position.y)
+    maxX = Math.max(maxX, position.x + metrics.width)
+    maxY = Math.max(maxY, position.y + metrics.height)
   }
   if (!Number.isFinite(minX)) return { minX: 0, minY: 0, width: PADDING * 2, height: PADDING * 2 }
   return {
@@ -51,22 +61,22 @@ export function computeBounds(document: DiagramDocument): ExportBounds {
   }
 }
 
-/** 从文档构建独立 SVG 文本（视觉与画布渲染一致，内容全部转义） */
-export function buildSvg(document: DiagramDocument): string {
-  const bounds = computeBounds(document)
+/** 从投影构建独立 SVG 文本（视觉与画布一致；内容全部转义） */
+export function buildSvg(view: RelationalProjection): string {
+  const bounds = computeBounds(view)
   const parts: string[] = []
 
   parts.push(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil(bounds.width)}" height="${Math.ceil(bounds.height)}" viewBox="${bounds.minX} ${bounds.minY} ${Math.ceil(bounds.width)} ${Math.ceil(bounds.height)}" font-family="Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">`,
   )
-  parts.push(`<title>${xmlEscape(document.metadata.name)}</title>`)
   parts.push(
     `<rect x="${bounds.minX}" y="${bounds.minY}" width="${Math.ceil(bounds.width)}" height="${Math.ceil(bounds.height)}" fill="#ffffff"/>`,
   )
 
-  // 边
-  for (const edge of document.edges) {
-    const route = routeEdge(document, edge)
+  // 边（laneIndex 与画布一致，导出不丢 parallel 错峰）
+  const laneById = laneIndexByEdgePair(view)
+  for (const edge of view.edges) {
+    const route = routeEdge(view, edge, laneById.get(edge.id) ?? 0)
     if (route === null) continue
     parts.push(
       `<path d="${route.path}" fill="none" stroke="#6f7b90" stroke-width="1.6"/>`,
@@ -76,7 +86,7 @@ export function buildSvg(document: DiagramDocument): string {
   }
 
   // 节点
-  for (const node of document.nodes) {
+  for (const node of view.nodes) {
     const metrics = measureEntityNode(node)
     const { x, y } = node.position
     const width = metrics.width
@@ -93,7 +103,7 @@ export function buildSvg(document: DiagramDocument): string {
       `<text x="14" y="23.5" font-size="14" font-weight="650" fill="#101830">${xmlEscape(titleText)}</text>`,
     )
 
-    node.data.fields.forEach((field, index) => {
+    node.data.fields.forEach((field: (typeof node.data.fields)[number], index: number) => {
       const centerY = metrics.fieldCenterY(index)
       if (field.primaryKey) {
         parts.push(
@@ -132,13 +142,13 @@ export function downloadBlob(content: BlobPart, filename: string, mime: string):
   URL.revokeObjectURL(url)
 }
 
-export function exportSvg(document: DiagramDocument): void {
-  downloadBlob(buildSvg(document), `${safeFileName(document.metadata.name)}.svg`, 'image/svg+xml')
+export function exportSvg(view: RelationalProjection, name: string): void {
+  downloadBlob(buildSvg(view), `${safeFileName(name)}.svg`, 'image/svg+xml')
 }
 
-export async function exportPng(target: DiagramDocument): Promise<void> {
-  const svg = buildSvg(target)
-  const bounds = computeBounds(target)
+export async function exportPng(view: RelationalProjection, name: string): Promise<void> {
+  const svg = buildSvg(view)
+  const bounds = computeBounds(view)
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
   const url = URL.createObjectURL(blob)
 
@@ -162,19 +172,35 @@ export async function exportPng(target: DiagramDocument): Promise<void> {
 
     const blobPng = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
     if (blobPng !== null) {
-      downloadBlob(blobPng, `${safeFileName(target.metadata.name)}.png`, 'image/png')
+      downloadBlob(blobPng, `${safeFileName(name)}.png`, 'image/png')
     }
   } finally {
     URL.revokeObjectURL(url)
   }
 }
 
-export function exportJson(document: DiagramDocument): void {
+export function exportJson(document: DiagramDocumentV2, viewport: ViewportState): void {
+  const notation = document.settings.notation
+  const exported: DiagramDocumentV2 = {
+    ...document,
+    views: {
+      ...document.views,
+      [notation]: { ...document.views[notation], viewport },
+    },
+  }
   downloadBlob(
-    JSON.stringify({ ...document, viewport: { ...document.viewport } }, null, 2),
+    JSON.stringify(exported, null, 2),
     `${safeFileName(document.metadata.name)}.json`,
     'application/json',
   )
+}
+
+function laneIndexByEdgePair(view: RelationalProjection): Map<string, number> {
+  const lanes = new Map<string, number>()
+  for (const list of groupEdgesByPair(view).values()) {
+    list.forEach((edge, index) => lanes.set(edge.id, index))
+  }
+  return lanes
 }
 
 function safeFileName(name: string): string {

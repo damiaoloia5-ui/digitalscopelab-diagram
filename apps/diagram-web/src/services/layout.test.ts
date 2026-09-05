@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import {
   erModelToDocument,
-  parseDocument,
+  parseDocumentV2,
   parseSqlToErModel,
-  type DiagramDocument,
+  projectRelational,
+  type RelationalProjection,
 } from '@digitalscopelab/diagram-core'
 
 import { measureEntityNode } from '../components/er/measure'
@@ -27,15 +28,15 @@ const SQL = `
   );
 `
 
-function buildDocument(): DiagramDocument {
-  return parseDocument(erModelToDocument(parseSqlToErModel(SQL).model))
+function buildView(): RelationalProjection {
+  return projectRelational(parseDocumentV2(erModelToDocument(parseSqlToErModel(SQL).model)))
 }
 
 function hasOverlaps(
-  document: DiagramDocument,
+  view: RelationalProjection,
   positions: Map<string, { x: number; y: number }>,
 ): boolean {
-  const boxes = document.nodes.map((node) => {
+  const boxes = view.nodes.map((node) => {
     const metrics = measureEntityNode(node)
     const position = positions.get(node.id) ?? node.position
     return { x: position.x, y: position.y, width: metrics.width, height: metrics.height }
@@ -56,22 +57,22 @@ function hasOverlaps(
 
 describe('computeLayout', () => {
   it('所有节点获得有限坐标且互不重叠（LR）', async () => {
-    const document = buildDocument()
-    const { positions } = await computeLayout(document, 'LR')
+    const view = buildView()
+    const { positions } = await computeLayout(view, 'LR')
 
-    expect(positions.size).toBe(document.nodes.length)
-    for (const node of document.nodes) {
+    expect(positions.size).toBe(view.nodes.length)
+    for (const node of view.nodes) {
       const position = positions.get(node.id)
       expect(position).toBeDefined()
       expect(Number.isFinite(position?.x)).toBe(true)
       expect(Number.isFinite(position?.y)).toBe(true)
     }
-    expect(hasOverlaps(document, positions)).toBe(false)
+    expect(hasOverlaps(view, positions)).toBe(false)
   })
 
   it('LR 方向：被引用表位于引用表左侧（层级正确）', async () => {
-    const document = buildDocument()
-    const { positions } = await computeLayout(document, 'LR')
+    const view = buildView()
+    const { positions } = await computeLayout(view, 'LR')
     const teachers = positions.get('entity-teachers')
     const courses = positions.get('entity-courses')
     expect(teachers).toBeDefined()
@@ -80,24 +81,32 @@ describe('computeLayout', () => {
   })
 
   it('TB 方向：层级沿 y 轴展开', async () => {
-    const document = buildDocument()
-    const { positions } = await computeLayout(document, 'TB')
+    const view = buildView()
+    const { positions } = await computeLayout(view, 'TB')
     const teachers = positions.get('entity-teachers')
     const courses = positions.get('entity-courses')
     expect((teachers?.y ?? 0) + 60).toBeLessThanOrEqual(courses?.y ?? 0)
   })
 
   it('布局结果写回后仍是合法文档', async () => {
-    const document = buildDocument()
-    const { positions } = await computeLayout(document, 'LR')
-    const next: DiagramDocument = {
+    const document = parseDocumentV2(erModelToDocument(parseSqlToErModel(SQL).model))
+    const { positions } = await computeLayout(projectRelational(document), 'LR')
+    const next = {
       ...document,
-      nodes: document.nodes.map((node) => ({
-        ...node,
-        position: positions.get(node.id) ?? node.position,
-      })),
+      views: {
+        ...document.views,
+        relational: {
+          ...document.views.relational,
+          positions: Object.fromEntries(
+            document.semantic.entities.map((entity) => [
+              entity.id,
+              positions.get(entity.id) ?? document.views.relational.positions[entity.id],
+            ]),
+          ),
+        },
+      },
     }
-    expect(() => parseDocument(next)).not.toThrow()
+    expect(() => parseDocumentV2(next)).not.toThrow()
   })
 
   it('较大图（12 实体）布局稳定完成', async () => {
@@ -107,11 +116,12 @@ describe('computeLayout', () => {
         index > 0
           ? `, t${index - 1}_id INT, FOREIGN KEY (t${index - 1}_id) REFERENCES t${index - 1} (id)`
           : ''
-      sql += `CREATE TABLE t${index} (id BIGINT PRIMARY KEY, name VARCHAR(40)${fk});\n`
+      sql += `CREATE TABLE t${index} (id BIGINT PRIMARY KEY, name VARCHAR(40)${fk});
+`
     }
-    const document = parseDocument(erModelToDocument(parseSqlToErModel(sql).model))
-    const { positions } = await computeLayout(document, 'LR')
+    const view = projectRelational(parseDocumentV2(erModelToDocument(parseSqlToErModel(sql).model)))
+    const { positions } = await computeLayout(view, 'LR')
     expect(positions.size).toBe(12)
-    expect(hasOverlaps(document, positions)).toBe(false)
+    expect(hasOverlaps(view, positions)).toBe(false)
   }, 20000)
 })

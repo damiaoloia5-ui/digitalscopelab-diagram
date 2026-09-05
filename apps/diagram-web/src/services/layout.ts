@@ -1,4 +1,4 @@
-import type { DiagramDocument, Point } from '@digitalscopelab/diagram-core'
+import type { Point, RelationalProjection } from '@digitalscopelab/diagram-core'
 
 import { measureEntityNode } from '../components/er/measure'
 
@@ -20,7 +20,7 @@ const EDGE_SPACING = 40
 const PADDING = 40
 
 export async function computeLayout(
-  document: DiagramDocument,
+  view: RelationalProjection,
   direction: LayoutDirection,
 ): Promise<LayoutResult> {
   const { default: ELK } = await import('elkjs/lib/elk.bundled.js')
@@ -39,12 +39,12 @@ export async function computeLayout(
   const graph = {
     id: 'root',
     layoutOptions: { 'elk.padding': `[${PADDING},${PADDING},${PADDING},${PADDING}]` },
-    children: document.nodes.map((node) => {
+    children: view.nodes.map((node) => {
       const metrics = measureEntityNode(node)
       return { id: node.id, width: metrics.width, height: metrics.height }
     }),
     // 布局边取反向（被引用表 → 外键表）：分层后父表在左/上，符合 ER 图阅读习惯
-    edges: document.edges.map((edge, index) => ({
+    edges: view.edges.map((edge, index) => ({
       id: edge.id || `edge-${index}`,
       sources: [edge.target.nodeId],
       targets: [edge.source.nodeId],
