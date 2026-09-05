@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import UserMenu from '@/components/UserMenu.vue'
 
+withDefaults(
+  defineProps<{
+    /** 编辑器等全幅页面：去掉内容容器边距并隐藏页脚 */
+    fullBleed?: boolean
+  }>(),
+  { fullBleed: false },
+)
+
 const mainUrl =
   import.meta.env.VITE_MAIN_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5173' : '/')
 </script>
@@ -25,17 +33,18 @@ const mainUrl =
           <span class="site-header__name">Diagram</span>
         </RouterLink>
         <nav class="site-header__nav" aria-label="站点导航">
+          <RouterLink to="/sql-to-er-diagram" class="site-header__link">SQL → ER 工作台</RouterLink>
           <a :href="mainUrl" target="_blank" rel="noopener noreferrer">返回主站 ↗</a>
           <UserMenu />
         </nav>
       </div>
     </header>
 
-    <main class="ds-container">
+    <main :class="fullBleed ? 'layout__main--full' : 'ds-container'">
       <slot />
     </main>
 
-    <footer class="site-footer">
+    <footer v-if="!fullBleed" class="site-footer">
       <div class="ds-container site-footer__inner">
         <span>DigitalScope Diagram · DigitalScopeLab 产品矩阵成员</span>
       </div>
@@ -52,6 +61,13 @@ const mainUrl =
 
 main {
   flex: 1;
+}
+
+.layout__main--full {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .site-header {
@@ -78,14 +94,18 @@ main {
   letter-spacing: -0.01em;
 }
 
+.site-header__nav a:hover,
+.site-header__nav .site-header__link:hover {
+  color: var(--ds-color-text);
+}
+
 .site-header__nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
   font-size: 14px;
   font-weight: 550;
   color: var(--ds-color-text-secondary);
-}
-
-.site-header__nav a:hover {
-  color: var(--ds-color-text);
 }
 
 .site-footer {

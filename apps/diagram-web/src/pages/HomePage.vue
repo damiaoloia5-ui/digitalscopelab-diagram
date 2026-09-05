@@ -7,136 +7,225 @@ import DiagramLayout from '@/layouts/DiagramLayout.vue'
 const mainUrl =
   import.meta.env.VITE_MAIN_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5173' : '/')
 
-const plannedCapabilities = [
+/** 任务导向入口（产品方向：先选择“我要生成什么”） */
+interface TaskDefinition {
+  id: string
+  title: string
+  description: string
+  status: 'available' | 'planned'
+  to?: string
+  keywords: string[]
+}
+
+const tasks: TaskDefinition[] = [
   {
-    title: 'SQL 到 ER 图',
-    description: '粘贴建表语句，自动生成实体关系图，支持主流方言。',
+    id: 'sql-to-er',
+    title: 'SQL → ER 图',
+    description:
+      '粘贴 MySQL 建表语句，自动生成实体关系图：外键关系、主键标识、中文注释全保留，可缩放浏览与导出。',
+    status: 'available',
+    to: '/sql-to-er-diagram',
+    keywords: ['CREATE TABLE', '外键', '鸦脚标记'],
   },
   {
-    title: 'UML 工程图',
-    description: '类图、时序图等软件工程常用图的绘制与导出。',
+    id: 'code-to-uml',
+    title: 'Java → UML 类图',
+    description: '从实体类代码生成标准 UML 类图。',
+    status: 'planned',
+    keywords: ['规划中'],
   },
   {
-    title: '浏览器内编辑器',
-    description: 'Canvas 画布、属性面板与自动布局。',
+    id: 'req-to-sequence',
+    title: '需求 → 时序图',
+    description: '描述业务流程，生成时序图。',
+    status: 'planned',
+    keywords: ['规划中'],
   },
   {
-    title: '云端项目（远期）',
-    description: '登录后保存图表到云端，跨设备访问。',
+    id: 'code-to-flowchart',
+    title: '代码 → 流程图',
+    description: '把逻辑代码可视化为流程图。',
+    status: 'planned',
+    keywords: ['规划中'],
   },
 ]
 </script>
 
 <template>
   <DiagramLayout>
-    <section class="placeholder">
-      <div class="placeholder__head">
-        <h1 class="placeholder__title">DigitalScope Diagram</h1>
-        <p class="placeholder__tagline">软件工程图在线生成与编辑器</p>
-        <div class="placeholder__status">
-          <DsTag tone="warning" dot>构建中 · 未发布</DsTag>
-        </div>
-        <p class="placeholder__desc">
-          本页面是产品的入口占位页。Diagram 的编辑器、SQL 解析与图形能力正在
-          <code>packages/diagram-core</code> 领域层中逐步构建，以下为已规划的交付方向，
-          当前均未上线。
+    <section class="tasks">
+      <header class="tasks__head">
+        <span class="tasks__eyebrow">DigitalScope Diagram</span>
+        <h1 class="tasks__title">选择你要生成的专业图</h1>
+        <p class="tasks__desc">
+          不用从空白画布开始。输入 SQL、代码或需求描述，DigitalScope Diagram
+          负责理解结构、生成图形、自动整理布局——你只需要确认与微调。
         </p>
-      </div>
+      </header>
 
-      <div class="placeholder__grid">
-        <DsCard
-          v-for="capability in plannedCapabilities"
-          :key="capability.title"
-          class="placeholder__item"
+      <div class="tasks__grid">
+        <RouterLink
+          v-for="task in tasks"
+          :key="task.id"
+          :to="task.to ?? '/'"
+          class="tasks__card"
+          :class="{ 'tasks__card--planned': task.status === 'planned' }"
+          :aria-disabled="task.status === 'planned' || undefined"
+          :tabindex="task.status === 'planned' ? -1 : undefined"
         >
-          <h2 class="placeholder__item-title">{{ capability.title }}</h2>
-          <p class="placeholder__item-desc">{{ capability.description }}</p>
-        </DsCard>
+          <div class="tasks__card-head">
+            <h2 class="tasks__card-title">{{ task.title }}</h2>
+            <DsTag :tone="task.status === 'available' ? 'success' : 'neutral'" dot>
+              {{ task.status === 'available' ? '可使用' : '规划中' }}
+            </DsTag>
+          </div>
+          <p class="tasks__card-desc">{{ task.description }}</p>
+          <div class="tasks__card-foot">
+            <span v-if="task.status === 'available'" class="tasks__card-cta">进入工作台 →</span>
+            <span v-else class="tasks__card-keywords">{{ task.keywords.join(' · ') }}</span>
+          </div>
+        </RouterLink>
       </div>
 
-      <div class="placeholder__foot">
-        <code class="placeholder__core">{{ DIAGRAM_CORE_PACKAGE }} · 已接入</code>
-        <DsButton variant="secondary" :href="mainUrl" external>返回 DigitalScopeLab 主站</DsButton>
+      <div class="tasks__strip">
+        <DsCard class="tasks__note">
+          <p class="tasks__note-title">游客即可使用</p>
+          <p class="tasks__note-text">
+            生成、浏览与编辑无需注册；登录后可保存云端项目。领域核心已就位：
+            <code>{{ DIAGRAM_CORE_PACKAGE }}</code
+            >。
+          </p>
+          <DsButton variant="secondary" size="sm" :href="mainUrl" external>返回主站</DsButton>
+        </DsCard>
       </div>
     </section>
   </DiagramLayout>
 </template>
 
 <style scoped>
-.placeholder {
-  max-width: 760px;
-  margin-inline: auto;
-  padding: clamp(48px, 9vh, 96px) 0 72px;
+.tasks {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: clamp(36px, 7vh, 64px) 0 72px;
 }
 
-.placeholder__head {
-  text-align: center;
+.tasks__head {
+  max-width: 620px;
+  margin-bottom: 36px;
 }
 
-.placeholder__title {
-  font-size: clamp(28px, 4.4vw, 40px);
-  letter-spacing: -0.02em;
+.tasks__eyebrow {
+  font-family: var(--ds-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ds-color-teal);
 }
 
-.placeholder__tagline {
+.tasks__title {
   margin-top: 10px;
-  font-size: 15.5px;
-  color: var(--ds-color-text-secondary);
+  font-size: clamp(26px, 4vw, 36px);
 }
 
-.placeholder__status {
-  margin-top: 16px;
-}
-
-.placeholder__desc {
-  margin: 18px auto 0;
-  max-width: 560px;
-  font-size: 14px;
+.tasks__desc {
+  margin-top: 12px;
+  font-size: 14.5px;
   line-height: 1.8;
   color: var(--ds-color-text-secondary);
 }
 
-.placeholder__desc code {
-  background-color: var(--ds-color-canvas);
-  border: 1px solid var(--ds-color-line);
-  border-radius: 6px;
-  padding: 1px 6px;
-  font-size: 12.5px;
-}
-
-.placeholder__grid {
+.tasks__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 14px;
-  margin-top: 40px;
-  text-align: left;
 }
 
-.placeholder__item-title {
-  font-size: 14.5px;
+.tasks__card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  background-color: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-line);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: var(--ds-shadow-sm);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
 }
 
-.placeholder__item-desc {
-  margin-top: 6px;
+.tasks__card:not(.tasks__card--planned):hover {
+  transform: translateY(-2px);
+  box-shadow: var(--ds-shadow-md);
+  border-color: color-mix(in srgb, var(--ds-color-primary) 28%, var(--ds-color-line));
+}
+
+.tasks__card--planned {
+  opacity: 0.62;
+  cursor: default;
+}
+
+.tasks__card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tasks__card-title {
+  font-size: 15.5px;
+}
+
+.tasks__card-desc {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ds-color-text-secondary);
+  flex: 1;
+}
+
+.tasks__card-foot {
+  min-height: 22px;
+}
+
+.tasks__card-cta {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ds-color-primary);
+}
+
+.tasks__card-keywords {
+  font-size: 12px;
+  color: var(--ds-color-text-muted);
+}
+
+.tasks__strip {
+  margin-top: 28px;
+}
+
+.tasks__note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.tasks__note-title {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.tasks__note-text {
   font-size: 13px;
   line-height: 1.7;
   color: var(--ds-color-text-secondary);
 }
 
-.placeholder__foot {
-  margin-top: 40px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-}
-
-.placeholder__core {
+.tasks__note-text code {
   font-size: 12px;
-  color: var(--ds-color-text-muted);
-  background-color: var(--ds-color-surface);
-  border: 1px dashed var(--ds-color-line);
-  border-radius: 8px;
-  padding: 6px 12px;
+  background-color: var(--ds-color-canvas);
+  border: 1px solid var(--ds-color-line);
+  border-radius: 5px;
+  padding: 1px 5px;
 }
 </style>

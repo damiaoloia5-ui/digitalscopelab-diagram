@@ -1,0 +1,337 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+
+import { DsButton, DsTag } from '@digitalscopelab/ui'
+
+import ErCanvas from '@/components/er/ErCanvas.vue'
+import { useEditorStore } from '@/stores/editor'
+import DiagramLayout from '@/layouts/DiagramLayout.vue'
+
+/**
+ * SQL → ER 工作台（游客可直接使用，无需登录）。
+ * 左：SQL 输入与解析反馈；右：画布。
+ */
+
+const editor = useEditorStore()
+
+const SAMPLE_SQL = `CREATE TABLE teachers (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(40) NOT NULL COMMENT '姓名',
+  title ENUM('助教', '讲师', '副教授', '教授') DEFAULT '讲师',
+  PRIMARY KEY (id)
+) COMMENT='教师';
+
+CREATE TABLE courses (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  code VARCHAR(20) NOT NULL COMMENT '课程编号',
+  name VARCHAR(80) NOT NULL,
+  credit DECIMAL(3,1) NOT NULL DEFAULT 2.0,
+  teacher_id BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_code (code),
+  CONSTRAINT fk_course_teacher FOREIGN KEY (teacher_id) REFERENCES teachers (id)
+) COMMENT='课程';
+
+CREATE TABLE students (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '学号',
+  name VARCHAR(40) NOT NULL,
+  grade SMALLINT UNSIGNED NOT NULL DEFAULT 2026,
+  PRIMARY KEY (id)
+) COMMENT='学生';
+
+CREATE TABLE enrollments (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  student_id BIGINT UNSIGNED NOT NULL,
+  course_id BIGINT UNSIGNED NOT NULL,
+  score DECIMAL(5,2) DEFAULT NULL COMMENT '成绩',
+  PRIMARY KEY (id),
+  KEY idx_student (student_id),
+  CONSTRAINT fk_enroll_student FOREIGN KEY (student_id) REFERENCES students (id) ON DELETE CASCADE,
+  CONSTRAINT fk_enroll_course FOREIGN KEY (course_id) REFERENCES courses (id) ON DELETE CASCADE
+) COMMENT='选课';`
+
+const sql = ref('')
+const panelCollapsed = ref(false)
+
+const issueCount = computed(() => editor.parseIssues.length + editor.modelIssues.length)
+
+function fillSample(): void {
+  sql.value = SAMPLE_SQL
+}
+
+function generate(): void {
+  editor.generateFromSql(sql.value)
+}
+</script>
+
+<template>
+  <DiagramLayout full-bleed>
+    <div class="workbench" :class="{ 'workbench--collapsed': panelCollapsed }">
+      <!-- 左侧：SQL 输入 -->
+      <aside class="workbench__panel">
+        <header class="workbench__panel-head">
+          <div>
+            <h1 class="workbench__title">SQL → ER 图</h1>
+            <p class="workbench__subtitle">粘贴 MySQL 建表语句，生成可交互的实体关系图</p>
+          </div>
+          <button
+            type="button"
+            class="workbench__collapse"
+            :title="panelCollapsed ? '展开面板' : '收起面板'"
+            @click="panelCollapsed = !panelCollapsed"
+          >
+            {{ panelCollapsed ? '»' : '«' }}
+          </button>
+        </header>
+
+        <div class="workbench__editor">
+          <textarea
+            v-model="sql"
+            class="workbench__textarea"
+            spellcheck="false"
+            placeholder="粘贴 CREATE TABLE 语句（支持多表、外键、注释）…"
+          ></textarea>
+        </div>
+
+        <div class="workbench__actions">
+          <DsButton :disabled="sql.trim().length === 0 || editor.generating" @click="generate">
+            {{ editor.generating ? '生成中…' : '生成 ER 图' }}
+          </DsButton>
+          <DsButton variant="ghost" size="sm" @click="fillSample">填充示例</DsButton>
+          <DsButton variant="ghost" size="sm" @click="((sql = ''), editor.clear())">清空</DsButton>
+        </div>
+
+        <!-- 解析反馈 -->
+        <div v-if="issueCount > 0" class="workbench__issues" role="alert">
+          <p class="workbench__issues-title">{{ issueCount }} 条提示</p>
+          <ul class="workbench__issue-list">
+            <li
+              v-for="(issue, index) in editor.parseIssues.slice(0, 8)"
+              :key="`p${index}`"
+              class="workbench__issue"
+            >
+              <code>第 {{ issue.line }} 行 第 {{ issue.column }} 列</code>
+              <span>{{ issue.message }}</span>
+            </li>
+            <li
+              v-for="(issue, index) in editor.modelIssues.slice(0, 8)"
+              :key="`m${index}`"
+              class="workbench__issue workbench__issue--warn"
+            >
+              <span>{{ issue }}</span>
+            </li>
+          </ul>
+          <p v-if="issueCount > 16" class="workbench__issues-more">
+            …其余 {{ issueCount - 16 }} 条已省略
+          </p>
+        </div>
+
+        <footer class="workbench__panel-foot">
+          <span v-if="editor.hasResult">
+            <DsTag tone="success" dot>{{ editor.entityCount }} 实体</DsTag>
+            <DsTag tone="info" dot>{{ editor.relationCount }} 关系</DsTag>
+          </span>
+          <span class="workbench__hint">游客可直接使用 · 登录后可云端保存</span>
+        </footer>
+      </aside>
+
+      <!-- 右侧：画布 -->
+      <main class="workbench__canvas">
+        <ErCanvas />
+      </main>
+    </div>
+  </DiagramLayout>
+</template>
+
+<style scoped>
+.workbench {
+  --panel-width: 400px;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.workbench__panel {
+  flex: none;
+  width: var(--panel-width);
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--ds-color-line);
+  background-color: var(--ds-color-surface);
+  transition:
+    width 0.18s ease,
+    opacity 0.18s ease;
+  overflow: hidden;
+}
+
+.workbench--collapsed .workbench__panel {
+  width: 0;
+  opacity: 0;
+}
+
+.workbench__panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 18px 10px;
+}
+
+.workbench__title {
+  font-size: 16px;
+}
+
+.workbench__subtitle {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--ds-color-text-muted);
+}
+
+.workbench__collapse {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 6px;
+  background: none;
+  color: var(--ds-color-text-muted);
+  cursor: pointer;
+}
+
+.workbench__collapse:hover {
+  color: var(--ds-color-text);
+}
+
+.workbench__editor {
+  flex: 1;
+  min-height: 0;
+  padding: 0 18px;
+}
+
+.workbench__textarea {
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 10px;
+  background-color: #fbfcfe;
+  padding: 12px;
+  font-family: var(--ds-font-mono);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ds-color-text);
+  outline: none;
+}
+
+.workbench__textarea:focus {
+  border-color: var(--ds-color-primary);
+  box-shadow: 0 0 0 3px var(--ds-color-primary-soft);
+}
+
+.workbench__textarea::placeholder {
+  color: var(--ds-color-text-muted);
+}
+
+.workbench__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+}
+
+.workbench__issues {
+  margin: 0 18px;
+  border: 1px solid #fecdca;
+  background-color: #fef3f2;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.workbench__issues-title {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #b42318;
+}
+
+.workbench__issue-list {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.workbench__issue {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  color: #912018;
+  line-height: 1.5;
+}
+
+.workbench__issue code {
+  font-size: 11px;
+  background-color: rgba(255, 255, 255, 0.7);
+  border-radius: 4px;
+  padding: 0 4px;
+  flex: none;
+}
+
+.workbench__issue--warn {
+  color: #b2720f;
+}
+
+.workbench__issues-more {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: #b42318;
+  opacity: 0.75;
+}
+
+.workbench__panel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 18px 14px;
+}
+
+.workbench__hint {
+  font-size: 11.5px;
+  color: var(--ds-color-text-muted);
+}
+
+.workbench__canvas {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 收起状态下的展开按钮 */
+.workbench--collapsed {
+  position: relative;
+}
+
+@media (max-width: 860px) {
+  .workbench {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .workbench__panel {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--ds-color-line);
+  }
+
+  .workbench__editor {
+    height: 240px;
+    flex: none;
+  }
+
+  .workbench__canvas {
+    height: 60vh;
+  }
+}
+</style>
