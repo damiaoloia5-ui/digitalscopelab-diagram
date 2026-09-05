@@ -3,4 +3,4 @@ Allow: /
 Disallow: /account
 Disallow: /projects
 
-Sitemap: https://diagram.digitalscopelab.example/sitemap.xml
+Sitemap: https://diagram.digitalscopelab.com/sitemap.xml

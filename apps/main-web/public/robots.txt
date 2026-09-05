@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /account
 
-Sitemap: https://digitalscopelab.example/sitemap.xml
+Sitemap: https://digitalscopelab.com/sitemap.xml

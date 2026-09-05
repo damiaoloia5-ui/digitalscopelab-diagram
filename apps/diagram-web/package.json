@@ -14,6 +14,7 @@
   "dependencies": {
     "@digitalscopelab/analytics": "workspace:*",
     "@digitalscopelab/api-client": "workspace:*",
+    "@digitalscopelab/config": "workspace:*",
     "@digitalscopelab/diagram-core": "workspace:*",
     "@digitalscopelab/types": "workspace:*",
     "@digitalscopelab/ui": "workspace:*",

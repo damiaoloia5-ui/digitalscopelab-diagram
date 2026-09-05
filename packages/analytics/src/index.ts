@@ -24,7 +24,7 @@ export interface AnalyticsEvent {
 }
 
 export interface TrackerConfig {
-  /** 上报端点（默认同源 /api/v1/analytics/events） */
+  /** 上报端点（默认同源 /api/v1/analytics/events；跨源端点自动改用 fetch keepalive） */
   endpoint?: string
   /** 缓冲条数上限（达到即上报） */
   flushAt?: number
@@ -68,12 +68,23 @@ export function createTracker(config: TrackerConfig = {}): AnalyticsTracker {
   let timer: ReturnType<typeof setTimeout> | undefined
   let installed = false
 
+  function isCrossOrigin(target: string): boolean {
+    if (target.startsWith('/')) return false
+    try {
+      return new URL(target).origin !== window.location.origin
+    } catch {
+      return false
+    }
+  }
+
   function send(events: Array<AnalyticsEvent & { visitorId: string }>): void {
     if (events.length === 0) return
     const payload = JSON.stringify({ events })
+    const crossOrigin = isCrossOrigin(endpoint)
     try {
-      // 优先 sendBeacon（页面卸载也可靠）；失败退回 fetch keepalive
-      if (typeof navigator.sendBeacon === 'function') {
+      // 同源：sendBeacon（页面卸载也可靠）；跨源：SameSite=Lax Cookie 不随 beacon 携带，
+      // 且 beacon 不可声明 credentials —— 统一改用 fetch keepalive + credentials: include
+      if (!crossOrigin && typeof navigator.sendBeacon === 'function') {
         const blob = new Blob([payload], { type: 'application/json' })
         if (navigator.sendBeacon(endpoint, blob)) return
       }
@@ -122,8 +133,13 @@ export function createTracker(config: TrackerConfig = {}): AnalyticsTracker {
   return { track, flush }
 }
 
-/** 应用级单例（各 app 入口创建一次） */
+/** 应用级单例（各 app 入口先 initTracker 配置端点，之后统一 tracker() 取用） */
 let singleton: AnalyticsTracker | undefined
+
+export function initTracker(config: TrackerConfig = {}): AnalyticsTracker {
+  singleton = createTracker(config)
+  return singleton
+}
 
 export function tracker(): AnalyticsTracker {
   singleton ??= createTracker()

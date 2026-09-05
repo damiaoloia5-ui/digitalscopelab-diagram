@@ -38,8 +38,9 @@ declare module 'vue-router' {
   }
 }
 
+import { publicConfig } from '@/config'
+
 const SITE_NAME = 'DigitalScopeLab'
-const SITE_URL = 'https://digitalscopelab.example'
 
 /** SPA 动态 SEO：title/description/canonical/Open Graph */
 router.afterEach((to) => {
@@ -51,7 +52,7 @@ router.afterEach((to) => {
   setMeta('og:description', to.meta.description, 'property')
   setMeta('og:site_name', SITE_NAME, 'property')
 
-  setLink('canonical', `${SITE_URL}${to.path === '/' ? '/' : to.path}`)
+  setLink('canonical', `${publicConfig.siteUrl}${to.path === '/' ? '' : to.path}`)
 })
 
 function setMeta(
