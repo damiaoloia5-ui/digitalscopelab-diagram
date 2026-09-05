@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { DsButton, DsTag } from '@digitalscopelab/ui'
 
+import { exportJson, exportPng, exportSvg } from '@/services/export'
+
 import ErCanvas from '@/components/er/ErCanvas.vue'
 import PropertyPanel from '@/components/er/PropertyPanel.vue'
 import { useEditorStore } from '@/stores/editor'
@@ -58,6 +60,43 @@ const draftTime = computed(() => {
 })
 
 const issueCount = computed(() => editor.parseIssues.length + editor.modelIssues.length)
+const importError = ref<string | null>(null)
+const fileInput = ref<HTMLInputElement | null>(null)
+
+function triggerImport(): void {
+  fileInput.value?.click()
+}
+
+async function onImportFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (file === undefined) return
+  importError.value = null
+  try {
+    const text = await file.text()
+    const error = editor.importDocument(text)
+    if (error !== null) importError.value = error
+  } catch {
+    importError.value = '读取文件失败'
+  } finally {
+    input.value = ''
+  }
+}
+
+function handleExportPng(): void {
+  if (editor.document === null) return
+  void exportPng(editor.document)
+}
+
+function handleExportSvg(): void {
+  if (editor.document === null) return
+  exportSvg(editor.document)
+}
+
+function handleExportJson(): void {
+  if (editor.document === null) return
+  exportJson(editor.document)
+}
 
 function fillSample(): void {
   editor.sql = SAMPLE_SQL
@@ -121,7 +160,18 @@ onBeforeUnmount(() => {
           ></textarea>
         </div>
 
+        <div v-if="importError !== null" class="workbench__import-error" role="alert">
+          {{ importError }}
+        </div>
+
         <div class="workbench__actions">
+          <input
+            ref="fileInput"
+            type="file"
+            accept="application/json,.json"
+            class="workbench__file-input"
+            @change="onImportFile"
+          />
           <DsButton
             :disabled="editor.sql.trim().length === 0 || editor.generating"
             @click="generate"
@@ -132,6 +182,15 @@ onBeforeUnmount(() => {
           <DsButton variant="ghost" size="sm" @click="((editor.sql = ''), editor.clear())"
             >清空</DsButton
           >
+        </div>
+
+        <div v-if="editor.hasResult" class="workbench__exports">
+          <span class="workbench__exports-label">导出</span>
+          <button type="button" class="workbench__export" @click="handleExportSvg">SVG</button>
+          <button type="button" class="workbench__export" @click="handleExportPng">PNG</button>
+          <button type="button" class="workbench__export" @click="handleExportJson">JSON</button>
+          <span class="workbench__exports-label">导入</span>
+          <button type="button" class="workbench__export" @click="triggerImport">JSON 文件</button>
         </div>
 
         <!-- 解析反馈 -->
@@ -304,6 +363,53 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   padding: 12px 18px;
+}
+
+.workbench__file-input {
+  display: none;
+}
+
+.workbench__import-error {
+  margin: 0 18px 8px;
+  padding: 8px 12px;
+  border: 1px solid #fecdca;
+  background-color: #fef3f2;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: #b42318;
+}
+
+.workbench__exports {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 18px 10px;
+  flex-wrap: wrap;
+}
+
+.workbench__exports-label {
+  font-size: 12px;
+  color: var(--ds-color-text-muted);
+  margin-right: 2px;
+}
+
+.workbench__export {
+  padding: 5px 10px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 8px;
+  background-color: var(--ds-color-surface);
+  font-size: 12px;
+  font-family: var(--ds-font-mono);
+  color: var(--ds-color-text-secondary);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.workbench__export:hover {
+  border-color: color-mix(in srgb, var(--ds-color-primary) 40%, var(--ds-color-line));
+  color: var(--ds-color-primary-strong);
 }
 
 .workbench__issues {

@@ -232,6 +232,22 @@ export const useEditorStore = defineStore('editor', () => {
     dragPreview.value = null
   }
 
+  /* ---------------- 导入（P8） ---------------- */
+
+  function importDocument(text: string): string | null {
+    try {
+      const imported = deserializeDocument(text)
+      document.value = imported
+      commandStack.clear()
+      syncStackFlags()
+      selectedNodeId.value = null
+      fitRequested.value += 1
+      return null
+    } catch (error) {
+      return error instanceof Error ? error.message : '导入失败：文件不是有效的 DiagramDocument'
+    }
+  }
+
   /* ---------------- 自动布局（P7） ---------------- */
 
   const layoutRunning = ref(false)
@@ -354,6 +370,7 @@ export const useEditorStore = defineStore('editor', () => {
     updateDrag,
     commitDrag,
     cancelDrag,
+    importDocument,
     layoutRunning,
     applyAutoLayout,
     initFromDraft,
