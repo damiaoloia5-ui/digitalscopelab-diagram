@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { DsButton, DsTag } from '@digitalscopelab/ui'
 
 import ErCanvas from '@/components/er/ErCanvas.vue'
+import PropertyPanel from '@/components/er/PropertyPanel.vue'
 import { useEditorStore } from '@/stores/editor'
 import DiagramLayout from '@/layouts/DiagramLayout.vue'
 
@@ -50,18 +51,37 @@ CREATE TABLE enrollments (
   CONSTRAINT fk_enroll_course FOREIGN KEY (course_id) REFERENCES courses (id) ON DELETE CASCADE
 ) COMMENT='选课';`
 
-const sql = ref('')
 const panelCollapsed = ref(false)
+const draftTime = computed(() => {
+  const savedAt = editor.pendingDraft?.savedAt
+  return savedAt === undefined ? '' : new Date(savedAt).toLocaleString('zh-CN')
+})
 
 const issueCount = computed(() => editor.parseIssues.length + editor.modelIssues.length)
 
 function fillSample(): void {
-  sql.value = SAMPLE_SQL
+  editor.sql = SAMPLE_SQL
 }
 
 function generate(): void {
-  editor.generateFromSql(sql.value)
+  editor.generateFromSql(editor.sql)
 }
+
+function onBeforeUnload(event: BeforeUnloadEvent): void {
+  // 有未保存编辑时提示（草稿已自动保存，这里只是防误关）
+  if (editor.canUndo) {
+    event.preventDefault()
+  }
+}
+
+onMounted(() => {
+  void editor.initFromDraft()
+  window.addEventListener('beforeunload', onBeforeUnload)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', onBeforeUnload)
+})
 </script>
 
 <template>
@@ -84,9 +104,17 @@ function generate(): void {
           </button>
         </header>
 
+        <div v-if="editor.pendingDraft !== null" class="workbench__draft-banner" role="status">
+          <span>检测到 {{ draftTime }} 的未完成草稿</span>
+          <span class="workbench__draft-actions">
+            <button type="button" @click="editor.restoreDraft()">恢复</button>
+            <button type="button" @click="editor.discardDraft()">忽略</button>
+          </span>
+        </div>
+
         <div class="workbench__editor">
           <textarea
-            v-model="sql"
+            v-model="editor.sql"
             class="workbench__textarea"
             spellcheck="false"
             placeholder="粘贴 CREATE TABLE 语句（支持多表、外键、注释）…"
@@ -94,11 +122,16 @@ function generate(): void {
         </div>
 
         <div class="workbench__actions">
-          <DsButton :disabled="sql.trim().length === 0 || editor.generating" @click="generate">
+          <DsButton
+            :disabled="editor.sql.trim().length === 0 || editor.generating"
+            @click="generate"
+          >
             {{ editor.generating ? '生成中…' : '生成 ER 图' }}
           </DsButton>
           <DsButton variant="ghost" size="sm" @click="fillSample">填充示例</DsButton>
-          <DsButton variant="ghost" size="sm" @click="((sql = ''), editor.clear())">清空</DsButton>
+          <DsButton variant="ghost" size="sm" @click="((editor.sql = ''), editor.clear())"
+            >清空</DsButton
+          >
         </div>
 
         <!-- 解析反馈 -->
@@ -138,6 +171,7 @@ function generate(): void {
       <!-- 右侧：画布 -->
       <main class="workbench__canvas">
         <ErCanvas />
+        <PropertyPanel />
       </main>
     </div>
   </DiagramLayout>
@@ -201,6 +235,38 @@ function generate(): void {
 
 .workbench__collapse:hover {
   color: var(--ds-color-text);
+}
+
+.workbench__draft-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 18px 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--ds-color-primary-soft);
+  background-color: #f3f7ff;
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: var(--ds-color-primary-strong);
+}
+
+.workbench__draft-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.workbench__draft-actions button {
+  border: none;
+  background: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ds-color-primary);
+  cursor: pointer;
+}
+
+.workbench__draft-actions button:hover {
+  text-decoration: underline;
 }
 
 .workbench__editor {
@@ -323,6 +389,38 @@ function generate(): void {
     width: 100%;
     border-right: none;
     border-bottom: 1px solid var(--ds-color-line);
+  }
+
+  .workbench__draft-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 18px 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--ds-color-primary-soft);
+    background-color: #f3f7ff;
+    border-radius: 10px;
+    font-size: 12.5px;
+    color: var(--ds-color-primary-strong);
+  }
+
+  .workbench__draft-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  .workbench__draft-actions button {
+    border: none;
+    background: none;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ds-color-primary);
+    cursor: pointer;
+  }
+
+  .workbench__draft-actions button:hover {
+    text-decoration: underline;
   }
 
   .workbench__editor {

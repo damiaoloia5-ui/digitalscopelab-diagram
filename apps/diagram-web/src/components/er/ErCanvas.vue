@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
+import { removeNodeCommand } from '@digitalscopelab/diagram-core'
+
 import { groupEdgesByPair } from './edge-routing'
 import ErEdgeView from './ErEdgeView.vue'
 import ErEntityNodeView from './ErEntityNodeView.vue'
@@ -86,12 +88,25 @@ watch(
 const isPanning = ref(false)
 const panStart = ref({ x: 0, y: 0, viewportX: 0, viewportY: 0 })
 const spaceHeld = ref(false)
+const draggingNode = ref<{ nodeId: string; startX: number; startY: number } | null>(null)
 
 function onPointerDown(event: PointerEvent): void {
   const target = event.target as SVGElement
-  const onNode = target.closest('.er-node') !== null
-  const onEdge = target.closest('.er-edge') !== null
-  if (onNode || onEdge) return
+  const nodeElement = target.closest('.er-node')
+
+  // 节点拖拽（左键、未按空格）：选中并开始拖动
+  if (nodeElement !== null && event.button === 0 && !spaceHeld.value) {
+    const nodeId = nodeElement.getAttribute('data-node-id')
+    if (nodeId === null) return
+    editor.selectNode(nodeId)
+    draggingNode.value = { nodeId, startX: event.clientX, startY: event.clientY }
+    editor.beginDrag(nodeId)
+    ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+    event.preventDefault()
+    return
+  }
+
+  if (nodeElement !== null || target.closest('.er-edge') !== null) return
 
   if (event.button === 0 || event.button === 1 || spaceHeld.value) {
     isPanning.value = true
@@ -107,6 +122,13 @@ function onPointerDown(event: PointerEvent): void {
 }
 
 function onPointerMove(event: PointerEvent): void {
+  if (draggingNode.value !== null) {
+    editor.updateDrag(
+      (event.clientX - draggingNode.value.startX) / editor.viewport.zoom,
+      (event.clientY - draggingNode.value.startY) / editor.viewport.zoom,
+    )
+    return
+  }
   if (!isPanning.value) return
   editor.setViewport({
     ...editor.viewport,
@@ -116,6 +138,11 @@ function onPointerMove(event: PointerEvent): void {
 }
 
 function onPointerUp(): void {
+  if (draggingNode.value !== null) {
+    editor.commitDrag()
+    draggingNode.value = null
+    return
+  }
   isPanning.value = false
 }
 
@@ -135,12 +162,47 @@ function onWheel(event: WheelEvent): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.code === 'Space' && !spaceHeld.value) {
-    const target = event.target as HTMLElement
-    if (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT') return
+  const target = event.target as HTMLElement
+  const typing =
+    target.tagName === 'TEXTAREA' || target.tagName === 'INPUT' || target.isContentEditable
+
+  if (event.code === 'Space' && !typing && !spaceHeld.value) {
     spaceHeld.value = true
     event.preventDefault()
+    return
   }
+
+  if (typing) return
+
+  const meta = event.ctrlKey || event.metaKey
+  if (meta && event.key.toLowerCase() === 'z') {
+    event.preventDefault()
+    if (event.shiftKey) editor.redo()
+    else editor.undo()
+    return
+  }
+  if (meta && event.key.toLowerCase() === 'y') {
+    event.preventDefault()
+    editor.redo()
+    return
+  }
+  if ((event.key === 'Delete' || event.key === 'Backspace') && editor.selectedNodeId !== null) {
+    event.preventDefault()
+    deleteSelectedNode()
+  }
+}
+
+function deleteSelectedNode(): void {
+  const document = editor.document
+  const nodeId = editor.selectedNodeId
+  if (document === null || nodeId === null) return
+  const node = document.nodes.find((item) => item.id === nodeId)
+  if (node === undefined) return
+  const edges = document.edges.filter(
+    (edge) => edge.source.nodeId === nodeId || edge.target.nodeId === nodeId,
+  )
+  editor.applyCommand(removeNodeCommand(node, edges))
+  editor.selectNode(null)
 }
 
 function onKeyup(event: KeyboardEvent): void {
@@ -202,6 +264,7 @@ function zoomCenter(factor: number): void {
           :node="node"
           :selected="node.id === editor.selectedNodeId"
           :highlighted="highlightedNodeIds.has(node.id) && node.id !== editor.selectedNodeId"
+          :preview-offset="editor.previewOffsetOf(node.id)"
           @click.stop="onNodeClick(node.id)"
         />
         <!-- 空白点击取消选择（放在内容之下用透明层实现会挡住节点，改为容器点击） -->
@@ -229,6 +292,25 @@ function zoomCenter(factor: number): void {
 
     <!-- 工具条 -->
     <div v-if="editor.hasResult" class="er-canvas__toolbar">
+      <button
+        type="button"
+        class="er-canvas__tool"
+        title="撤销（Ctrl+Z）"
+        :disabled="!editor.canUndo"
+        @click="editor.undo()"
+      >
+        ↶
+      </button>
+      <button
+        type="button"
+        class="er-canvas__tool"
+        title="重做（Ctrl+Shift+Z）"
+        :disabled="!editor.canRedo"
+        @click="editor.redo()"
+      >
+        ↷
+      </button>
+      <span class="er-canvas__tool-divider"></span>
       <button type="button" class="er-canvas__tool" title="缩小" @click="zoomCenter(1 / 1.2)">
         −
       </button>
@@ -270,6 +352,14 @@ function zoomCenter(factor: number): void {
 
 .er-canvas--panning {
   cursor: grab;
+}
+
+.er-node {
+  cursor: grab;
+}
+
+.er-node:active {
+  cursor: grabbing;
 }
 
 .er-canvas__grid,
@@ -337,9 +427,14 @@ function zoomCenter(factor: number): void {
   font-size: 12.5px;
 }
 
-.er-canvas__tool:hover {
+.er-canvas__tool:hover:not(:disabled) {
   background-color: var(--ds-color-canvas);
   color: var(--ds-color-text);
+}
+
+.er-canvas__tool:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .er-canvas__zoom {
