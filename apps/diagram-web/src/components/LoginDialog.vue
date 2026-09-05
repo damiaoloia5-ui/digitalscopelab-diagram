@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { ApiClientError } from '@digitalscopelab/api-client'
 import type { WechatLoginPollData, WechatQrData } from '@digitalscopelab/types'
@@ -21,6 +21,22 @@ const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: []; success: [] }>()
 
 const userStore = useUserStore()
+
+interface AuthCapabilities {
+  sms: { enabled: boolean; mock: boolean }
+  wechat: { enabled: boolean; mock: boolean }
+  email?: { enabled: boolean; mock: boolean }
+}
+
+const capabilities = ref<AuthCapabilities | null>(null)
+
+onMounted(async () => {
+  try {
+    capabilities.value = await api.get<AuthCapabilities>('/api/v1/auth/capabilities')
+  } catch {
+    capabilities.value = null
+  }
+})
 
 const tab = ref<LoginTab>('sms')
 const phone = ref('')
