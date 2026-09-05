@@ -10,8 +10,11 @@ import { api } from '@/api'
 export const useAdminUserStore = defineStore('admin-user', () => {
   const user = ref<PublicUser | null>(null)
   const initialized = ref(false)
-  /** 登录后用于提示管理员的 devCode（仅 development 由服务端返回） */
-  let lastDevCode: string | undefined
+  /**
+   * 开发验证码提示（仅 development：服务端只在 development/test 返回该字段；
+   * 生产构建经 import.meta.env.DEV 门控 + DCE 剔除，产物不含该逻辑）。
+   */
+  const devHint = ref<string | null>(null)
 
   const isAdmin = computed(() => user.value?.role === 'ADMIN')
 
@@ -28,12 +31,10 @@ export const useAdminUserStore = defineStore('admin-user', () => {
 
   async function sendCode(phone: string): Promise<SendCodeData> {
     const data = await api.post<SendCodeData>('/api/v1/auth/sms/send', { phone })
-    lastDevCode = data.devCode
+    if (import.meta.env.DEV && data.devCode !== undefined) {
+      devHint.value = data.devCode
+    }
     return data
-  }
-
-  function devCode(): string | undefined {
-    return lastDevCode
   }
 
   async function login(phone: string, code: string): Promise<void> {
@@ -43,8 +44,7 @@ export const useAdminUserStore = defineStore('admin-user', () => {
 
   async function logout(): Promise<void> {
     await api.post('/api/v1/auth/logout')
-    user.value = null
   }
 
-  return { user, initialized, isAdmin, fetchMe, sendCode, devCode, login, logout }
+  return { user, initialized, isAdmin, fetchMe, sendCode, devHint, login, logout }
 })

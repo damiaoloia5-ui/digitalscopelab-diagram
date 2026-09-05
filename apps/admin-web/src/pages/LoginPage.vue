@@ -18,7 +18,7 @@ const sending = ref(false)
 const submitting = ref(false)
 const countdown = ref(0)
 const error = ref<string | null>(null)
-const devCodeHint = ref<string | null>(null)
+const devHint = ref<string | null>(null)
 
 let timer: ReturnType<typeof setInterval> | undefined
 
@@ -31,7 +31,11 @@ async function handleSend(): Promise<void> {
   error.value = null
   try {
     const data = await adminStore.sendCode(phone.value)
-    devCodeHint.value = data.devCode !== undefined ? `开发环境验证码：${data.devCode}` : null
+    // devCode 提示仅存在于开发构建（生产构建经 DCE 剔除，服务端生产也不返回该字段）
+    devHint.value =
+      import.meta.env.DEV && data.devCode !== undefined
+        ? `开发环境验证码：${data.devCode}`
+        : null
     countdown.value = data.resendAfterSeconds
     timer = setInterval(() => {
       countdown.value -= 1
@@ -93,7 +97,7 @@ onBeforeUnmount(() => {
             {{ countdown > 0 ? `${countdown}s` : sending ? '发送中…' : '获取验证码' }}
           </button>
         </div>
-        <p v-if="devCodeHint !== null" class="login__dev">{{ devCodeHint }}</p>
+        <p v-if="devHint !== null" class="login__dev">{{ devHint }}</p>
         <p v-if="error !== null" class="login__error" role="alert">{{ error }}</p>
         <DsButton type="submit" :disabled="!/^\d{6}$/.test(code) || submitting">
           {{ submitting ? '登录中…' : '登录' }}
