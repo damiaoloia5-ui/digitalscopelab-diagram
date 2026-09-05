@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { DsButton, DsTag } from '@digitalscopelab/ui'
@@ -156,10 +156,19 @@ onMounted(() => {
   void editor.initFromDraft()
   window.addEventListener('beforeunload', onBeforeUnload)
 
-  // 从云端打开图表（/sql-to-er-diagram?diagram=xxx）
+  // 从云端打开图表（/sql-to-er-diagram?diagram=xxx）：
+  // 登录态异步初始化，等待确认后再加载（避免竞态静默跳过）
   const diagramId = route.query.diagram
-  if (typeof diagramId === 'string' && diagramId.length > 0 && userStore.isLoggedIn) {
-    void editor.loadCloudDiagram(diagramId)
+  if (typeof diagramId === 'string' && diagramId.length > 0) {
+    const stop = watch(
+      () => userStore.initialized,
+      (ready) => {
+        if (!ready) return
+        stop()
+        if (userStore.isLoggedIn) void editor.loadCloudDiagram(diagramId)
+      },
+      { immediate: true },
+    )
   }
 })
 
