@@ -52,10 +52,14 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
               {{ userStore.phoneMasked }}
             </p>
           </div>
-          <button type="button" class="user-menu__item" role="menuitem" disabled>
+          <RouterLink
+            to="/account"
+            class="user-menu__item"
+            role="menuitem"
+            @click="menuOpen = false"
+          >
             账号中心
-            <span class="user-menu__item-flag">下阶段开放</span>
-          </button>
+          </RouterLink>
           <button type="button" class="user-menu__item" role="menuitem" @click="handleLogout">
             退出登录
           </button>

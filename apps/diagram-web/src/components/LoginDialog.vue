@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 import { ApiClientError } from '@digitalscopelab/api-client'
-import { DsButton, DsDialog, DsInput } from '@digitalscopelab/ui'
+import type { WechatLoginPollData, WechatQrData } from '@digitalscopelab/types'
+import { DsButton, DsDialog, DsInput, DsTag } from '@digitalscopelab/ui'
 
+import { api } from '@/api'
 import { useUserStore } from '@/stores/user'
 
 /**
- * 登录对话框：短信验证码 / 手机密码 两种方式。
- * 微信扫码入口在 Phase 2 接入 Mock Provider 后开放。
+ * 登录对话框：短信验证码 / 手机密码 / 微信扫码。
+ * 微信在 Mock 渠道下提供"模拟扫码确认"按钮（服务端仅在非生产环境挂载该入口）。
  */
 
-type LoginTab = 'sms' | 'password'
+type LoginTab = 'sms' | 'password' | 'wechat'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: []; success: [] }>()
@@ -28,6 +30,9 @@ const resendCountdown = ref(0)
 const formError = ref<string | undefined>(undefined)
 const phoneError = ref<string | undefined>(undefined)
 
+const wechatQr = ref<WechatQrData | null>(null)
+const wechatLoading = ref(false)
+
 const phoneValid = computed(() => /^1[3-9]\d{9}$/.test(phone.value))
 const canSubmitSms = computed(
   () => phoneValid.value && /^\d{6}$/.test(smsCode.value) && !submitting.value,
@@ -37,6 +42,7 @@ const canSubmitPassword = computed(
 )
 
 let countdownTimer: ReturnType<typeof setInterval> | undefined
+let pollTimer: ReturnType<typeof setInterval> | undefined
 
 watch(
   () => props.open,
@@ -45,6 +51,8 @@ watch(
       formError.value = undefined
       smsCode.value = ''
       password.value = ''
+    } else {
+      stopWechatPoll()
     }
   },
 )
@@ -52,6 +60,11 @@ watch(
 function switchTab(next: LoginTab): void {
   tab.value = next
   formError.value = undefined
+  if (next === 'wechat') {
+    void startWechatLogin()
+  } else {
+    stopWechatPoll()
+  }
 }
 
 function toApiClientError(error: unknown): ApiClientError {
@@ -105,14 +118,72 @@ async function handleLogin(): Promise<void> {
   }
 }
 
+async function startWechatLogin(): Promise<void> {
+  wechatLoading.value = true
+  wechatQr.value = null
+  formError.value = undefined
+  try {
+    wechatQr.value = await api.post<WechatQrData>('/api/v1/auth/wechat/qrcode')
+    stopWechatPoll()
+    pollTimer = setInterval(() => void pollWechat(), 1500)
+  } catch (error) {
+    formError.value = toApiClientError(error).message
+  } finally {
+    wechatLoading.value = false
+  }
+}
+
+async function pollWechat(): Promise<void> {
+  if (wechatQr.value === null) return
+  try {
+    const result = await api.post<WechatLoginPollData>('/api/v1/auth/wechat/poll', {
+      ticket: wechatQr.value.ticket,
+    })
+    if (result.status === 'confirmed') {
+      stopWechatPoll()
+      await userStore.fetchMe()
+      emit('success')
+    }
+  } catch (error) {
+    stopWechatPoll()
+    formError.value = toApiClientError(error).message
+  }
+}
+
+async function simulateScanConfirm(): Promise<void> {
+  if (wechatQr.value === null) return
+  try {
+    await api.post('/api/v1/auth/wechat/mock/confirm', { ticket: wechatQr.value.ticket })
+  } catch (error) {
+    formError.value = toApiClientError(error).message
+  }
+}
+
+function stopWechatPoll(): void {
+  if (pollTimer !== undefined) {
+    clearInterval(pollTimer)
+    pollTimer = undefined
+  }
+}
+
+function refreshWechat(): void {
+  void startWechatLogin()
+}
+
 function handleClose(): void {
   if (countdownTimer !== undefined) {
     clearInterval(countdownTimer)
     countdownTimer = undefined
     resendCountdown.value = 0
   }
+  stopWechatPoll()
   emit('close')
 }
+
+onBeforeUnmount(() => {
+  stopWechatPoll()
+  if (countdownTimer !== undefined) clearInterval(countdownTimer)
+})
 </script>
 
 <template>
@@ -141,17 +212,17 @@ function handleClose(): void {
         </button>
         <button
           type="button"
-          class="login__tab login__tab--disabled"
+          class="login__tab"
           role="tab"
-          aria-disabled="true"
-          disabled
+          :aria-selected="tab === 'wechat'"
+          :class="{ 'login__tab--active': tab === 'wechat' }"
+          @click="switchTab('wechat')"
         >
           微信扫码
-          <span class="login__tab-flag">即将开放</span>
         </button>
       </div>
 
-      <form class="login__form" @submit.prevent="handleLogin">
+      <form v-if="tab !== 'wechat'" class="login__form" @submit.prevent="handleLogin">
         <DsInput
           v-model="phone"
           label="手机号"
@@ -210,6 +281,64 @@ function handleClose(): void {
           未注册的手机号验证通过后将自动创建账户；当前环境使用 Mock 短信通道。
         </p>
       </form>
+
+      <div v-else class="login__wechat">
+        <div class="login__qr">
+          <svg
+            v-if="wechatQr !== null"
+            class="login__qr-art"
+            viewBox="0 0 64 64"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect
+              x="6"
+              y="6"
+              width="22"
+              height="22"
+              rx="3"
+              stroke="currentColor"
+              stroke-width="3"
+            />
+            <rect
+              x="36"
+              y="6"
+              width="22"
+              height="22"
+              rx="3"
+              stroke="currentColor"
+              stroke-width="3"
+            />
+            <rect
+              x="6"
+              y="36"
+              width="22"
+              height="22"
+              rx="3"
+              stroke="currentColor"
+              stroke-width="3"
+            />
+            <path d="M36 36h8v8h-8zM48 48h10v10H48z" fill="currentColor" opacity="0.5" />
+          </svg>
+          <span v-else class="login__qr-loading">{{ wechatLoading ? '生成中…' : '' }}</span>
+        </div>
+
+        <template v-if="wechatQr !== null">
+          <p class="login__wechat-tip">请使用微信扫描二维码</p>
+          <code class="login__wechat-ticket" :title="wechatQr.qrPayload">
+            {{ wechatQr.ticket.slice(0, 18) }}…
+          </code>
+          <DsTag v-if="wechatQr.mock" tone="warning">Mock 渠道 · 未接入真实微信</DsTag>
+          <DsButton v-if="wechatQr.mock" variant="secondary" size="sm" @click="simulateScanConfirm">
+            模拟扫码确认
+          </DsButton>
+          <button type="button" class="login__wechat-refresh" @click="refreshWechat">
+            刷新二维码
+          </button>
+        </template>
+
+        <p v-if="formError" class="login__error" role="alert">{{ formError }}</p>
+      </div>
     </div>
   </DsDialog>
 </template>
@@ -226,7 +355,7 @@ function handleClose(): void {
 
 .login__tab {
   flex: 1;
-  padding: 8px 6px;
+  padding: 8px 4px;
   border: none;
   border-radius: 8px;
   background: none;
@@ -243,19 +372,6 @@ function handleClose(): void {
   background-color: var(--ds-color-surface);
   color: var(--ds-color-text);
   box-shadow: var(--ds-shadow-sm);
-}
-
-.login__tab--disabled {
-  cursor: default;
-  color: var(--ds-color-text-muted);
-}
-
-.login__tab-flag {
-  font-size: 10px;
-  margin-left: 4px;
-  border: 1px solid var(--ds-color-line);
-  border-radius: 4px;
-  padding: 0 4px;
 }
 
 .login__form {
@@ -309,5 +425,61 @@ function handleClose(): void {
   color: var(--ds-color-text-muted);
   line-height: 1.6;
   text-align: center;
+}
+
+.login__wechat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 4px;
+}
+
+.login__qr {
+  width: 148px;
+  height: 148px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ds-color-line);
+  border-radius: var(--ds-radius-md);
+  color: var(--ds-color-text-secondary);
+  background-color: var(--ds-color-canvas);
+}
+
+.login__qr-art {
+  width: 92px;
+  height: 92px;
+}
+
+.login__qr-loading {
+  font-size: 13px;
+  color: var(--ds-color-text-muted);
+}
+
+.login__wechat-tip {
+  font-size: 13.5px;
+  color: var(--ds-color-text-secondary);
+}
+
+.login__wechat-ticket {
+  font-size: 11.5px;
+  color: var(--ds-color-text-muted);
+  background-color: var(--ds-color-canvas);
+  border: 1px dashed var(--ds-color-line);
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+
+.login__wechat-refresh {
+  border: none;
+  background: none;
+  font-size: 12.5px;
+  color: var(--ds-color-primary);
+  cursor: pointer;
+}
+
+.login__wechat-refresh:hover {
+  text-decoration: underline;
 }
 </style>

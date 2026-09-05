@@ -12,6 +12,12 @@ const router = createRouter({
       meta: { title: 'DigitalScope Diagram · 构建中' },
     },
     {
+      path: '/account',
+      name: 'account',
+      component: () => import('@/pages/AccountPage.vue'),
+      meta: { title: '账号中心 · DigitalScope Diagram' },
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/pages/NotFoundPage.vue'),
