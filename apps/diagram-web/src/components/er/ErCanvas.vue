@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { removeEntitySnapshotCommand } from '@digitalscopelab/diagram-core'
 
 import { groupEdgesByPair } from './edge-routing'
+import ChenCanvas from './ChenCanvas.vue'
 import ErEdgeView from './ErEdgeView.vue'
 import ErEntityNodeView from './ErEntityNodeView.vue'
 import { useEditorStore } from '@/stores/editor'
@@ -249,7 +250,10 @@ function zoomCenter(factor: number): void {
       <rect width="100%" height="100%" fill="url(#er-grid)" />
     </svg>
 
-    <svg v-if="projection !== null" class="er-canvas__svg" role="img" aria-label="ER 图画布">
+    <!-- Chen 表示法：专用画布（同一语义数据） -->
+    <ChenCanvas v-if="editor.notation === 'chen'" class="er-canvas__chen" />
+
+    <svg v-else-if="projection !== null" class="er-canvas__svg" role="img" aria-label="ER 图画布">
       <g :transform="transform">
         <ErEdgeView
           v-for="edge in projection.edges"
@@ -315,6 +319,15 @@ function zoomCenter(factor: number): void {
       <button
         type="button"
         class="er-canvas__tool er-canvas__tool--wide"
+        :title="editor.notation === 'relational' ? '切换到 Chen 表示法' : '切换到关系型表示法'"
+        @click="editor.setNotation(editor.notation === 'relational' ? 'chen' : 'relational')"
+      >
+        {{ editor.notation === 'relational' ? 'Chen 图' : '关系型图' }}
+      </button>
+      <span class="er-canvas__tool-divider"></span>
+      <button
+        type="button"
+        class="er-canvas__tool er-canvas__tool--wide"
         title="自动布局（从左到右）"
         :disabled="editor.layoutRunning"
         @click="editor.applyAutoLayout('LR')"
@@ -322,6 +335,7 @@ function zoomCenter(factor: number): void {
         {{ editor.layoutRunning ? '布局中…' : '整理 ⇢' }}
       </button>
       <button
+        v-if="editor.notation === 'relational'"
         type="button"
         class="er-canvas__tool er-canvas__tool--wide"
         title="自动布局（从上到下）"
@@ -329,6 +343,16 @@ function zoomCenter(factor: number): void {
         @click="editor.applyAutoLayout('TB')"
       >
         整理 ⇣
+      </button>
+      <button
+        v-else
+        type="button"
+        class="er-canvas__tool er-canvas__tool--wide"
+        title="陈氏图自动布局"
+        :disabled="editor.chenLayoutRunning"
+        @click="editor.applyChenLayout()"
+      >
+        {{ editor.chenLayoutRunning ? '布局中…' : '整理 ◇' }}
       </button>
       <span class="er-canvas__tool-divider"></span>
       <button type="button" class="er-canvas__tool" title="缩小" @click="zoomCenter(1 / 1.2)">
@@ -392,6 +416,11 @@ function zoomCenter(factor: number): void {
 
 .er-canvas__svg {
   display: block;
+}
+
+.er-canvas__chen {
+  position: absolute;
+  inset: 0;
 }
 
 .er-canvas__empty {

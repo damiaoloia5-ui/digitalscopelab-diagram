@@ -31,6 +31,7 @@ import {
   WORKBENCH_DRAFT_KEY,
   type WorkbenchDraft,
 } from '@/services/draft'
+import { computeChenLayout } from '@/services/chen-layout'
 import { computeLayout, type LayoutDirection } from '@/services/layout'
 
 /**
@@ -325,6 +326,30 @@ export const useEditorStore = defineStore('editor', () => {
     }
   }
 
+  /* ---------------- Chen 自动布局 ---------------- */
+
+  const chenLayoutRunning = ref(false)
+
+  /** Chen 布局：图 → 位置写回 views.chen（命令可撤销） */
+  async function applyChenLayout(): Promise<void> {
+    const current = document.value
+    if (current === null || current.semantic.entities.length === 0) return
+    chenLayoutRunning.value = true
+    try {
+      const { positions } = await computeChenLayout(current)
+      const moves = Object.entries(positions).map(([elementId, to]) => ({
+        elementId,
+        from: current.views.chen.positions[elementId] ?? { x: 0, y: 0 },
+        to,
+      }))
+      if (moves.length === 0) return
+      applyCommand(applyLayoutCommand('chen', moves))
+      fitView()
+    } finally {
+      chenLayoutRunning.value = false
+    }
+  }
+
   /* ---------------- 草稿 ---------------- */
 
   async function initFromDraft(): Promise<void> {
@@ -519,6 +544,8 @@ export const useEditorStore = defineStore('editor', () => {
     commitDrag,
     cancelDrag,
     layoutRunning,
+    chenLayoutRunning,
+    applyChenLayout,
     applyAutoLayout,
     initFromDraft,
     restoreDraft,
