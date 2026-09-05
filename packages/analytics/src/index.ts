@@ -11,6 +11,7 @@ export type AnalyticsEventType =
   | 'page_view'
   | 'parse_success'
   | 'parse_failure'
+  | 'diagram_created'
   | 'diagram_generated'
   | 'export_png'
   | 'export_svg'

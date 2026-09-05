@@ -56,6 +56,17 @@ function formatSize(bytes: number | null): string {
 }
 
 onMounted(() => void load())
+
+const DIAGRAM_TYPE_LABELS: Record<string, string> = {
+  ER: 'ER 图',
+  UML_CLASS: '类图',
+  UML_SEQUENCE: '时序图',
+  FLOWCHART: '流程图',
+}
+
+function diagramTypeLabel(type: string): string {
+  return DIAGRAM_TYPE_LABELS[type] ?? type
+}
 </script>
 
 <template>
@@ -83,6 +94,14 @@ onMounted(() => void load())
           <span class="overview__stat-label">图表</span>
           <span class="overview__stat-value">{{ overview?.diagrams.total }}</span>
           <span class="overview__stat-sub">今日 +{{ overview?.diagrams.createdToday }}</span>
+          <span
+            v-if="(overview?.diagrams.byType ?? []).length > 0"
+            class="overview__stat-sub overview__stat-types"
+          >
+            <span v-for="entry in overview?.diagrams.byType" :key="entry.type">
+              {{ diagramTypeLabel(entry.type) }} {{ entry.count }}
+            </span>
+          </span>
         </div>
         <div class="overview__stat">
           <span class="overview__stat-label">活跃会话</span>

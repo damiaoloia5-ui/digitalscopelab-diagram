@@ -68,6 +68,14 @@ function generate(): void {
   if (ok) {
     editor.detachCloud()
     void editor.applyAutoLayout()
+    tracker().track({
+      type: 'diagram_generated',
+      props: {
+        diagramType: props.diagramType,
+        entities: editor.elementCount,
+        connections: editor.connectionCount,
+      },
+    })
   }
 }
 
@@ -78,12 +86,14 @@ function fillSampleSource(): void {
 function startBlank(): void {
   editor.startBlank()
   editor.detachCloud()
+  tracker().track({ type: 'diagram_created', props: { diagramType: props.diagramType } })
 }
 
 function loadSampleDocument(): void {
   editor.loadSample()
   void editor.applyAutoLayout()
   editor.detachCloud()
+  tracker().track({ type: 'diagram_created', props: { diagramType: props.diagramType } })
 }
 
 /* ---------------- 调色板 ---------------- */
@@ -169,6 +179,7 @@ function handleExportJson(): void {
 /* ---------------- 云端 ---------------- */
 
 function onCloudSaved(diagramId: string): void {
+  tracker().track({ type: 'save_cloud', props: { mode: 'create', diagramType: props.diagramType } })
   cloudSavedTip.value = '已保存到云端 ✓'
   setTimeout(() => (cloudSavedTip.value = null), 2400)
   void editor.loadCloudDiagram(diagramId)
@@ -181,12 +192,17 @@ async function handleSaveCloud(): Promise<void> {
   }
   if (editor.cloudDiagram !== null) {
     const ok = await editor.saveCloudDiagram()
+    tracker().track({
+      type: 'save_cloud',
+      props: { mode: 'update', diagramType: props.diagramType },
+    })
     cloudSavedTip.value = ok ? '已保存到云端 ✓' : (editor.cloudError ?? '保存失败')
     setTimeout(() => (cloudSavedTip.value = null), 2400)
     return
   }
   saveCloudOpen.value = true
 }
+// 新建保存的埋点在 SaveToCloudDialog saved 回调统一处理
 
 function onBeforeUnload(event: BeforeUnloadEvent): void {
   if (editor.canUndo) event.preventDefault()

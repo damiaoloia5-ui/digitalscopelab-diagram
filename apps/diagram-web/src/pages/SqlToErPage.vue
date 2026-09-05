@@ -113,21 +113,21 @@ function handleExportPng(): void {
   const projection = editor.relationalProjection
   if (editor.document === null || projection === null) return
   void exportPng(projection, editor.document.metadata.name, exportSemantics())
-  tracker().track({ type: 'export_png' })
+  tracker().track({ type: 'export_png', props: { diagramType: 'ER' } })
 }
 
 function handleExportSvg(): void {
   const projection = editor.relationalProjection
   if (editor.document === null || projection === null) return
   exportSvg(projection, editor.document.metadata.name, exportSemantics())
-  tracker().track({ type: 'export_svg' })
+  tracker().track({ type: 'export_svg', props: { diagramType: 'ER' } })
 }
 
 function handleExportJson(): void {
   const viewport = editor.view?.viewport
   if (editor.document === null || viewport === undefined) return
   exportJson(editor.document, viewport)
-  tracker().track({ type: 'export_json' })
+  tracker().track({ type: 'export_json', props: { diagramType: 'ER' } })
 }
 
 function onCloudSaved(diagramId: string): void {

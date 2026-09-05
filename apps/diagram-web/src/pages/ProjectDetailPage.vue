@@ -61,6 +61,29 @@ async function handleDelete(diagram: DiagramSummary): Promise<void> {
 }
 
 onMounted(() => void load())
+
+const DIAGRAM_TYPE_LABELS: Record<string, string> = {
+  ER: 'ER 图',
+  UML_CLASS: '类图',
+  UML_SEQUENCE: '时序图',
+  FLOWCHART: '流程图',
+}
+
+const DIAGRAM_EDITOR_PATHS: Record<string, string> = {
+  ER: '/sql-to-er-diagram',
+  UML_CLASS: '/diagram/uml-class',
+  UML_SEQUENCE: '/diagram/uml-sequence',
+  FLOWCHART: '/diagram/flowchart',
+}
+
+function diagramTypeLabel(type: string): string {
+  return DIAGRAM_TYPE_LABELS[type] ?? type
+}
+
+function diagramEditorPath(diagram: DiagramSummary): string {
+  const base = DIAGRAM_EDITOR_PATHS[diagram.type] ?? '/sql-to-er-diagram'
+  return `${base}?diagram=${diagram.id}`
+}
 </script>
 
 <template>
@@ -99,12 +122,12 @@ onMounted(() => void load())
 
         <ul v-else class="detail__list">
           <li v-for="diagram in diagrams" :key="diagram.id" class="detail__item">
-            <RouterLink :to="`/sql-to-er-diagram?diagram=${diagram.id}`" class="detail__item-main">
+            <RouterLink :to="diagramEditorPath(diagram)" class="detail__item-main">
               <span class="detail__item-title">{{ diagram.title }}</span>
               <span class="detail__item-meta">更新于 {{ formatDate(diagram.updatedAt) }}</span>
             </RouterLink>
             <div class="detail__item-side">
-              <DsTag>ER</DsTag>
+              <DsTag>{{ diagramTypeLabel(diagram.type) }}</DsTag>
               <button type="button" class="detail__item-danger" @click="handleDelete(diagram)">
                 删除
               </button>
