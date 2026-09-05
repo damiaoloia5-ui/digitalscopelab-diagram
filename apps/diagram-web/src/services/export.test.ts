@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  erSemanticOf,
   erModelToDocument,
   parseDocumentV2,
   parseSqlToErModel,
@@ -103,7 +104,7 @@ describe('v2 序列化往返', () => {
       erModelToDocument(parseSqlToErModel(SAMPLE_SQL).model, { name: '用户订单' }),
     )
     const roundtrip = parseDocumentV2(JSON.parse(JSON.stringify(document)))
-    expect(roundtrip.semantic.entities).toHaveLength(document.semantic.entities.length)
-    expect(roundtrip.semantic.relations).toHaveLength(document.semantic.relations.length)
+    expect(erSemanticOf(roundtrip).entities).toHaveLength(erSemanticOf(document).entities.length)
+    expect(erSemanticOf(roundtrip).relations).toHaveLength(erSemanticOf(document).relations.length)
   })
 })

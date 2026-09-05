@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  erSemanticOf,
   erModelToDocument,
   parseDocumentV2,
   parseSqlToErModel,
@@ -98,7 +99,7 @@ describe('computeLayout', () => {
         relational: {
           ...document.views.relational,
           positions: Object.fromEntries(
-            document.semantic.entities.map((entity) => [
+            erSemanticOf(document).entities.map((entity) => [
               entity.id,
               positions.get(entity.id) ?? document.views.relational.positions[entity.id],
             ]),

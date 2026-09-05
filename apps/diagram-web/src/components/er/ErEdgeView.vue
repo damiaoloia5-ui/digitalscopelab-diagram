@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 
 import type {
-  DiagramDocumentV2,
+  ErDocumentV2,
   ErRelationEdge,
   ErRelationSemantics,
   RelationalProjection,
@@ -15,7 +15,7 @@ const props = defineProps<{
   edge: ErRelationEdge
   laneIndex: number
   active: boolean
-  document: DiagramDocumentV2 | null | undefined
+  document: ErDocumentV2 | null | undefined
 }>()
 
 const route = computed(() => routeEdge(props.view, props.edge, props.laneIndex))

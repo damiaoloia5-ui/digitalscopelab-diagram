@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
 import {
+  isErDocument,
   applyLayoutCommand,
   createCommandStack,
   deserializeDocument,
@@ -13,7 +14,7 @@ import {
   serializeDocument,
   setNotationCommand,
   type DiagramCommand,
-  type DiagramDocumentV2,
+  type ErDocumentV2,
   type NotationId,
   type NotationViewState,
   type ParseIssue,
@@ -47,7 +48,7 @@ const GRID_SIZE = 8
 const AUTOSAVE_DELAY_MS = 1500
 
 export const useEditorStore = defineStore('editor', () => {
-  const document = ref<DiagramDocumentV2 | null>(null)
+  const document = ref<ErDocumentV2 | null>(null)
   const sql = ref('')
   const parseIssues = ref<ParseIssue[]>([])
   const modelIssues = ref<string[]>([])
@@ -108,21 +109,29 @@ export const useEditorStore = defineStore('editor', () => {
   }
 
   function applyCommand(command: DiagramCommand): void {
-    if (document.value === null) return
-    document.value = commandStack.execute(command, document.value)
+    const current = document.value
+    if (current === null) return
+    const next = commandStack.execute(command, current)
+    // 本 store 只执行 ER 命令；守卫兜底防止异常文档进入状态
+    if (!isErDocument(next)) return
+    document.value = next
     syncStackFlags()
   }
 
   function undo(): void {
-    if (document.value === null) return
-    document.value = commandStack.undo(document.value)
+    const current = document.value
+    if (current === null) return
+    const next = commandStack.undo(current)
+    if (!isErDocument(next)) return
     if (selectedNodeId.value !== null && selectedEntity.value === null) selectedNodeId.value = null
     syncStackFlags()
   }
 
   function redo(): void {
-    if (document.value === null) return
-    document.value = commandStack.redo(document.value)
+    const current = document.value
+    if (current === null) return
+    const next = commandStack.redo(current)
+    if (!isErDocument(next)) return
     syncStackFlags()
   }
 
@@ -376,7 +385,9 @@ export const useEditorStore = defineStore('editor', () => {
     const draft = pendingDraft.value
     pendingDraft.value = null
     if (draft === null || draft.documentJson === null) return
-    document.value = deserializeDocument(draft.documentJson)
+    const restored = deserializeDocument(draft.documentJson)
+    if (!isErDocument(restored)) return
+    document.value = restored
     commandStack.clear()
     syncStackFlags()
     fitRequested.value += 1
@@ -431,7 +442,12 @@ export const useEditorStore = defineStore('editor', () => {
     cloudError.value = null
     try {
       const detail = await api.get<DiagramDetail>(`/api/v1/diagrams/${diagramId}`)
-      document.value = deserializeDocument(JSON.stringify(detail.document))
+      const loaded = deserializeDocument(JSON.stringify(detail.document))
+      if (!isErDocument(loaded)) {
+        cloudError.value = '该图表不是 ER 图，无法在 SQL→ER 编辑器中打开'
+        return false
+      }
+      document.value = loaded
       commandStack.clear()
       syncStackFlags()
       selectedNodeId.value = null
@@ -493,7 +509,9 @@ export const useEditorStore = defineStore('editor', () => {
 
   function importDocument(text: string): string | null {
     try {
-      document.value = deserializeDocument(text)
+      const imported = deserializeDocument(text)
+      if (!isErDocument(imported)) return '仅支持导入 ER 图文档（JSON）'
+      document.value = imported
       commandStack.clear()
       syncStackFlags()
       selectedNodeId.value = null
