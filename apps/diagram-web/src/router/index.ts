@@ -21,9 +21,29 @@ const router = createRouter({
       name: 'uml-class',
       component: () => import('@/pages/UmlClassPage.vue'),
       meta: {
-        title: 'SQL 在线生成 ER 图 · MySQL 建表语句转实体关系图 · DigitalScope Diagram',
+        title: 'Java 源码在线生成 UML 类图 · DigitalScope Diagram',
         description:
-          '在线把 MySQL CREATE TABLE 语句转换为标准 ER 实体关系图：自动解析外键、主键与注释，支持缩放浏览、编辑与导出，游客免费使用。',
+          '在线把 Java 源码转换为标准 UML 类图：自动识别类/接口/枚举/抽象类、字段与方法可见性、继承/实现/关联/依赖关系，支持编辑、自动布局与导出，游客免费使用。',
+      },
+    },
+    {
+      path: '/diagram/uml-sequence',
+      name: 'uml-sequence',
+      component: () => import('@/pages/SequencePage.vue'),
+      meta: {
+        title: '交互脚本在线生成 UML 时序图 · DigitalScope Diagram',
+        description:
+          '用简洁的交互脚本（participant 用户 / 用户 -> 页面: 提交）在线生成标准 UML 时序图：参与者生命线、消息顺序、返回与自消息，支持编辑与导出，游客免费使用。',
+      },
+    },
+    {
+      path: '/diagram/flowchart',
+      name: 'flowchart',
+      component: () => import('@/pages/FlowchartPage.vue'),
+      meta: {
+        title: '流程脚本在线生成流程图 · DigitalScope Diagram',
+        description:
+          '用流程脚本在线生成标准流程图：起止/过程/决策/输入输出/文档符号与分支标签，支持编辑、自动布局与导出，游客免费使用。',
       },
     },
     {

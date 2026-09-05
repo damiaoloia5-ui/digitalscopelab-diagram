@@ -45,17 +45,21 @@ const tasks: TaskDefinition[] = [
   },
   {
     id: 'req-to-sequence',
-    title: '需求 → 时序图',
-    description: '描述业务流程，生成时序图。',
-    status: 'planned',
-    keywords: ['规划中'],
+    title: '交互脚本 → 时序图',
+    description:
+      '用简洁的交互脚本描述业务流程（participant 用户 / 用户 -> 页面: 提交），生成标准 UML 时序图：参与者生命线、消息顺序、返回与自消息完整可编辑。',
+    status: 'available',
+    to: '/diagram/uml-sequence',
+    keywords: ['时序图', '交互脚本', 'UML'],
   },
   {
     id: 'code-to-flowchart',
-    title: '代码 → 流程图',
-    description: '把逻辑代码可视化为流程图。',
-    status: 'planned',
-    keywords: ['规划中'],
+    title: '流程脚本 → 流程图',
+    description:
+      '用流程脚本描述步骤与分支（decision 审核通过？/ 审核通过？ --> 修正 [否]），生成标准流程图：起止/过程/决策/输入输出/文档符号与分支标签。',
+    status: 'available',
+    to: '/diagram/flowchart',
+    keywords: ['流程图', '流程脚本', '分支'],
   },
 ]
 </script>
