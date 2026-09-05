@@ -15,6 +15,11 @@ const router = createRouter({
       path: '/sql-to-er-diagram',
       name: 'sql-to-er',
       component: () => import('@/pages/SqlToErPage.vue'),
+    },
+    {
+      path: '/diagram/uml-class',
+      name: 'uml-class',
+      component: () => import('@/pages/UmlClassPage.vue'),
       meta: {
         title: 'SQL 在线生成 ER 图 · MySQL 建表语句转实体关系图 · DigitalScope Diagram',
         description:

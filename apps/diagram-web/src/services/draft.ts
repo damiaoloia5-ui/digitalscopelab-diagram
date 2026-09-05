@@ -17,6 +17,18 @@ export interface WorkbenchDraft {
   revision: number
 }
 
+/** 图形图种（类图/时序图/流程图）工作台草稿：source 为 Java/DSL 源文本，键按图种隔离 */
+export interface GraphWorkbenchDraft {
+  documentJson: string | null
+  source: string
+  savedAt: string
+  revision: number
+}
+
+export function graphDraftKey(type: 'UML_CLASS' | 'UML_SEQUENCE' | 'FLOWCHART'): string {
+  return `workbench-graph-${type}`
+}
+
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION)
@@ -38,7 +50,7 @@ function wrapRequest<T>(request: IDBRequest<T>): Promise<T> {
   })
 }
 
-export async function saveDraft(key: string, draft: WorkbenchDraft): Promise<void> {
+export async function saveDraft(key: string, draft: WorkbenchDraft | GraphWorkbenchDraft): Promise<void> {
   const db = await openDatabase()
   try {
     const tx = db.transaction(STORE_NAME, 'readwrite')
@@ -48,7 +60,7 @@ export async function saveDraft(key: string, draft: WorkbenchDraft): Promise<voi
   }
 }
 
-export async function loadDraft(key: string): Promise<WorkbenchDraft | null> {
+export async function loadDraft(key: string): Promise<WorkbenchDraft | GraphWorkbenchDraft | null> {
   const db = await openDatabase()
   try {
     const tx = db.transaction(STORE_NAME, 'readonly')

@@ -1,0 +1,149 @@
+import type { GraphDiagramType, GraphElement } from '@digitalscopelab/diagram-core'
+
+import { measureGraphElement } from './graph-measure'
+
+/**
+ * 图形图种导出（F2 / ADR-013）：从画布 SVG 克隆生成 WYSIWYG 产物。
+ *
+ * - SVG：克隆 live SVG（节点/连线全部是表现属性内联），剔除 .export-hide 交互装饰，
+ *   viewBox 按内容包围盒重设——所见即所得，无需独立渲染器；
+ * - PNG：SVG → Image → canvas 2x（纯客户端）；
+ * - JSON：文档本体（非渲染器状态）。
+ */
+
+const PADDING = 48
+const PNG_SCALE = 2
+
+export function xmlEscape(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+}
+
+export interface GraphExportBounds {
+  minX: number
+  minY: number
+  width: number
+  height: number
+}
+
+export function computeGraphBounds(
+  type: GraphDiagramType,
+  elements: GraphElement[],
+  positions: Record<string, { x: number; y: number }>,
+  extra?: { maxY?: number },
+): GraphExportBounds {
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+  for (const element of elements) {
+    const position = positions[element.id]
+    if (position === undefined) continue
+    const size = measureGraphElement(type, element)
+    minX = Math.min(minX, position.x)
+    minY = Math.min(minY, position.y)
+    maxX = Math.max(maxX, position.x + size.width)
+    maxY = Math.max(maxY, position.y + size.height)
+  }
+  if (extra?.maxY !== undefined) maxY = Math.max(maxY, extra.maxY)
+  if (!Number.isFinite(minX)) return { minX: 0, minY: 0, width: PADDING * 2, height: PADDING * 2 }
+  return {
+    minX: minX - PADDING,
+    minY: minY - PADDING,
+    width: maxX - minX + PADDING * 2,
+    height: maxY - minY + PADDING * 2,
+  }
+}
+
+export function buildExportSvg(
+  canvas: SVGSVGElement,
+  bounds: GraphExportBounds,
+  title?: string,
+): string {
+  const clone = canvas.cloneNode(true) as SVGSVGElement
+  // 剔除交互装饰（选中环等）
+  for (const decoration of Array.from(clone.querySelectorAll('.export-hide'))) {
+    decoration.remove()
+  }
+  // 重置视口变换：内容层 g 的 transform 置空，viewBox 直接采用世界坐标包围盒
+  const content = clone.querySelector('g')
+  if (content !== null) content.setAttribute('transform', 'translate(0 0) scale(1)')
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+  clone.setAttribute('viewBox', `${bounds.minX} ${bounds.minY} ${bounds.width} ${bounds.height}`)
+  clone.setAttribute('width', String(Math.round(bounds.width)))
+  clone.setAttribute('height', String(Math.round(bounds.height)))
+  clone.removeAttribute('class')
+  if (title !== undefined && title.length > 0) {
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+    label.setAttribute('x', String(bounds.minX + PADDING / 2))
+    label.setAttribute('y', String(bounds.minY + PADDING / 2 + 8))
+    label.setAttribute('font', '12px system-ui, sans-serif')
+    label.setAttribute('fill', '#94a3b8')
+    label.textContent = xmlEscape(title)
+    clone.insertBefore(label, clone.firstChild)
+  }
+  const serialized = new XMLSerializer().serializeToString(clone)
+  return `<?xml version="1.0" encoding="UTF-8"?>\n${serialized}`
+}
+
+export function downloadSvg(svgText: string, filename: string): void {
+  triggerDownload(new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' }), filename)
+}
+
+export async function downloadPng(svgText: string, filename: string): Promise<void> {
+  const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  try {
+    const image = await loadImage(url)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(image.width * PNG_SCALE)
+    canvas.height = Math.round(image.height * PNG_SCALE)
+    const context = canvas.getContext('2d')
+    if (context === null) throw new Error('画布 2D 上下文不可用')
+    context.fillStyle = '#ffffff'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const pngBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+    if (pngBlob === null) throw new Error('PNG 编码失败')
+    triggerDownload(pngBlob, filename)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+export function downloadJson(text: string, filename: string): void {
+  triggerDownload(new Blob([text], { type: 'application/json;charset=utf-8' }), filename)
+}
+
+function loadImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.onload = () => resolve(image)
+    image.onerror = () => reject(new Error('SVG 图像加载失败'))
+    image.src = url
+  })
+}
+
+function triggerDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  anchor.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** 导出文件名（与文档名一致，非法字符替换并折叠分隔符） */
+export function exportFilename(name: string, extension: string): string {
+  const safe = name
+    .replace(/[\\/:*?"<>|\s]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+    .replace(/-+$/g, '')
+  return `${safe.length > 0 ? safe : 'diagram'}.${extension}`
+}

@@ -365,7 +365,7 @@ export const useEditorStore = defineStore('editor', () => {
     suppressAutosave = true
     try {
       const draft = await loadDraft(WORKBENCH_DRAFT_KEY)
-      if (draft !== null) {
+      if (draft !== null && 'sql' in draft) {
         sql.value = draft.sql
         if (typeof draft.documentJson === 'string' && draft.documentJson.length > 0) {
           pendingDraft.value = draft

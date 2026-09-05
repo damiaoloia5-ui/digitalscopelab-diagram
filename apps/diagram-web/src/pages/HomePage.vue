@@ -37,9 +37,11 @@ const tasks: TaskDefinition[] = [
   {
     id: 'code-to-uml',
     title: 'Java → UML 类图',
-    description: '从实体类代码生成标准 UML 类图。',
-    status: 'planned',
-    keywords: ['规划中'],
+    description:
+      '粘贴 Java 源码，自动生成标准 UML 类图：类/接口/枚举/抽象类、字段与方法可见性、继承/实现/关联/依赖关系完整识别，可编辑与导出。',
+    status: 'available',
+    to: '/diagram/uml-class',
+    keywords: ['Java', '继承', 'UML'],
   },
   {
     id: 'req-to-sequence',
