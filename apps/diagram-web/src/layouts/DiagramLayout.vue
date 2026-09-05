@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import UserMenu from '@/components/UserMenu.vue'
+
 const mainUrl =
   import.meta.env.VITE_MAIN_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5173' : '/')
 </script>
@@ -24,6 +26,7 @@ const mainUrl =
         </RouterLink>
         <nav class="site-header__nav" aria-label="站点导航">
           <a :href="mainUrl" target="_blank" rel="noopener noreferrer">返回主站 ↗</a>
+          <UserMenu />
         </nav>
       </div>
     </header>

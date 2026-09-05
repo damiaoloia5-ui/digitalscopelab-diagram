@@ -1,0 +1,68 @@
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+
+import type { AuthSessionData, PublicIdentity, SendCodeData } from '@digitalscopelab/types'
+
+import { api } from '@/api'
+
+/**
+ * 当前登录用户状态。
+ * initialized 用于区分「尚未查询」与「已确认未登录」。
+ */
+
+export const useUserStore = defineStore('user', () => {
+  const user = ref<AuthSessionData['user'] | null>(null)
+  const identities = ref<PublicIdentity[]>([])
+  const initialized = ref(false)
+
+  const isLoggedIn = computed(() => user.value !== null)
+  const phoneMasked = computed(
+    () => identities.value.find((item) => item.provider === 'PHONE')?.identifier,
+  )
+
+  async function fetchMe(): Promise<void> {
+    try {
+      const data = await api.get<AuthSessionData>('/api/v1/auth/me')
+      user.value = data.user
+      identities.value = data.identities
+    } catch {
+      user.value = null
+      identities.value = []
+    } finally {
+      initialized.value = true
+    }
+  }
+
+  async function sendSmsCode(phone: string): Promise<SendCodeData> {
+    return api.post<SendCodeData>('/api/v1/auth/sms/send', { phone })
+  }
+
+  async function loginBySmsCode(phone: string, code: string): Promise<void> {
+    await api.post<AuthSessionData>('/api/v1/auth/sms/login', { phone, code })
+    await fetchMe()
+  }
+
+  async function loginByPassword(phone: string, password: string): Promise<void> {
+    await api.post<AuthSessionData>('/api/v1/auth/password/login', { phone, password })
+    await fetchMe()
+  }
+
+  async function logout(): Promise<void> {
+    await api.post('/api/v1/auth/logout')
+    user.value = null
+    identities.value = []
+  }
+
+  return {
+    user,
+    identities,
+    initialized,
+    isLoggedIn,
+    phoneMasked,
+    fetchMe,
+    sendSmsCode,
+    loginBySmsCode,
+    loginByPassword,
+    logout,
+  }
+})

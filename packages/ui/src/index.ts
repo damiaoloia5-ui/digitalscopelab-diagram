@@ -4,6 +4,8 @@ import './styles/base.css'
 
 export { default as DsButton } from './components/DsButton.vue'
 export { default as DsCard } from './components/DsCard.vue'
+export { default as DsDialog } from './components/DsDialog.vue'
+export { default as DsInput } from './components/DsInput.vue'
 export { default as DsLogo } from './components/DsLogo.vue'
 export { default as DsNotFound } from './components/DsNotFound.vue'
 export { default as DsRouteProgress } from './components/DsRouteProgress.vue'

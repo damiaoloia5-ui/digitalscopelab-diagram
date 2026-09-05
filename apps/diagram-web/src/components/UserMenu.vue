@@ -1,0 +1,188 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+
+import { DsButton } from '@digitalscopelab/ui'
+
+import { useUserStore } from '@/stores/user'
+import LoginDialog from './LoginDialog.vue'
+
+const userStore = useUserStore()
+const menuOpen = ref(false)
+const loginOpen = ref(false)
+const root = ref<HTMLElement | null>(null)
+
+function toggleMenu(): void {
+  menuOpen.value = !menuOpen.value
+}
+
+function onDocumentClick(event: MouseEvent): void {
+  if (root.value !== null && !root.value.contains(event.target as Node)) menuOpen.value = false
+}
+
+async function handleLogout(): Promise<void> {
+  menuOpen.value = false
+  await userStore.logout()
+}
+
+onMounted(() => {
+  document.addEventListener('click', onDocumentClick)
+  void userStore.fetchMe()
+})
+
+onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
+</script>
+
+<template>
+  <div ref="root" class="user-menu">
+    <DsButton v-if="!userStore.isLoggedIn" size="sm" @click="loginOpen = true">登录</DsButton>
+
+    <template v-else>
+      <button type="button" class="user-menu__trigger" @click="toggleMenu">
+        <span class="user-menu__avatar" aria-hidden="true">
+          {{ (userStore.user?.displayName ?? '用').slice(0, 1) }}
+        </span>
+        <span class="user-menu__name">{{ userStore.user?.displayName }}</span>
+      </button>
+
+      <Transition name="user-menu__pop">
+        <div v-if="menuOpen" class="user-menu__panel" role="menu">
+          <div class="user-menu__identity">
+            <p class="user-menu__identity-name">{{ userStore.user?.displayName }}</p>
+            <p v-if="userStore.phoneMasked" class="user-menu__identity-phone">
+              {{ userStore.phoneMasked }}
+            </p>
+          </div>
+          <button type="button" class="user-menu__item" role="menuitem" disabled>
+            账号中心
+            <span class="user-menu__item-flag">下阶段开放</span>
+          </button>
+          <button type="button" class="user-menu__item" role="menuitem" @click="handleLogout">
+            退出登录
+          </button>
+        </div>
+      </Transition>
+    </template>
+
+    <LoginDialog :open="loginOpen" @close="loginOpen = false" @success="loginOpen = false" />
+  </div>
+</template>
+
+<style scoped>
+.user-menu {
+  position: relative;
+}
+
+.user-menu__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 999px;
+  background-color: var(--ds-color-surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.user-menu__trigger:hover {
+  border-color: color-mix(in srgb, var(--ds-color-primary) 40%, var(--ds-color-line));
+}
+
+.user-menu__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--ds-color-primary), #2fb3a0);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.user-menu__name {
+  font-size: 13px;
+  font-weight: 550;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-menu__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 200px;
+  background-color: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-line);
+  border-radius: var(--ds-radius-md);
+  box-shadow: var(--ds-shadow-md);
+  padding: 6px;
+  z-index: 200;
+}
+
+.user-menu__identity {
+  padding: 10px 10px 8px;
+  border-bottom: 1px solid var(--ds-color-line);
+  margin-bottom: 6px;
+}
+
+.user-menu__identity-name {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.user-menu__identity-phone {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--ds-color-text-muted);
+  font-family: var(--ds-font-mono);
+}
+
+.user-menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  font-size: 13.5px;
+  color: var(--ds-color-text);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.user-menu__item:hover:not(:disabled) {
+  background-color: var(--ds-color-canvas);
+}
+
+.user-menu__item:disabled {
+  color: var(--ds-color-text-muted);
+  cursor: default;
+}
+
+.user-menu__item-flag {
+  font-size: 10.5px;
+  color: var(--ds-color-text-muted);
+  border: 1px solid var(--ds-color-line);
+  border-radius: 5px;
+  padding: 0 5px;
+}
+
+.user-menu__pop-enter-active,
+.user-menu__pop-leave-active {
+  transition:
+    opacity 0.14s ease,
+    transform 0.14s ease;
+}
+
+.user-menu__pop-enter-from,
+.user-menu__pop-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+</style>
