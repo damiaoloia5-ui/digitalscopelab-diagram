@@ -311,6 +311,25 @@ function zoomCenter(factor: number): void {
         ↷
       </button>
       <span class="er-canvas__tool-divider"></span>
+      <button
+        type="button"
+        class="er-canvas__tool er-canvas__tool--wide"
+        title="自动布局（从左到右）"
+        :disabled="editor.layoutRunning"
+        @click="editor.applyAutoLayout('LR')"
+      >
+        {{ editor.layoutRunning ? '布局中…' : '整理 ⇢' }}
+      </button>
+      <button
+        type="button"
+        class="er-canvas__tool er-canvas__tool--wide"
+        title="自动布局（从上到下）"
+        :disabled="editor.layoutRunning"
+        @click="editor.applyAutoLayout('TB')"
+      >
+        整理 ⇣
+      </button>
+      <span class="er-canvas__tool-divider"></span>
       <button type="button" class="er-canvas__tool" title="缩小" @click="zoomCenter(1 / 1.2)">
         −
       </button>

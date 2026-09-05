@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
 import {
+  applyLayoutCommand,
   createCommandStack,
   deserializeDocument,
   erModelToDocument,
@@ -13,9 +14,11 @@ import {
   type DocumentViewport,
   type ErEntityNode,
   type ParseIssue,
+  type Point,
 } from '@digitalscopelab/diagram-core'
 
 import { measureEntityNode } from '@/components/er/measure'
+import { computeLayout, type LayoutDirection } from '@/services/layout'
 import { loadDraft, saveDraft, WORKBENCH_DRAFT_KEY, type WorkbenchDraft } from '@/services/draft'
 
 /**
@@ -229,6 +232,31 @@ export const useEditorStore = defineStore('editor', () => {
     dragPreview.value = null
   }
 
+  /* ---------------- 自动布局（P7） ---------------- */
+
+  const layoutRunning = ref(false)
+
+  async function applyAutoLayout(direction: LayoutDirection): Promise<void> {
+    const current = document.value
+    if (current === null || current.nodes.length === 0) return
+    layoutRunning.value = true
+    try {
+      const { positions } = await computeLayout(current, direction)
+      if (positions.size === 0) return
+      const moves = current.nodes
+        .map((node) => {
+          const to = positions.get(node.id)
+          return to === undefined ? null : { nodeId: node.id, from: { ...node.position }, to }
+        })
+        .filter((move): move is { nodeId: string; from: Point; to: Point } => move !== null)
+      if (moves.length === 0) return
+      applyCommand(applyLayoutCommand(moves))
+      fitView()
+    } finally {
+      layoutRunning.value = false
+    }
+  }
+
   /* ---------------- 草稿（P6） ---------------- */
 
   async function initFromDraft(): Promise<void> {
@@ -326,6 +354,8 @@ export const useEditorStore = defineStore('editor', () => {
     updateDrag,
     commitDrag,
     cancelDrag,
+    layoutRunning,
+    applyAutoLayout,
     initFromDraft,
     restoreDraft,
     discardDraft,
