@@ -32,6 +32,12 @@ const router = createRouter({
       meta: { title: '项目 · DigitalScopeLab Admin' },
     },
     {
+      path: '/analytics',
+      name: 'analytics',
+      component: () => import('@/pages/AnalyticsPage.vue'),
+      meta: { title: '使用统计 · DigitalScopeLab Admin' },
+    },
+    {
       path: '/logs',
       name: 'logs',
       component: () => import('@/pages/LogsPage.vue'),

@@ -5,6 +5,8 @@ import { ApiClientError } from '@digitalscopelab/api-client'
 import type { WechatLoginPollData, WechatQrData } from '@digitalscopelab/types'
 import { DsButton, DsDialog, DsInput, DsTag } from '@digitalscopelab/ui'
 
+import { tracker } from '@digitalscopelab/analytics'
+
 import { api } from '@/api'
 import { useUserStore } from '@/stores/user'
 
@@ -107,8 +109,10 @@ async function handleLogin(): Promise<void> {
   try {
     if (tab.value === 'sms') {
       await userStore.loginBySmsCode(phone.value, smsCode.value)
+      tracker().track({ type: 'login_success', props: { method: 'sms' } })
     } else {
       await userStore.loginByPassword(phone.value, password.value)
+      tracker().track({ type: 'login_success', props: { method: 'password' } })
     }
     emit('success')
   } catch (error) {
@@ -142,6 +146,7 @@ async function pollWechat(): Promise<void> {
     if (result.status === 'confirmed') {
       stopWechatPoll()
       await userStore.fetchMe()
+      tracker().track({ type: 'login_success', props: { method: 'wechat' } })
       emit('success')
     }
   } catch (error) {

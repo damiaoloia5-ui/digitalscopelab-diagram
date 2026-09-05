@@ -1,0 +1,18 @@
+{
+  "name": "@digitalscopelab/analytics",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DigitalScopeLab 轻量事件采集客户端（缓冲 + 批量 + sendBeacon）",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@digitalscopelab/config": "workspace:*",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2"
+  }
+}

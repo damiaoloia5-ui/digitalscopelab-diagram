@@ -6,6 +6,8 @@ import { DsButton, DsTag } from '@digitalscopelab/ui'
 
 import LoginDialog from '@/components/LoginDialog.vue'
 import SaveToCloudDialog from '@/components/SaveToCloudDialog.vue'
+import { tracker } from '@digitalscopelab/analytics'
+
 import { exportJson, exportPng, exportSvg } from '@/services/export'
 
 import ErCanvas from '@/components/er/ErCanvas.vue'
@@ -97,16 +99,19 @@ async function onImportFile(event: Event): Promise<void> {
 function handleExportPng(): void {
   if (editor.document === null) return
   void exportPng(editor.document)
+  tracker().track({ type: 'export_png' })
 }
 
 function handleExportSvg(): void {
   if (editor.document === null) return
   exportSvg(editor.document)
+  tracker().track({ type: 'export_svg' })
 }
 
 function handleExportJson(): void {
   if (editor.document === null) return
   exportJson(editor.document)
+  tracker().track({ type: 'export_json' })
 }
 
 function onCloudSaved(diagramId: string): void {
@@ -147,6 +152,7 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
 }
 
 onMounted(() => {
+  tracker().track({ type: 'page_view', props: { page: 'sql-to-er' } })
   void editor.initFromDraft()
   window.addEventListener('beforeunload', onBeforeUnload)
 

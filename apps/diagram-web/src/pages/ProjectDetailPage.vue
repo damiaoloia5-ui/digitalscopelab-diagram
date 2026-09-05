@@ -75,7 +75,7 @@ onMounted(() => void load())
       <header class="detail__head">
         <div>
           <h1 class="detail__title">{{ project?.name ?? '项目' }}</h1>
-          <p class="detail__subtitle" v-if="project">
+          <p v-if="project" class="detail__subtitle">
             {{ diagrams.length }} 张图表 · 创建于 {{ formatDate(project.createdAt) }}
           </p>
         </div>

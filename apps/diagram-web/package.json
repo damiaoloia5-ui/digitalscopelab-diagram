@@ -12,6 +12,7 @@
     "typecheck": "vue-tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@digitalscopelab/analytics": "workspace:*",
     "@digitalscopelab/api-client": "workspace:*",
     "@digitalscopelab/diagram-core": "workspace:*",
     "@digitalscopelab/types": "workspace:*",

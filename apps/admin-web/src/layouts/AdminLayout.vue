@@ -32,6 +32,7 @@ const navGroups: NavGroup[] = [
     items: [
       { label: '用户', to: '/users' },
       { label: '项目', to: '/projects' },
+      { label: '使用统计', to: '/analytics' },
     ],
   },
   {

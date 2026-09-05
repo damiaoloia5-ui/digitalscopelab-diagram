@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /account
+Disallow: /projects
+
+Sitemap: https://diagram.digitalscopelab.example/sitemap.xml

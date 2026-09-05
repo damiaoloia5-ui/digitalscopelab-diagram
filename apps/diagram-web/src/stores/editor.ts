@@ -22,6 +22,7 @@ import type { DiagramDetail } from '@digitalscopelab/types'
 import { api } from '@/api'
 
 import { measureEntityNode } from '@/components/er/measure'
+import { tracker } from '@digitalscopelab/analytics'
 import { computeLayout, type LayoutDirection } from '@/services/layout'
 import { loadDraft, saveDraft, WORKBENCH_DRAFT_KEY, type WorkbenchDraft } from '@/services/draft'
 
@@ -122,10 +123,19 @@ export const useEditorStore = defineStore('editor', () => {
         commandStack.clear()
         syncStackFlags()
         fitRequested.value += 1
+        tracker().track({
+          type: 'parse_success',
+          props: {
+            entities: result.model.entities.length,
+            relations: result.model.relations.length,
+          },
+        })
+        tracker().track({ type: 'diagram_generated' })
       } else {
         document.value = null
         commandStack.clear()
         syncStackFlags()
+        tracker().track({ type: 'parse_failure', props: { issues: result.parseIssues.length } })
       }
     } finally {
       generating.value = false
@@ -272,6 +282,7 @@ export const useEditorStore = defineStore('editor', () => {
         document: JSON.parse(serializeDocument(current)),
       })
       cloudDiagram.value = updated
+      tracker().track({ type: 'save_cloud' })
       return true
     } catch {
       cloudError.value = '保存失败，请稍后重试'
@@ -293,6 +304,7 @@ export const useEditorStore = defineStore('editor', () => {
         document: JSON.parse(serializeDocument(current)),
       })
       cloudDiagram.value = created
+      tracker().track({ type: 'save_cloud', props: { mode: 'create' } })
       return true
     } catch {
       cloudError.value = '保存失败，请稍后重试'

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { onMounted } from 'vue'
+
+import { tracker } from '@digitalscopelab/analytics'
 import { APP_VERSION } from '@digitalscopelab/config'
 import { DsButton, DsCard, DsTag } from '@digitalscopelab/ui'
 
@@ -55,6 +58,10 @@ const phaseTone: Record<PlatformModule['phase'], 'success' | 'warning' | 'neutra
   building: 'warning',
   planned: 'neutral',
 }
+
+onMounted(() => {
+  tracker().track({ type: 'page_view', props: { page: 'main-home' } })
+})
 
 const principles = [
   {

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { onMounted } from 'vue'
+
+import { tracker } from '@digitalscopelab/analytics'
 import { DIAGRAM_CORE_PACKAGE } from '@digitalscopelab/diagram-core'
 import { DsButton, DsCard, DsTag } from '@digitalscopelab/ui'
 
@@ -16,6 +19,10 @@ interface TaskDefinition {
   to?: string
   keywords: string[]
 }
+
+onMounted(() => {
+  tracker().track({ type: 'page_view', props: { page: 'home' } })
+})
 
 const tasks: TaskDefinition[] = [
   {
