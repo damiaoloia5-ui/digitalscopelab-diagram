@@ -1,0 +1,7 @@
+{
+  "extends": "@digitalscopelab/config/tsconfig/vue-app.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "include": ["src/**/*", "env.d.ts"]
+}

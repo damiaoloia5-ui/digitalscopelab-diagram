@@ -1,0 +1,46 @@
+/**
+ * DigitalScopeLab 设计令牌。
+ * 全部以 --ds- 前缀命名，供所有前端应用与共享组件使用。
+ */
+:root {
+  /* 字体 */
+  --ds-font-sans:
+    'Inter Variable', 'Inter', -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', system-ui, sans-serif;
+  --ds-font-mono:
+    ui-monospace, 'Cascadia Code', 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+
+  /* 品牌色 */
+  --ds-color-primary: #2456e6;
+  --ds-color-primary-strong: #1c43bd;
+  --ds-color-primary-soft: #e9effd;
+  --ds-color-teal: #0e9f8a;
+  --ds-color-teal-soft: #e3f5f1;
+  --ds-color-amber: #b2720f;
+  --ds-color-amber-soft: #faf0dc;
+
+  /* 墨色（深色区域） */
+  --ds-color-ink-950: #0a0f1c;
+  --ds-color-ink-900: #101830;
+  --ds-color-ink-800: #1a2440;
+
+  /* 文本与界面 */
+  --ds-color-text: #131b2c;
+  --ds-color-text-secondary: #4d5a72;
+  --ds-color-text-muted: #8a94a8;
+  --ds-color-surface: #ffffff;
+  --ds-color-canvas: #f6f7fa;
+  --ds-color-line: #e4e7ee;
+
+  /* 圆角 */
+  --ds-radius-sm: 8px;
+  --ds-radius-md: 12px;
+  --ds-radius-lg: 18px;
+
+  /* 阴影 */
+  --ds-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --ds-shadow-md: 0 8px 24px -8px rgba(16, 24, 40, 0.14);
+
+  /* 布局 */
+  --ds-max-width: 1120px;
+}

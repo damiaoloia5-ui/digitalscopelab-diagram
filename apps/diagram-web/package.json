@@ -1,0 +1,27 @@
+{
+  "name": "@digitalscopelab/diagram-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DigitalScope Diagram —— 软件工程图在线生成与编辑器（P0 为产品入口占位）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:staging": "vite build --mode staging",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@digitalscopelab/diagram-core": "workspace:*",
+    "@digitalscopelab/ui": "workspace:*",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@vitejs/plugin-vue": "^5.2.3",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vue-tsc": "^2.2.8"
+  }
+}

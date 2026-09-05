@@ -1,0 +1,94 @@
+<script setup lang="ts">
+const mainUrl =
+  import.meta.env.VITE_MAIN_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5173' : '/')
+</script>
+
+<template>
+  <div class="layout">
+    <header class="site-header">
+      <div class="ds-container site-header__inner">
+        <RouterLink to="/" class="site-header__brand" aria-label="DigitalScope Diagram 首页">
+          <span class="site-header__mark" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+              <circle cx="16" cy="16" r="10" stroke="#0e9f8a" stroke-width="2" />
+              <path
+                d="M16 2.5v4M16 25.5v4M2.5 16h4M25.5 16h4"
+                stroke="#8a94a8"
+                stroke-width="1.6"
+                stroke-linecap="round"
+              />
+              <circle cx="16" cy="16" r="2.4" fill="#0e9f8a" />
+            </svg>
+          </span>
+          <span class="site-header__name">Diagram</span>
+        </RouterLink>
+        <nav class="site-header__nav" aria-label="站点导航">
+          <a :href="mainUrl" target="_blank" rel="noopener noreferrer">返回主站 ↗</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="ds-container">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="ds-container site-footer__inner">
+        <span>DigitalScope Diagram · DigitalScopeLab 产品矩阵成员</span>
+      </div>
+    </footer>
+  </div>
+</template>
+
+<style scoped>
+.layout {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+}
+
+.site-header {
+  background-color: var(--ds-color-surface);
+  border-bottom: 1px solid var(--ds-color-line);
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+}
+
+.site-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.site-header__name {
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.site-header__nav {
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--ds-color-text-secondary);
+}
+
+.site-header__nav a:hover {
+  color: var(--ds-color-text);
+}
+
+.site-footer {
+  padding: 22px 0;
+  border-top: 1px solid var(--ds-color-line);
+  font-size: 12.5px;
+  color: var(--ds-color-text-muted);
+}
+</style>

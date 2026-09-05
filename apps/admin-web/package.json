@@ -1,0 +1,27 @@
+{
+  "name": "@digitalscopelab/admin-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DigitalScopeLab 管理后台（P0 为占位控制台）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:staging": "vite build --mode staging",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@digitalscopelab/config": "workspace:*",
+    "@digitalscopelab/ui": "workspace:*",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@vitejs/plugin-vue": "^5.2.3",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vue-tsc": "^2.2.8"
+  }
+}
