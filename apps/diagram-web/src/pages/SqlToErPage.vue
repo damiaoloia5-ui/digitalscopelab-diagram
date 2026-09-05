@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
 import { DsButton, DsTag } from '@digitalscopelab/ui'
 
+import LoginDialog from '@/components/LoginDialog.vue'
+import SaveToCloudDialog from '@/components/SaveToCloudDialog.vue'
 import { exportJson, exportPng, exportSvg } from '@/services/export'
 
 import ErCanvas from '@/components/er/ErCanvas.vue'
 import PropertyPanel from '@/components/er/PropertyPanel.vue'
 import { useEditorStore } from '@/stores/editor'
+import { useUserStore } from '@/stores/user'
 import DiagramLayout from '@/layouts/DiagramLayout.vue'
 
 /**
@@ -16,6 +20,8 @@ import DiagramLayout from '@/layouts/DiagramLayout.vue'
  */
 
 const editor = useEditorStore()
+const userStore = useUserStore()
+const loginOpen = ref(false)
 
 const SAMPLE_SQL = `CREATE TABLE teachers (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -59,7 +65,12 @@ const draftTime = computed(() => {
   return savedAt === undefined ? '' : new Date(savedAt).toLocaleString('zh-CN')
 })
 
+const route = useRoute()
 const issueCount = computed(() => editor.parseIssues.length + editor.modelIssues.length)
+const saveCloudOpen = ref(false)
+const cloudSavedTip = ref<string | null>(null)
+
+const cloudTargetTitle = computed(() => editor.cloudDiagram?.title ?? null)
 const importError = ref<string | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 
@@ -98,12 +109,34 @@ function handleExportJson(): void {
   exportJson(editor.document)
 }
 
+function onCloudSaved(diagramId: string): void {
+  cloudSavedTip.value = '已保存到云端 ✓'
+  setTimeout(() => (cloudSavedTip.value = null), 2400)
+  void editor.loadCloudDiagram(diagramId)
+}
+
 function fillSample(): void {
   editor.sql = SAMPLE_SQL
 }
 
 function generate(): void {
   editor.generateFromSql(editor.sql)
+  // 重新生成视为切换文档，脱离云端绑定
+  editor.detachCloud()
+}
+
+async function handleSaveCloud(): Promise<void> {
+  if (!userStore.isLoggedIn) {
+    loginOpen.value = true
+    return
+  }
+  if (editor.cloudDiagram !== null) {
+    const ok = await editor.saveCloudDiagram()
+    cloudSavedTip.value = ok ? '已保存到云端 ✓' : (editor.cloudError ?? '保存失败')
+    setTimeout(() => (cloudSavedTip.value = null), 2400)
+    return
+  }
+  saveCloudOpen.value = true
 }
 
 function onBeforeUnload(event: BeforeUnloadEvent): void {
@@ -116,6 +149,12 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
 onMounted(() => {
   void editor.initFromDraft()
   window.addEventListener('beforeunload', onBeforeUnload)
+
+  // 从云端打开图表（/sql-to-er-diagram?diagram=xxx）
+  const diagramId = route.query.diagram
+  if (typeof diagramId === 'string' && diagramId.length > 0 && userStore.isLoggedIn) {
+    void editor.loadCloudDiagram(diagramId)
+  }
 })
 
 onBeforeUnmount(() => {
@@ -184,6 +223,23 @@ onBeforeUnmount(() => {
           >
         </div>
 
+        <div v-if="editor.hasResult" class="workbench__cloud">
+          <DsButton size="sm" :disabled="editor.cloudSaving" @click="handleSaveCloud">
+            {{
+              editor.cloudSaving ? '保存中…' : editor.cloudDiagram !== null ? '保存' : '保存到云端'
+            }}
+          </DsButton>
+          <span v-if="cloudTargetTitle !== null" class="workbench__cloud-target">
+            {{ cloudTargetTitle }}
+          </span>
+          <span v-if="cloudSavedTip !== null" class="workbench__cloud-tip">{{
+            cloudSavedTip
+          }}</span>
+          <span v-else-if="!userStore.isLoggedIn" class="workbench__cloud-tip"
+            >登录后可云端保存</span
+          >
+        </div>
+
         <div v-if="editor.hasResult" class="workbench__exports">
           <span class="workbench__exports-label">导出</span>
           <button type="button" class="workbench__export" @click="handleExportSvg">SVG</button>
@@ -232,6 +288,13 @@ onBeforeUnmount(() => {
         <ErCanvas />
         <PropertyPanel />
       </main>
+
+      <SaveToCloudDialog
+        :open="saveCloudOpen"
+        @close="saveCloudOpen = false"
+        @saved="onCloudSaved"
+      />
+      <LoginDialog :open="loginOpen" @close="loginOpen = false" @success="loginOpen = false" />
     </div>
   </DiagramLayout>
 </template>
@@ -363,6 +426,27 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   padding: 12px 18px;
+}
+
+.workbench__cloud {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px 10px;
+}
+
+.workbench__cloud-target {
+  font-size: 12px;
+  color: var(--ds-color-text-secondary);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workbench__cloud-tip {
+  font-size: 12px;
+  color: var(--ds-color-teal);
 }
 
 .workbench__file-input {

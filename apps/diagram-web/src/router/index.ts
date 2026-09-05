@@ -22,6 +22,18 @@ const router = createRouter({
       },
     },
     {
+      path: '/projects',
+      name: 'projects',
+      component: () => import('@/pages/ProjectsPage.vue'),
+      meta: { title: '我的项目 · DigitalScope Diagram' },
+    },
+    {
+      path: '/projects/:id',
+      name: 'project-detail',
+      component: () => import('@/pages/ProjectDetailPage.vue'),
+      meta: { title: '项目图表 · DigitalScope Diagram' },
+    },
+    {
       path: '/account',
       name: 'account',
       component: () => import('@/pages/AccountPage.vue'),

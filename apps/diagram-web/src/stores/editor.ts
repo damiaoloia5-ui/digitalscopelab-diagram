@@ -17,6 +17,10 @@ import {
   type Point,
 } from '@digitalscopelab/diagram-core'
 
+import type { DiagramDetail } from '@digitalscopelab/types'
+
+import { api } from '@/api'
+
 import { measureEntityNode } from '@/components/er/measure'
 import { computeLayout, type LayoutDirection } from '@/services/layout'
 import { loadDraft, saveDraft, WORKBENCH_DRAFT_KEY, type WorkbenchDraft } from '@/services/draft'
@@ -232,6 +236,76 @@ export const useEditorStore = defineStore('editor', () => {
     dragPreview.value = null
   }
 
+  /* ---------------- 云端（P9） ---------------- */
+
+  const cloudDiagram = ref<DiagramDetail | null>(null)
+  const cloudSaving = ref(false)
+  const cloudError = ref<string | null>(null)
+
+  async function loadCloudDiagram(diagramId: string): Promise<boolean> {
+    cloudError.value = null
+    try {
+      const detail = await api.get<DiagramDetail>(`/api/v1/diagrams/${diagramId}`)
+      document.value = deserializeDocument(JSON.stringify(detail.document))
+      commandStack.clear()
+      syncStackFlags()
+      selectedNodeId.value = null
+      cloudDiagram.value = detail
+      fitRequested.value += 1
+      return true
+    } catch {
+      cloudError.value = '云端图表加载失败（可能已被删除或无权访问）'
+      return false
+    }
+  }
+
+  /** 更新已绑定的云端图表 */
+  async function saveCloudDiagram(): Promise<boolean> {
+    const target = cloudDiagram.value
+    const current = document.value
+    if (target === null || current === null) return false
+    cloudSaving.value = true
+    cloudError.value = null
+    try {
+      const updated = await api.patch<DiagramDetail>(`/api/v1/diagrams/${target.id}`, {
+        title: current.metadata.name,
+        document: JSON.parse(serializeDocument(current)),
+      })
+      cloudDiagram.value = updated
+      return true
+    } catch {
+      cloudError.value = '保存失败，请稍后重试'
+      return false
+    } finally {
+      cloudSaving.value = false
+    }
+  }
+
+  /** 另存为新图表 */
+  async function saveAsCloudDiagram(projectId: string, title: string): Promise<boolean> {
+    const current = document.value
+    if (current === null) return false
+    cloudSaving.value = true
+    cloudError.value = null
+    try {
+      const created = await api.post<DiagramDetail>(`/api/v1/projects/${projectId}/diagrams`, {
+        title,
+        document: JSON.parse(serializeDocument(current)),
+      })
+      cloudDiagram.value = created
+      return true
+    } catch {
+      cloudError.value = '保存失败，请稍后重试'
+      return false
+    } finally {
+      cloudSaving.value = false
+    }
+  }
+
+  function detachCloud(): void {
+    cloudDiagram.value = null
+  }
+
   /* ---------------- 导入（P8） ---------------- */
 
   function importDocument(text: string): string | null {
@@ -371,6 +445,13 @@ export const useEditorStore = defineStore('editor', () => {
     commitDrag,
     cancelDrag,
     importDocument,
+    cloudDiagram,
+    cloudSaving,
+    cloudError,
+    loadCloudDiagram,
+    saveCloudDiagram,
+    saveAsCloudDiagram,
+    detachCloud,
     layoutRunning,
     applyAutoLayout,
     initFromDraft,
