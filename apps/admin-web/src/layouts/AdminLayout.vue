@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
+
 import { APP_VERSION } from '@digitalscopelab/config'
 import { DsLogo, DsTag } from '@digitalscopelab/ui'
+
+import { useAdminUserStore } from '@/stores/admin-user'
 
 const viteMode = import.meta.env.MODE
 
@@ -15,26 +19,34 @@ interface NavGroup {
   items: NavItem[]
 }
 
+const router = useRouter()
+const adminStore = useAdminUserStore()
+
 const navGroups: NavGroup[] = [
   {
     title: '总览',
     items: [{ label: '概览', to: '/' }],
   },
   {
-    title: '运营（规划中）',
+    title: '运营',
     items: [
-      { label: '用户管理', planned: true },
-      { label: '订单管理', planned: true },
+      { label: '用户', to: '/users' },
+      { label: '项目', to: '/projects' },
     ],
   },
   {
-    title: '系统（规划中）',
+    title: '系统',
     items: [
-      { label: '审计日志', planned: true },
-      { label: '系统设置', planned: true },
+      { label: '审计日志', to: '/logs' },
+      { label: '站点配置', to: '/config' },
     ],
   },
 ]
+
+async function handleLogout(): Promise<void> {
+  await adminStore.logout()
+  void router.replace('/login')
+}
 </script>
 
 <template>
@@ -74,6 +86,7 @@ const navGroups: NavGroup[] = [
       </nav>
 
       <div class="admin__sidebar-foot">
+        <button type="button" class="admin__logout" @click="handleLogout">退出登录</button>
         <code>v{{ APP_VERSION }}</code>
       </div>
     </aside>
@@ -85,7 +98,6 @@ const navGroups: NavGroup[] = [
         </h1>
         <div class="admin__topbar-meta">
           <DsTag>{{ viteMode }}</DsTag>
-          <DsTag tone="neutral">P0</DsTag>
         </div>
       </header>
       <main class="admin__content">
@@ -201,6 +213,25 @@ a.admin__nav-item:hover {
 .admin__sidebar-foot code {
   font-size: 11.5px;
   color: rgba(255, 255, 255, 0.45);
+}
+
+.admin__logout {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 7px 8px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin__logout:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #fff;
 }
 
 .admin__main {
