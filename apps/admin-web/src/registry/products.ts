@@ -51,6 +51,18 @@ export const products: ProductDefinition[] = [
       { label: '分类与标签', to: '/blog/taxonomy' },
     ],
   },
+  {
+    id: 'main',
+    name: 'DigitalScopeLab Main',
+    routeBase: '/main',
+    order: 30,
+    permissions: ['main.manage'],
+    nav: [
+      { label: '总览与发布', to: '/main' },
+      { label: '产品矩阵', to: '/main/services' },
+      { label: '更新日志', to: '/main/updates' },
+    ],
+  },
 ]
 
 export function getProduct(id: string): ProductDefinition | undefined {

@@ -78,6 +78,26 @@ const router = createRouter({
       meta: { title: 'Blog 分类与标签 · DigitalScope Admin' },
     },
 
+    // ---- 产品模块：DigitalScopeLab Main（CMS + 发布链） ----
+    {
+      path: '/main',
+      name: 'main-overview',
+      component: () => import('@/modules/main/pages/MainOverviewPage.vue'),
+      meta: { title: 'Main 总览与发布 · DigitalScope Admin' },
+    },
+    {
+      path: '/main/services',
+      name: 'main-services',
+      component: () => import('@/modules/main/pages/MainServicesPage.vue'),
+      meta: { title: 'Main 产品矩阵 · DigitalScope Admin' },
+    },
+    {
+      path: '/main/updates',
+      name: 'main-updates',
+      component: () => import('@/modules/main/pages/MainUpdatesPage.vue'),
+      meta: { title: 'Main 更新日志 · DigitalScope Admin' },
+    },
+
     // ---- 平台公共能力 ----
     {
       path: '/users',
