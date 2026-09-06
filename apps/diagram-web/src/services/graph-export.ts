@@ -1,7 +1,7 @@
 import { type DIAGRAM_TYPES } from '@digitalscopelab/diagram-core'
 import type { GraphConnection, GraphDiagramType, GraphElement } from '@digitalscopelab/diagram-core'
 
-import { routeBounds, routeGraphEdge } from './graph-edge-routing'
+import { computeParallelIndexes, routeBounds, routeGraphEdge } from './graph-edge-routing'
 import { measureGraphElement } from './graph-measure'
 
 /**
@@ -57,10 +57,13 @@ export function computeGraphBounds(
   // 连线几何（折线/自环）+ 标签必须完整进入取景，导出不裁切
   if ((extra?.connections?.length ?? 0) > 0) {
     const elementMap = new Map(elements.map((element) => [element.id, element]))
+    const parallelIndexes = computeParallelIndexes(extra?.connections ?? [])
     const routes = (extra?.connections ?? [])
       .map(
         (connection) =>
-          routeGraphEdge(geometryType, elementMap, positions, connection)?.points ?? null,
+          routeGraphEdge(geometryType, elementMap, positions, connection, {
+            parallelIndex: parallelIndexes.get(connection.id) ?? 0,
+          })?.points ?? null,
       )
       .filter((route): route is Array<{ x: number; y: number }> => route !== null)
     const edgeBox = routeBounds(routes)

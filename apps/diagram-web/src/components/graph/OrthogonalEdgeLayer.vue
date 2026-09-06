@@ -8,7 +8,12 @@ import { computed } from 'vue'
 
 import type { GraphConnection, GraphDiagramType, GraphElement } from '@digitalscopelab/diagram-core'
 
-import { edgeEndLabelPoint, edgeLabelPoint, routeGraphEdge } from '@/services/graph-edge-routing'
+import {
+  computeParallelIndexes,
+  edgeEndLabelPoint,
+  edgeLabelPoint,
+  routeGraphEdge,
+} from '@/services/graph-edge-routing'
 
 const props = defineProps<{
   diagramType: GraphDiagramType
@@ -37,9 +42,13 @@ interface RenderedEdge {
 
 const edges = computed<RenderedEdge[]>(() => {
   const elementMap = new Map(props.elements.map((element) => [element.id, element]))
+  // 平行边索引与导出共用同一实现（computeParallelIndexes），保证屏幕=导出
+  const parallelIndexes = computeParallelIndexes(props.connections)
   const result: RenderedEdge[] = []
   for (const connection of props.connections) {
-    const geometry = routeGraphEdge(props.diagramType, elementMap, props.positions, connection)
+    const geometry = routeGraphEdge(props.diagramType, elementMap, props.positions, connection, {
+      parallelIndex: parallelIndexes.get(connection.id) ?? 0,
+    })
     if (geometry === null) continue
     const data = connection.data as {
       label?: string

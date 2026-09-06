@@ -45,6 +45,25 @@ export function elementRect(
   return { x: position.x, y: position.y, width: size.width, height: size.height }
 }
 
+/**
+ * 平行边索引（G2 / 审计 H7）：按无向端点对收集同端点连线并分配 0-based 索引。
+ * Canvas / SVG 导出 / PNG 导出必须使用同一函数——同一 index 才能保证
+ * 屏幕与导出几何一致。
+ */
+export function computeParallelIndexes(
+  connections: Array<Pick<GraphConnection, 'id' | 'sourceElementId' | 'targetElementId'>>,
+): Map<string, number> {
+  const seen = new Map<string, number>()
+  const result = new Map<string, number>()
+  for (const connection of connections) {
+    const pairKey = [connection.sourceElementId, connection.targetElementId].sort().join('→')
+    const index = seen.get(pairKey) ?? 0
+    seen.set(pairKey, index + 1)
+    result.set(connection.id, index)
+  }
+  return result
+}
+
 export function routeGraphEdge(
   type: GraphDiagramType,
   elements: Map<string, GraphElement>,

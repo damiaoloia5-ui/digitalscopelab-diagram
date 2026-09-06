@@ -12,7 +12,12 @@ import {
 } from '@digitalscopelab/diagram-core'
 
 import { computeGraphBounds } from './graph-export'
-import { elementRect, routeGraphEdge, segmentIntersectsRect } from './graph-edge-routing'
+import {
+  computeParallelIndexes,
+  elementRect,
+  routeGraphEdge,
+  segmentIntersectsRect,
+} from './graph-edge-routing'
 import { measureClassElement, measureFlowchartElement } from './graph-measure'
 import { computeGraphLayout, sequenceMessageY, sequenceParticipantOrder } from './graph-layout'
 
@@ -270,6 +275,106 @@ describe('避障路由（C2）', () => {
       expect(point.x).toBeLessThanOrEqual(bounds.minX + bounds.width)
       expect(point.y).toBeGreaterThanOrEqual(bounds.minY)
       expect(point.y).toBeLessThanOrEqual(bounds.minY + bounds.height)
+    }
+  })
+})
+
+describe('平行边共享索引（G2：Canvas 与 Export 同源）', () => {
+  const type = 'FLOWCHART' as const
+  const elements = new Map(
+    ['a', 'b'].map((id) => [id, newGraphElement('process', { name: id }, id)]),
+  )
+  const positions = { a: { x: 0, y: 0 }, b: { x: 0, y: 240 } }
+
+  it('computeParallelIndexes：无向端点对分配连续索引', () => {
+    const indexes = computeParallelIndexes([
+      { id: 'e1', sourceElementId: 'a', targetElementId: 'b' },
+      { id: 'e2', sourceElementId: 'b', targetElementId: 'a' },
+      { id: 'e3', sourceElementId: 'a', targetElementId: 'b' },
+      { id: 'other', sourceElementId: 'a', targetElementId: 'a' },
+    ])
+    expect(indexes.get('e1')).toBe(0)
+    expect(indexes.get('e2')).toBe(1)
+    expect(indexes.get('e3')).toBe(2)
+    expect(indexes.get('other')).toBe(0)
+  })
+
+  const keyOf = (points: Array<{ x: number; y: number }>) =>
+    points.map((p) => `${p.x},${p.y}`).join('|')
+  const edge = (id: string, from: string, to: string) => ({
+    id,
+    kind: 'flow',
+    sourceElementId: from,
+    targetElementId: to,
+    data: {},
+  })
+
+  it('A→B 两条 / 三条：每条 path 互不相同', () => {
+    const two = ['p1', 'p2'].map((id) => edge(id, 'a', 'b'))
+    const twoIndexes = computeParallelIndexes(two)
+    const twoGeometries = two.map((c) =>
+      routeGraphEdge(type, elements, positions, c, { parallelIndex: twoIndexes.get(c.id)! }),
+    )
+    twoGeometries.forEach((geometry) => expect(geometry).not.toBeNull())
+    const twoPaths = twoGeometries.map((geometry) => geometry!.points)
+    expect(keyOf(twoPaths[0]!)).not.toEqual(keyOf(twoPaths[1]!))
+
+    const three = ['q1', 'q2', 'q3'].map((id) => edge(id, 'a', 'b'))
+    const threeIndexes = computeParallelIndexes(three)
+    const threeGeometries = three.map((c) =>
+      routeGraphEdge(type, elements, positions, c, { parallelIndex: threeIndexes.get(c.id)! }),
+    )
+    threeGeometries.forEach((geometry) => expect(geometry).not.toBeNull())
+    const threePaths = threeGeometries.map((geometry) => geometry!.points)
+    const keys = threePaths.map(keyOf)
+    expect(new Set(keys).size).toBe(3)
+  })
+
+  it('A→B + B→A（无向同对）：两条 path 互不相同', () => {
+    const pair = [edge('f1', 'a', 'b'), edge('f2', 'b', 'a')]
+    const indexes = computeParallelIndexes(pair)
+    const pairGeometries = pair.map((c) =>
+      routeGraphEdge(type, elements, positions, c, { parallelIndex: indexes.get(c.id)! }),
+    )
+    pairGeometries.forEach((geometry) => expect(geometry).not.toBeNull())
+    const paths = pairGeometries.map((geometry) => geometry!.points)
+    expect(keyOf(paths[0]!)).not.toEqual(keyOf(paths[1]!))
+  })
+
+  it('导出取景使用同一索引：平行边折线全部进入 bounds（导出集成）', () => {
+    const document: GraphDocumentV2 = {
+      ...createGraphDocument('FLOWCHART'),
+      semantic: {
+        kind: 'graph',
+        elements: [
+          newGraphElement('process', { name: 'A' }, 'a'),
+          newGraphElement('process', { name: 'B' }, 'b'),
+        ],
+        connections: [edge('x1', 'a', 'b'), edge('x2', 'a', 'b')],
+      },
+    }
+    const positions2 = { a: { x: 0, y: 0 }, b: { x: 0, y: 240 } }
+    const bounds = computeGraphBounds('FLOWCHART', document.semantic.elements, positions2, {
+      connections: document.semantic.connections,
+    })
+    // 两条平行边折线点都须落在取景内（包含 lane 偏移后的外侧折线）
+    const indexes = computeParallelIndexes(document.semantic.connections)
+    for (const connection of document.semantic.connections) {
+      const geometry = routeGraphEdge(
+        'FLOWCHART',
+        new Map(document.semantic.elements.map((e) => [e.id, e])),
+        positions2,
+        connection,
+        {
+          parallelIndex: indexes.get(connection.id)!,
+        },
+      )
+      for (const point of geometry!.points) {
+        expect(point.x).toBeGreaterThanOrEqual(bounds.minX)
+        expect(point.x).toBeLessThanOrEqual(bounds.minX + bounds.width)
+        expect(point.y).toBeGreaterThanOrEqual(bounds.minY)
+        expect(point.y).toBeLessThanOrEqual(bounds.minY + bounds.height)
+      }
     }
   })
 })
