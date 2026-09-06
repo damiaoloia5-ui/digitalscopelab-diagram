@@ -6,7 +6,7 @@ import { ApiClientError } from '@digitalscopelab/api-client'
 import type { BlogPostDetail, BlogPostKind, BlogPostStatus } from '@digitalscopelab/types'
 import { DsButton, DsInput, DsTag } from '@digitalscopelab/ui'
 
-import { getBlogPost, publishBlogPost, updateBlogPost } from '@/api/blog'
+import { getBlogPost, previewBlogPost, publishBlogPost, updateBlogPost } from '@/api/blog'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 
 /**
@@ -154,40 +154,47 @@ async function saveAndPublish(): Promise<void> {
   }
 }
 
-/** 极简安全预览：先整体转义，再渲染一小撮 Markdown 子集 */
-const previewHtml = computed(() => {
-  const escaped = form.content
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-  return escaped
-    .split(/\n{2,}/)
-    .map((block) => {
-      const line = block.trim()
-      if (line.length === 0) return ''
-      if (line.startsWith('```')) {
-        return `<pre><code>${line.replaceAll('```', '')}</code></pre>`
-      }
-      const heading = /^(#{1,4})\s+(.*)$/.exec(line)
-      if (heading !== null) {
-        const level = heading[1]?.length ?? 1
-        return `<h${level}>${heading[2] ?? ''}</h${level}>`
-      }
-      if (/^([-*])\s+/m.test(line)) {
-        const items = line
-          .split('\n')
-          .filter((item) => /^([-*])\s+/.test(item.trim()))
-          .map((item) => `<li>${item.trim().replace(/^([-*])\s+/, '')}</li>`)
-          .join('')
-        return `<ul>${items}</ul>`
-      }
-      const paragraph = line
-        .replaceAll(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-        .replaceAll(/`([^`]+)`/g, '<code>$1</code>')
-        .replaceAll('\n', '<br />')
-      return `<p>${paragraph}</p>`
-    })
-    .join('')
+/**
+ * Phase 8F：真实管线预览 —— 经 api-server 代理调用 Blog 受保护预览端点，
+ * 使用与公开站完全一致的 remark/rehype 管线（Shiki/Mermaid/KaTeX/Callout）；
+ * 渲染于沙箱 iframe（sandbox 无脚本执行；Mermaid 块显示其 <pre> 降级形态）。
+ */
+const previewHtml = ref('')
+const previewLoading = ref(false)
+const previewError = ref<string | null>(null)
+
+async function loadPreview(): Promise<void> {
+  if (post.value === null) return
+  previewLoading.value = true
+  previewError.value = null
+  try {
+    // 预览读取的是已保存内容：先落盘当前草稿，保证所见即所存
+    await updateBlogPost(postId, buildInput())
+    const data = await previewBlogPost(postId)
+    previewHtml.value = data.html
+    message.value = '已保存并刷新预览 ✓'
+  } catch (thrown) {
+    previewError.value = thrown instanceof ApiClientError ? thrown.message : '预览加载失败'
+  } finally {
+    previewLoading.value = false
+  }
+}
+
+const previewDocument = computed(() => {
+  const body = previewHtml.value
+  return `<!DOCTYPE html><html lang="${form.locale}"><head><meta charset="utf-8" />
+<style>
+  body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 14.5px;
+         line-height: 1.85; color: #1f2933; margin: 0; padding: 16px 20px; }
+  pre { background: #f6f8fa; border: 1px solid #e4e7ee; border-radius: 8px; padding: 12px;
+        overflow: auto; font-size: 12.5px; }
+  code { font-family: ui-monospace, 'JetBrains Mono', Consolas, monospace; font-size: 0.92em; }
+  h1,h2,h3,h4 { line-height: 1.4; margin: 1.2em 0 0.5em; }
+  blockquote, aside { margin: 0.8em 0; padding: 8px 14px; border-left: 3px solid #2456e6;
+        background: #f5f8ff; border-radius: 4px; }
+  table { border-collapse: collapse; } th, td { border: 1px solid #e4e7ee; padding: 6px 12px; }
+  img { max-width: 100%; }
+</style></head><body>${body}</body></html>`
 })
 
 onMounted(() => void load())
@@ -265,11 +272,28 @@ onMounted(() => void load())
           </div>
 
           <aside v-if="showPreview" class="edit__preview">
-            <p class="edit__preview-note">简版预览（最终效果以公开站渲染管线为准）</p>
+            <div class="edit__preview-toolbar">
+              <p class="edit__preview-note">真实管线预览（Blog remark/rehype 渲染；先保存草稿）</p>
+              <button
+                type="button"
+                class="edit__preview-refresh"
+                :disabled="previewLoading"
+                @click="loadPreview"
+              >
+                {{ previewLoading ? '渲染中…' : '刷新预览' }}
+              </button>
+            </div>
+            <p v-if="previewError !== null" class="edit__preview-error">{{ previewError }}</p>
             <h2 class="edit__preview-title">{{ form.title }}</h2>
-            <!-- 内容已整体转义后按白名单标签重建，无原始 HTML 注入面 -->
-            <!-- eslint-disable-next-line vue/no-v-html -->
-            <div class="edit__preview-body" v-html="previewHtml"></div>
+            <!-- 沙箱 iframe：禁脚本/同源；HTML 来自 Blog sanitize 管线，无注入面 -->
+            <iframe
+              v-if="previewHtml.length > 0"
+              class="edit__preview-frame"
+              sandbox=""
+              :srcdoc="previewDocument"
+              title="Blog 文章预览"
+            ></iframe>
+            <p v-else class="edit__preview-note">点击「刷新预览」以 Blog 真实渲染管线渲染当前草稿。</p>
           </aside>
         </div>
 
@@ -411,6 +435,40 @@ onMounted(() => void load())
   padding: 16px 18px;
   overflow: auto;
   max-height: 640px;
+}
+
+.edit__preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.edit__preview-refresh {
+  padding: 5px 12px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 7px;
+  background-color: var(--ds-color-surface);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.edit__preview-refresh:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.edit__preview-error {
+  font-size: 12.5px;
+  color: #b42318;
+}
+
+.edit__preview-frame {
+  width: 100%;
+  min-height: 480px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 10px;
+  background: #fff;
 }
 
 .edit__preview-note {

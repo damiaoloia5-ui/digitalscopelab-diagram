@@ -83,6 +83,19 @@ export function unpublishBlogPost(id: string): Promise<BlogPostDetail> {
   return api.post<BlogPostDetail>(`/api/v1/admin/blog/posts/${id}/unpublish`)
 }
 
+/** Phase 8F：真实管线预览（经 Blog remark/rehype 渲染，api-server 代理） */
+export interface BlogPreviewData {
+  html: string
+  toc: unknown
+  readingMinutes: number
+  hasMath: boolean
+  hasMermaid: boolean
+}
+
+export function previewBlogPost(id: string): Promise<BlogPreviewData> {
+  return api.get<BlogPreviewData>(`/api/v1/admin/blog/posts/${id}/preview`)
+}
+
 export function listBlogSeries(): Promise<{ items: BlogSeriesItem[] }> {
   return api.get<{ items: BlogSeriesItem[] }>('/api/v1/admin/blog/series')
 }
