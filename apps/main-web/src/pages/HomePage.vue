@@ -1,80 +1,38 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 
 import { tracker } from '@digitalscopelab/analytics'
 import { APP_VERSION } from '@digitalscopelab/config'
 import { DsButton, DsCard, DsTag } from '@digitalscopelab/ui'
 
 import PublicLayout from '@/layouts/PublicLayout.vue'
+import { useI18n } from '@/locales'
 
-const diagramBase =
-  import.meta.env.VITE_DIAGRAM_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5174' : '')
-// Phase 5（ADR-020/022）：编辑器挂 /editor 子路径，本站是 Diagram 产品 Landing
-const diagramUrl = `${diagramBase.replace(/\/$/, '')}/editor`
+const { t } = useI18n()
+
+const diagramUrl =
+  (
+    import.meta.env.VITE_DIAGRAM_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5174' : '')
+  ).replace(/\/$/, '') + '/editor'
 
 interface PlatformModule {
   name: string
   kind: string
-  phase: 'ready' | 'planned'
   description: string
   href?: string
 }
 
-const modules: PlatformModule[] = [
-  {
-    name: '图表编辑器',
-    kind: '核心产品',
-    phase: 'ready',
-    description:
-      '在线专业制图（Release Candidate）：9 类 10 图——SQL→ER、Java→UML 类图、脚本→时序/流程图与用例/活动/DFD/架构/功能结构编辑器，游客免费。',
-    href: diagramUrl,
-  },
-  {
-    name: '云端项目',
-    kind: '产品能力',
-    phase: 'ready',
-    description: '登录后可将图表保存为云端项目，跨设备继续编辑；游客模式无需注册即可使用全部图种。',
-    href: `${diagramUrl}/projects`,
-  },
-  {
-    name: '统一 API 与管理后台',
-    kind: '基础设施',
-    phase: 'ready',
-    description: 'Diagram 背后的统一后端服务与管理后台，提供账户、云端存储与运营能力（内部系统）。',
-  },
-]
+const modules = computed<PlatformModule[]>(() => [
+  { ...t.value.home.modules.editor, href: diagramUrl },
+  { ...t.value.home.modules.cloud, href: `${diagramUrl}/projects` },
+  { ...t.value.home.modules.infra },
+])
 
-const phaseLabel: Record<PlatformModule['phase'], string> = {
-  ready: '已就绪',
-  planned: '规划中',
-}
-
-const phaseTone: Record<PlatformModule['phase'], 'success' | 'neutral'> = {
-  ready: 'success',
-  planned: 'neutral',
-}
+const principles = computed(() => t.value.home.principles)
 
 onMounted(() => {
-  tracker().track({ type: 'page_view', props: { page: 'main-home' } })
+  tracker().track({ type: 'page_view', props: { page: 'diagram-landing' } })
 })
-
-const principles = [
-  {
-    index: '01',
-    title: '工程优先',
-    description: '以可长期演进的架构为先：严格类型、统一规范、可测试、可观测，再叠加产品能力。',
-  },
-  {
-    index: '02',
-    title: '数据可信',
-    description: '不展示伪造的指标与示例数据。界面上出现的每一个数字，都必须来自真实系统。',
-  },
-  {
-    index: '03',
-    title: '渐进交付',
-    description: '按阶段交付可用能力：本地开发、Staging 验证、生产发布，每一步都可回退、可审计。',
-  },
-]
 </script>
 
 <template>
@@ -84,25 +42,20 @@ const principles = [
       <div class="ds-container hero__inner">
         <div class="hero__content">
           <p class="hero__eyebrow">
-            <DsTag tone="success" dot>Release Candidate · 即将公开测试</DsTag>
+            <DsTag tone="success" dot>{{ t.home.eyebrow }}</DsTag>
           </p>
-          <h1 class="hero__title">为软件工程而生的<br />在线图表工作台</h1>
-          <p class="hero__subtitle">
-            DigitalScope Diagram 覆盖 9 类 10 种专业图：SQL→ER（双表示法）、Java→UML
-            类图、脚本→时序/流程图，以及用例/活动/DFD/架构/功能结构手绘编辑器——确定性解析生成与专业手工编辑，游客免费。
-          </p>
+          <h1 class="hero__title">{{ t.home.heroTitleA }}<br />{{ t.home.heroTitleB }}</h1>
+          <p class="hero__subtitle">{{ t.home.heroSubtitle }}</p>
           <div class="hero__actions">
-            <DsButton href="#modules">了解产品能力</DsButton>
-            <DsButton variant="glass" :href="diagramUrl" external
-              >进入 DigitalScope Diagram</DsButton
-            >
+            <DsButton href="#modules">{{ t.home.ctaModules }}</DsButton>
+            <DsButton variant="glass" :href="diagramUrl" external>{{ t.home.ctaDiagram }}</DsButton>
           </div>
           <p class="hero__meta">
             <code>v{{ APP_VERSION }}</code>
             <span class="hero__meta-divider">/</span>
             <code>api&nbsp;/health</code>
             <span class="hero__meta-divider">/</span>
-            <span>monorepo · vue · express · prisma</span>
+            <span>{{ t.home.metaTech }}</span>
           </p>
         </div>
 
@@ -130,20 +83,18 @@ const principles = [
       </div>
     </section>
 
-    <!-- 平台模块 -->
+    <!-- 产品能力 -->
     <section id="modules" class="modules">
       <div class="ds-container">
         <header class="section-header">
-          <h2 class="section-title">产品能力</h2>
-          <p class="section-subtitle">
-            以下为本产品当前的真实交付状态，未交付的能力不会伪装成可用。
-          </p>
+          <h2 class="section-title">{{ t.home.sectionModules }}</h2>
+          <p class="section-subtitle">{{ t.home.sectionModulesSub }}</p>
         </header>
         <div class="modules__grid">
           <DsCard v-for="item in modules" :key="item.name" class="modules__item" interactive>
             <div class="modules__item-head">
               <span class="modules__item-kind">{{ item.kind }}</span>
-              <DsTag :tone="phaseTone[item.phase]" dot>{{ phaseLabel[item.phase] }}</DsTag>
+              <DsTag tone="success" dot>RC</DsTag>
             </div>
             <h3 class="modules__item-name">{{ item.name }}</h3>
             <p class="modules__item-desc">{{ item.description }}</p>
@@ -154,7 +105,7 @@ const principles = [
               target="_blank"
               rel="noopener noreferrer"
             >
-              查看产品 <span aria-hidden="true">→</span>
+              {{ t.home.modules.editor.link }} <span aria-hidden="true">→</span>
             </a>
           </DsCard>
         </div>
@@ -165,8 +116,8 @@ const principles = [
     <section id="principles" class="principles">
       <div class="ds-container">
         <header class="section-header">
-          <h2 class="section-title">工程原则</h2>
-          <p class="section-subtitle">这个平台如何被构建，决定了它能走多远。</p>
+          <h2 class="section-title">{{ t.home.sectionPrinciples }}</h2>
+          <p class="section-subtitle">{{ t.home.sectionPrinciplesSub }}</p>
         </header>
         <div class="principles__grid">
           <article v-for="principle in principles" :key="principle.index" class="principles__item">

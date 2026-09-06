@@ -3,30 +3,43 @@ import { publicConfig } from '@/config'
 import { APP_VERSION } from '@digitalscopelab/config'
 import { DsButton, DsLogo } from '@digitalscopelab/ui'
 
+import { useI18n } from '@/locales'
+
+const { t, toggle, locale } = useI18n()
+
 const diagramUrl =
-  import.meta.env.VITE_DIAGRAM_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5174' : '/')
+  (
+    import.meta.env.VITE_DIAGRAM_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5174' : '')
+  ).replace(/\/$/, '') + '/editor'
 const year = new Date().getFullYear()
 </script>
 
 <template>
   <div class="layout">
     <header class="site-header">
-      <span v-if="publicConfig.environment === 'staging'" class="env-flag" title="Staging 环境"
+      <span v-if="publicConfig.environment === 'staging'" class="env-flag" title="Staging"
         >STAGING</span
       >
       <div class="ds-container site-header__inner">
-        <RouterLink to="/" class="site-header__brand" aria-label="DigitalScopeLab 首页">
+        <RouterLink
+          to="/"
+          class="site-header__brand"
+          :aria-label="`DigitalScope Diagram ${t.nav.home}`"
+        >
           <DsLogo />
         </RouterLink>
-        <nav class="site-header__nav" aria-label="主导航">
+        <nav class="site-header__nav" :aria-label="t.nav.primaryNav">
           <a :href="diagramUrl" target="_blank" rel="noopener noreferrer">Diagram</a>
-          <a href="#modules">平台模块</a>
-          <a href="#principles">工程原则</a>
+          <a href="#modules">{{ t.nav.modules }}</a>
+          <a href="#principles">{{ t.nav.principles }}</a>
         </nav>
         <div class="site-header__actions">
-          <DsButton size="sm" variant="secondary" :href="diagramUrl" external
-            >进入 Diagram</DsButton
-          >
+          <button type="button" class="locale-toggle" :title="t.toggle.title" @click="toggle">
+            {{ t.toggle.label }}
+          </button>
+          <DsButton size="sm" variant="secondary" :href="diagramUrl" external>
+            {{ t.nav.enterDiagram }}
+          </DsButton>
         </div>
       </div>
     </header>
@@ -42,16 +55,16 @@ const year = new Date().getFullYear()
           <span>© {{ year }} DigitalScopeLab</span>
           <span class="site-footer__dot" aria-hidden="true">·</span>
           <span
-            >平台版本 <code>v{{ APP_VERSION }}</code></span
+            >{{ t.footer.platformVersion }} <code>v{{ APP_VERSION }}</code></span
           >
           <span class="site-footer__dot" aria-hidden="true">·</span>
           <span
-            >当前版本 <code>v{{ APP_VERSION }}</code> · Release Candidate</span
+            >{{ t.footer.currentVersion }} <code>v{{ APP_VERSION }}</code> · Release Candidate</span
           >
+          <span class="site-footer__dot" aria-hidden="true">·</span>
+          <code>{{ locale }}</code>
         </div>
-        <p class="site-footer__note">
-          本站不展示任何虚构的用户、订单或运营数据；所有产品状态以实际交付进度为准。
-        </p>
+        <p class="site-footer__note">{{ t.footer.note }}</p>
       </div>
     </footer>
   </div>
@@ -105,6 +118,28 @@ main {
 
 .site-header__nav a:hover {
   color: var(--ds-color-text);
+}
+
+.site-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.locale-toggle {
+  padding: 6px 12px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 8px;
+  background: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ds-color-text-secondary);
+  cursor: pointer;
+}
+
+.locale-toggle:hover {
+  border-color: var(--ds-color-primary);
+  color: var(--ds-color-primary-strong);
 }
 
 .site-footer {

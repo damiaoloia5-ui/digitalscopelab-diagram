@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { watch } from 'vue'
 
 import { installRouteProgress } from '@digitalscopelab/ui'
 
@@ -9,17 +10,13 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: () => import('@/pages/HomePage.vue'),
-      meta: {
-        title: 'DigitalScope Diagram · 在线专业制图与软件工程图表平台',
-        description:
-          'DigitalScope Diagram 产品页：在线 SQL 转 ER 图（MySQL 建表语句一键生成实体关系图）、Java 转 UML 类图、脚本生成时序/流程图，以及用例/活动/DFD/架构/功能结构编辑器，游客免费。',
-      },
+      meta: { home: true },
     },
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/pages/NotFoundPage.vue'),
-      meta: { title: '页面未找到 · DigitalScope Diagram' },
+      meta: { notFound: true },
     },
   ],
   scrollBehavior(to, _from, savedPosition) {
@@ -33,26 +30,36 @@ installRouteProgress(router)
 
 declare module 'vue-router' {
   interface RouteMeta {
-    title?: string
-    description?: string
+    home?: boolean
+    notFound?: boolean
   }
 }
 
 import { publicConfig } from '@/config'
+import { currentDictionary, locale } from '@/locales'
 
 const SITE_NAME = 'DigitalScope Diagram'
 
 /** SPA 动态 SEO：title/description/canonical/Open Graph */
 router.afterEach((to) => {
-  const title = to.meta.title
-  if (typeof title === 'string') document.title = title
+  const dict = currentDictionary()
+  const title = to.meta.notFound === true ? dict.notFound.title : dict.home.title
+  document.title = title
 
-  setMeta('description', to.meta.description)
-  setMeta('og:title', typeof title === 'string' ? title : SITE_NAME, 'property')
-  setMeta('og:description', to.meta.description, 'property')
+  setMeta('description', dict.home.description)
+  setMeta('og:title', title, 'property')
+  setMeta('og:description', dict.home.description, 'property')
   setMeta('og:site_name', SITE_NAME, 'property')
 
   setLink('canonical', `${publicConfig.siteUrl}${to.path === '/' ? '' : to.path}`)
+})
+
+// 语言切换时刷新文档元信息（Phase 8B）
+watch(locale, () => {
+  const current = router.currentRoute.value
+  const dict = currentDictionary()
+  document.title = current.meta.notFound === true ? dict.notFound.title : dict.home.title
+  setMeta('description', dict.home.description)
 })
 
 function setMeta(

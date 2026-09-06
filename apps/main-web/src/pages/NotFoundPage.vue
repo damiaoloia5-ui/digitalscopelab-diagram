@@ -2,15 +2,18 @@
 import { DsNotFound } from '@digitalscopelab/ui'
 
 import PublicLayout from '@/layouts/PublicLayout.vue'
+import { useI18n } from '@/locales'
+
+const { t } = useI18n()
 </script>
 
 <template>
   <PublicLayout>
     <DsNotFound
-      title="页面未找到"
-      description="你访问的页面不存在，或者它已经在某个迭代中被移动了。"
+      :title="t.notFound.heading"
+      :description="t.notFound.description"
       link-to="/"
-      link-text="回到首页"
+      :link-text="t.notFound.link"
     />
   </PublicLayout>
 </template>

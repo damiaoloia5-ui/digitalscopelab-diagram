@@ -7,6 +7,8 @@ export interface MainLocalizedText {
   enUS: string
 }
 
+export type MainVisibility = 'PUBLIC' | 'HIDDEN' | 'INTERNAL'
+
 export interface MainServiceItem {
   id: string
   /** 品牌名——刻意不本地化（与 main 站类型一致） */
@@ -21,6 +23,7 @@ export interface MainServiceItem {
   tags: string[] | null
   featured: boolean
   order: number
+  visibility: MainVisibility
 }
 
 export interface MainToolGroupItem {
@@ -35,6 +38,7 @@ export interface MainToolItem {
   name: string
   status: string
   order: number
+  visibility: MainVisibility
 }
 
 export interface MainUpdateItem {
