@@ -10,16 +10,16 @@ const router = createRouter({
       name: 'home',
       component: () => import('@/pages/HomePage.vue'),
       meta: {
-        title: 'DigitalScopeLab · SQL 在线生成 ER 图 · 软件工程图表平台',
+        title: 'DigitalScope Diagram · 在线专业制图与软件工程图表平台',
         description:
-          'DigitalScopeLab 提供在线 SQL 转 ER 图工具：MySQL 建表语句一键生成实体关系图，支持课设与毕业设计的专业图表编辑与导出。',
+          'DigitalScope Diagram 产品页：在线 SQL 转 ER 图（MySQL 建表语句一键生成实体关系图）、Java 转 UML 类图、脚本生成时序/流程图，以及用例/活动/DFD/架构/功能结构编辑器，游客免费。',
       },
     },
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/pages/NotFoundPage.vue'),
-      meta: { title: '页面未找到 · DigitalScopeLab' },
+      meta: { title: '页面未找到 · DigitalScope Diagram' },
     },
   ],
   scrollBehavior(to, _from, savedPosition) {
@@ -40,7 +40,7 @@ declare module 'vue-router' {
 
 import { publicConfig } from '@/config'
 
-const SITE_NAME = 'DigitalScopeLab'
+const SITE_NAME = 'DigitalScope Diagram'
 
 /** SPA 动态 SEO：title/description/canonical/Open Graph */
 router.afterEach((to) => {

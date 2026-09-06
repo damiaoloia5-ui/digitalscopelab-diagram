@@ -3,7 +3,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { installRouteProgress } from '@digitalscopelab/ui'
 
 const router = createRouter({
-  history: createWebHistory(),
+  // Phase 5（ADR-020/022）：编辑器挂在 /editor 子路径（与 vite base 一致）
+  history: createWebHistory('/editor/'),
   routes: [
     {
       path: '/',

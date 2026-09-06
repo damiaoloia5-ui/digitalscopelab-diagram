@@ -7,8 +7,10 @@ import { DsButton, DsCard, DsTag } from '@digitalscopelab/ui'
 
 import PublicLayout from '@/layouts/PublicLayout.vue'
 
-const diagramUrl =
-  import.meta.env.VITE_DIAGRAM_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5174' : '/')
+const diagramBase =
+  import.meta.env.VITE_DIAGRAM_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5174' : '')
+// Phase 5（ADR-020/022）：编辑器挂 /editor 子路径，本站是 Diagram 产品 Landing
+const diagramUrl = `${diagramBase.replace(/\/$/, '')}/editor`
 
 interface PlatformModule {
   name: string
@@ -20,31 +22,25 @@ interface PlatformModule {
 
 const modules: PlatformModule[] = [
   {
-    name: 'DigitalScope Diagram',
-    kind: '产品',
+    name: '图表编辑器',
+    kind: '核心产品',
     phase: 'ready',
     description:
-      '在线专业制图平台（Release Candidate）：9 类 10 图——SQL→ER、Java→UML 类图、脚本→时序/流程图与用例/活动/DFD/架构/功能结构编辑器。',
+      '在线专业制图（Release Candidate）：9 类 10 图——SQL→ER、Java→UML 类图、脚本→时序/流程图与用例/活动/DFD/架构/功能结构编辑器，游客免费。',
     href: diagramUrl,
   },
   {
-    name: '统一 API 服务',
+    name: '云端项目',
+    kind: '产品能力',
+    phase: 'ready',
+    description: '登录后可将图表保存为云端项目，跨设备继续编辑；游客模式无需注册即可使用全部图种。',
+    href: `${diagramUrl}/projects`,
+  },
+  {
+    name: '统一 API 与管理后台',
     kind: '基础设施',
     phase: 'ready',
-    description:
-      '产品矩阵共用的后端服务，提供健康检查、系统信息等基础接口，业务能力随产品迭代接入。',
-  },
-  {
-    name: '主站',
-    kind: '门户',
-    phase: 'ready',
-    description: '平台门户与产品入口，即当前站点。',
-  },
-  {
-    name: '管理后台',
-    kind: '内部系统',
-    phase: 'ready',
-    description: '平台运营管理控制台，供内部使用；业务管理功能将在后续阶段提供。',
+    description: 'Diagram 背后的统一后端服务与管理后台，提供账户、云端存储与运营能力（内部系统）。',
   },
 ]
 
@@ -92,12 +88,11 @@ const principles = [
           </p>
           <h1 class="hero__title">为软件工程而生的<br />在线图表工作台</h1>
           <p class="hero__subtitle">
-            面向软件工程师的数字图表工具矩阵。首款产品 DigitalScope Diagram 已覆盖 9 类 10
-            种专业图：SQL→ER（双表示法）、Java→UML
+            DigitalScope Diagram 覆盖 9 类 10 种专业图：SQL→ER（双表示法）、Java→UML
             类图、脚本→时序/流程图，以及用例/活动/DFD/架构/功能结构手绘编辑器——确定性解析生成与专业手工编辑，游客免费。
           </p>
           <div class="hero__actions">
-            <DsButton href="#modules">了解平台模块</DsButton>
+            <DsButton href="#modules">了解产品能力</DsButton>
             <DsButton variant="glass" :href="diagramUrl" external
               >进入 DigitalScope Diagram</DsButton
             >
@@ -139,8 +134,10 @@ const principles = [
     <section id="modules" class="modules">
       <div class="ds-container">
         <header class="section-header">
-          <h2 class="section-title">平台模块</h2>
-          <p class="section-subtitle">各模块的真实交付状态如下，未交付的能力不会伪装成可用。</p>
+          <h2 class="section-title">产品能力</h2>
+          <p class="section-subtitle">
+            以下为本产品当前的真实交付状态，未交付的能力不会伪装成可用。
+          </p>
         </header>
         <div class="modules__grid">
           <DsCard v-for="item in modules" :key="item.name" class="modules__item" interactive>
