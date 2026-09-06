@@ -103,6 +103,7 @@ interface RichEditorHandle {
 interface PreviewHandle {
   refresh: () => void
   requestHeading: (text: string) => void
+  scrollToRatio: (ratio: number | null) => void
 }
 
 const markdownEditor = ref<EditorHandle | null>(null)
@@ -211,6 +212,15 @@ function jumpToOutline(node: OutlineNode): void {
 
 function refreshPreview(): void {
   previewPane.value?.refresh()
+}
+
+/**
+ * Split 滚动同步（v1.1 / Audit #7）：MarkdownEditor 滚动比例（节流 100ms）→
+ * 预览 iframe 同比例跟随；仅 Split 模式生效（Focus/Preview 单栏无对侧可同步）。
+ */
+function onEditorScrollRatio(ratio: number | null): void {
+  if (mode.value !== 'split') return
+  previewPane.value?.scrollToRatio(ratio)
 }
 
 /* ---------------- 标题区（enter 不换行，自动增高） ---------------- */
@@ -622,11 +632,20 @@ registerCommands('blog-editor', [
 
 <template>
   <div class="authoring pe-root" :class="`pe-root--${mode}`">
-    <!-- Topbar h56 -->
+    <!-- Topbar h56（Focus/Markdown 单栏模式纯化：仅退出 Focus/保存/字数/Preview/Publish） -->
     <header class="pe-topbar">
       <button type="button" class="pe-topbar__back" @click="back">← 返回</button>
 
-      <div class="pe-mode" role="group" aria-label="编辑模式">
+      <button
+        v-if="mode === 'markdown'"
+        type="button"
+        class="au-mini-btn"
+        title="退出 Focus 模式（Ctrl+Shift+F）"
+        @click="applyMode('split')"
+      >
+        退出 Focus
+      </button>
+      <div v-else class="pe-mode" role="group" aria-label="编辑模式">
         <button
           v-for="entry in MODES"
           :key="entry.key"
@@ -652,6 +671,17 @@ registerCommands('blog-editor', [
       </span>
 
       <button
+        v-if="mode === 'markdown'"
+        type="button"
+        class="au-mini-btn"
+        :disabled="form.content.length === 0"
+        title="切换到 Preview（Ctrl+Shift+P）"
+        @click="toggleMode('preview')"
+      >
+        Preview
+      </button>
+
+      <button
         v-if="mode === 'split' || mode === 'preview'"
         type="button"
         class="au-mini-btn"
@@ -671,6 +701,7 @@ registerCommands('blog-editor', [
       </button>
 
       <button
+        v-if="mode !== 'markdown'"
         type="button"
         class="au-mini-btn"
         title="插入图片（媒体库 / 上传）"
@@ -679,9 +710,18 @@ registerCommands('blog-editor', [
         ▣ 图片
       </button>
 
-      <button type="button" class="au-mini-btn" @click="aiOpen = true">AI</button>
+      <button v-if="mode !== 'markdown'" type="button" class="au-mini-btn" @click="aiOpen = true">
+        AI
+      </button>
 
-      <button type="button" class="au-mini-btn" @click="historyOpen = true">历史</button>
+      <button
+        v-if="mode !== 'markdown'"
+        type="button"
+        class="au-mini-btn"
+        @click="historyOpen = true"
+      >
+        历史
+      </button>
 
       <button
         type="button"
@@ -759,7 +799,11 @@ registerCommands('blog-editor', [
               class="pe-editorcol"
               :style="mode === 'split' ? { width: `${splitRatio}%` } : undefined"
             >
-              <MarkdownEditor ref="markdownEditor" v-model="form.content" />
+              <MarkdownEditor
+                ref="markdownEditor"
+                v-model="form.content"
+                @scroll-ratio="onEditorScrollRatio"
+              />
             </div>
 
             <div
@@ -821,8 +865,8 @@ registerCommands('blog-editor', [
         <span>{{ pill.text }}</span>
         <span class="pe-statusbar__hint">
           <span
-            >Ctrl+S 保存 · Ctrl+Shift+P 预览 · Ctrl+Shift+F Markdown · Ctrl+F 查找 · Ctrl+K
-            命令面板</span
+            >Ctrl+S 保存 · Ctrl+Shift+P 预览 · Ctrl+Shift+F Markdown · Ctrl+F 查找 · Ctrl+K 命令面板
+            · Enter 续行列表/引用 · ``` 补全代码块</span
           >
           <button
             v-if="mode === 'split'"

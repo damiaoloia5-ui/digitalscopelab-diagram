@@ -40,15 +40,27 @@ describe('computeStats（中英文统计）', () => {
   })
 })
 
-describe('suggestSlugs（本地拼音建议）', () => {
-  it('中文标题产生拼音候选且规范', () => {
-    const result = suggestSlugs('从零搭建服务器：Nginx 配置', [])
+describe('suggestSlugs（本地建议：词表映射 + 拼音短片段）', () => {
+  it('中英混合技术标题：词表映射优先，候选与验收样例对齐', () => {
+    const result = suggestSlugs('Ubuntu服务器部署Nginx完整教程', [])
     expect(result.length).toBeGreaterThan(0)
+    expect(result[0]?.slug).toBe('ubuntu-server-deploy-nginx-full-tutorial')
     expect(result[0]?.source).toBe('pinyin')
-    expect(result.some((s) => s.slug.includes('nginx'))).toBe(true)
     for (const item of result) {
+      expect(item.slug.length).toBeLessThanOrEqual(48)
       expect(item.slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)
     }
+    // 候选②去虚词 / 候选③英文优先重排（与 api-server 同契约）
+    expect(result.some((s) => s.slug.startsWith('ubuntu-nginx'))).toBe(true)
+  })
+
+  it('「从零」虚词候选一保留、候选二剔除；未命中词表短片段取全拼', () => {
+    const result = suggestSlugs('从零搭建个人服务器', [])
+    expect(result[0]?.slug).toBe('from-scratch-build-geren-server')
+    expect(result[1]?.slug).toBe('build-geren-server')
+    expect(result.some((s) => !s.slug.includes('from-scratch'))).toBe(true)
+    // 无整句拼音：每个候选都保留 server 关键词
+    expect(result.every((s) => s.slug.includes('server'))).toBe(true)
   })
 
   it('排除已占用 slug；全英文标题走 en 源', () => {
@@ -64,9 +76,10 @@ describe('suggestSlugs（本地拼音建议）', () => {
     expect(result[0]?.source).toBe('fallback')
   })
 
-  it('normalizeSlug 清理连字符与非法字符', () => {
+  it('normalizeSlug 清理连字符与非法字符（≤48）', () => {
     expect(normalizeSlug('Hello -- World! 2026 ')).toBe('hello-world-2026')
     expect(normalizeSlug('---')).toBe('')
+    expect(normalizeSlug('a'.repeat(60)).length).toBe(48)
   })
 })
 

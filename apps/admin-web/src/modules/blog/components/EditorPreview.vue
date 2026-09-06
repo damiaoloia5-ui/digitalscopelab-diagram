@@ -134,7 +134,20 @@ function requestHeading(text: string): void {
   scrollToHeading(text)
 }
 
-defineExpose({ refresh: render, requestHeading })
+/**
+ * 滚动同步（v1.1 / Audit #7）：按编辑器滚动比例（0-1）滚动预览 iframe。
+ * iframe 同源（srcdoc + sandbox allow-same-origin），可直接操作 contentWindow；
+ * 仅编辑器 → 预览单向同步，预览自身滚动不回写编辑器。
+ */
+function scrollToRatio(ratio: number | null): void {
+  const window_ = frame.value?.contentWindow
+  if (window_ === null || window_ === undefined || ratio === null) return
+  const document_ = window_.document
+  const range = document_.documentElement.scrollHeight - window_.innerHeight
+  if (range > 0) window_.scrollTo(0, ratio * range)
+}
+
+defineExpose({ refresh: render, requestHeading, scrollToRatio })
 </script>
 
 <template>

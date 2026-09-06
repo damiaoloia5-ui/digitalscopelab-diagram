@@ -82,20 +82,40 @@ async function createWithTemplate(kind: BlogPostKind, templateId: TemplateId): P
   }
 }
 
-/** 「写下一篇」：创建预填 series + order 的草稿（Series Entry 骨架） */
+/** 「写下一篇」：以 nextSequentialOrder（max+1，作者心智的「接着写」）创建预填草稿 */
 async function writeNext(series: SeriesProgressItem): Promise<void> {
   creating.value = 'ARTICLE'
   loadError.value = null
   try {
     const created = await createBlogPost({
-      title: `无标题草稿（${series.title} #${series.nextOrder}）`,
+      title: `无标题草稿（${series.title} #${series.nextSequentialOrder}）`,
       kind: 'ARTICLE',
       seriesSlug: series.slug,
-      seriesOrder: series.nextOrder,
+      seriesOrder: series.nextSequentialOrder,
       content: renderTemplate('series-entry', {
         seriesTitle: series.title,
-        seriesOrder: series.nextOrder,
+        seriesOrder: series.nextSequentialOrder,
       }),
+    })
+    void router.push(`/blog/posts/${created.id}`)
+  } catch (thrown) {
+    loadError.value = thrown instanceof ApiClientError ? thrown.message : '创建失败'
+  } finally {
+    creating.value = null
+  }
+}
+
+/** 「补缺失章节」：以缺失的 order 创建补缺草稿（Audit #2：缺口与下一篇是两个信号） */
+async function fillMissing(series: SeriesProgressItem, order: number): Promise<void> {
+  creating.value = 'ARTICLE'
+  loadError.value = null
+  try {
+    const created = await createBlogPost({
+      title: `无标题草稿（${series.title} #${order} 补缺）`,
+      kind: 'ARTICLE',
+      seriesSlug: series.slug,
+      seriesOrder: order,
+      content: renderTemplate('series-entry', { seriesTitle: series.title, seriesOrder: order }),
     })
     void router.push(`/blog/posts/${created.id}`)
   } catch (thrown) {
@@ -159,6 +179,31 @@ watch(dashboard, (data) => {
         <div v-if="loading" class="au-cw-empty">加载中…</div>
 
         <template v-else-if="dashboard !== null">
+          <!-- WRITING STATS（本周，v1.1 / Audit #1） -->
+          <section class="au-section">
+            <p class="au-section-label">this week · writing stats</p>
+            <div class="au-health">
+              <div class="au-health__cell">
+                <span class="au-health__value">{{
+                  dashboard.weeklyStats.postsStarted.toLocaleString()
+                }}</span>
+                <span class="au-health__label">本周开写（新建草稿）</span>
+              </div>
+              <div class="au-health__cell">
+                <span class="au-health__value">{{
+                  dashboard.weeklyStats.postsPublished.toLocaleString()
+                }}</span>
+                <span class="au-health__label">本周发布</span>
+              </div>
+              <div class="au-health__cell">
+                <span class="au-health__value">{{
+                  formatWordCount(dashboard.weeklyStats.wordsWritten)
+                }}</span>
+                <span class="au-health__label">本周写下</span>
+              </div>
+            </div>
+          </section>
+
           <!-- CONTINUE WRITING -->
           <section class="au-section">
             <p class="au-section-label">continue writing</p>
@@ -262,7 +307,7 @@ watch(dashboard, (data) => {
                     :disabled="creating !== null"
                     @click="writeNext(series)"
                   >
-                    写下一篇（#{{ series.nextOrder }}）
+                    写下一篇（#{{ series.nextSequentialOrder }}）
                   </button>
                 </div>
                 <div class="au-series__bar">
@@ -286,7 +331,20 @@ watch(dashboard, (data) => {
                     style="text-decoration: none"
                     >#{{ writing.order }} {{ writing.title }}</RouterLink
                   >
-                  <span class="au-chip au-chip--next">下一篇 #{{ series.nextOrder }}</span>
+                  <button
+                    v-for="missing in series.missingOrders"
+                    :key="`missing-${missing}`"
+                    type="button"
+                    class="au-chip au-chip--missing"
+                    :disabled="creating !== null"
+                    title="以此 order 创建补缺文章"
+                    @click="fillMissing(series, missing)"
+                  >
+                    补缺 #{{ missing }}
+                  </button>
+                  <span class="au-chip au-chip--next"
+                    >下一篇 #{{ series.nextSequentialOrder }}</span
+                  >
                 </div>
               </div>
             </div>

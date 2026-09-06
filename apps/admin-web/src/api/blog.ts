@@ -81,8 +81,11 @@ export function updateBlogPost(id: string, input: BlogPostSaveInput): Promise<Bl
   return api.patch<BlogPostDetail>(`/api/v1/admin/blog/posts/${id}`, input)
 }
 
-export function publishBlogPost(id: string): Promise<BlogPostDetail> {
-  return api.post<BlogPostDetail>(`/api/v1/admin/blog/posts/${id}/publish`)
+/** 发布响应：文章详情 + webhook 状态（'webhook 200' / 'skipped' / 'webhook error…'） */
+export type BlogPostPublishResult = BlogPostDetail & { webhook: string }
+
+export function publishBlogPost(id: string): Promise<BlogPostPublishResult> {
+  return api.post<BlogPostPublishResult>(`/api/v1/admin/blog/posts/${id}/publish`)
 }
 
 export function unpublishBlogPost(id: string): Promise<BlogPostDetail> {
@@ -177,8 +180,10 @@ export interface SeriesProgressItem {
   total: number
   publishedCount: number
   publishedOrders: number[]
-  /** 最小未占用 order（从 1 起） */
-  nextOrder: number
+  /** 下一篇 = max(已占用 order)+1（「接着写」入口用；v1.1 语义修正） */
+  nextSequentialOrder: number
+  /** 1..max 中未占用的 order（缺失章节，补缺入口用） */
+  missingOrders: number[]
   writingOrders: SeriesWritingOrder[]
 }
 
@@ -188,11 +193,19 @@ export interface DraftHealthData {
   unpublished: number
 }
 
+/** 本周写作统计（周一 00:00 起算） */
+export interface WeeklyStatsData {
+  postsStarted: number
+  postsPublished: number
+  wordsWritten: number
+}
+
 export interface BlogDashboardData {
   continueWriting: ContinueWritingItem[]
   recentPublished: RecentPublishedItem[]
   seriesProgress: SeriesProgressItem[]
   draftHealth: DraftHealthData
+  weeklyStats: WeeklyStatsData
 }
 
 /** GET /dashboard：写作工作台首页聚合 */

@@ -5,13 +5,18 @@ import { ApiClientError } from '@digitalscopelab/api-client'
 import type { BlogPostDetail, BlogPostKind } from '@digitalscopelab/types'
 import { DsDialog } from '@digitalscopelab/ui'
 
-import { publishBlogPost, runBlogPublishPreflight, type PreflightCheck } from '@/api/blog'
+import {
+  publishBlogPost,
+  runBlogPublishPreflight,
+  type BlogPostPublishResult,
+  type PreflightCheck,
+} from '@/api/blog'
 import { publicConfig } from '@/config'
 
 /**
- * 两步式 Publish Dialog（AUTHORING §3.9 骨架版）：
+ * 两步式 Publish Dialog（AUTHORING §3.9 骨架版 + v1.1 成功视图）：
  * Step1 预检（POST /posts/:id/preflight，✓/⚠/✕ 列表）→ Step2 确认发布
- * → 成功后 [查看文章]（Blog 公开 URL）+ 关闭。定时发布/分享在 Phase E 补全。
+ * → 成功后展示重建 Webhook 状态 + [查看文章]/[复制链接]。
  */
 
 const props = defineProps<{
@@ -30,7 +35,7 @@ const checks = ref<PreflightCheck[]>([])
 const loading = ref(false)
 const errorMessage = ref<string | null>(null)
 const publishing = ref(false)
-const published = ref<BlogPostDetail | null>(null)
+const published = ref<BlogPostPublishResult | null>(null)
 const copied = ref(false)
 
 const hasError = computed(() => checks.value.some((check) => check.severity === 'error'))
@@ -50,6 +55,19 @@ const viewUrl = computed(() => {
   if (detail === null || publicConfig.blogWebUrl.length === 0) return null
   const localePrefix = detail.locale === 'en-US' ? '/en' : ''
   return `${publicConfig.blogWebUrl}${localePrefix}/${KIND_PATH[detail.kind]}/${detail.slug}`
+})
+
+/** 重建 Webhook 状态文案（v1.1 / Audit #4：publish 响应携带 webhook 字段） */
+const webhookStatus = computed(() => {
+  const webhook = published.value?.webhook
+  if (webhook === undefined) return null
+  if (webhook === 'skipped') {
+    return { ok: false, text: '重建未配置（内容已发布）', detail: '未配置 BLOG_PUBLISH_WEBHOOK' }
+  }
+  if (webhook.startsWith('webhook ')) {
+    return { ok: true, text: '重建已触发', detail: webhook }
+  }
+  return { ok: false, text: '重建未确认', detail: webhook }
 })
 
 async function loadChecks(): Promise<void> {
@@ -116,6 +134,12 @@ async function copyLink(): Promise<void> {
       <p class="pub-success__title">已发布 ✓</p>
       <p v-if="viewUrl !== null" class="pub-success__url">{{ viewUrl }}</p>
       <p v-else class="ins-hint">（未配置 VITE_BLOG_WEB_URL，无法生成公开链接）</p>
+      <p v-if="webhookStatus !== null" class="pub-success__webhook">
+        <span :class="webhookStatus.ok ? 'pub-success__webhook-ok' : 'pub-success__webhook-muted'">
+          {{ webhookStatus.ok ? '⟳' : '○' }} {{ webhookStatus.text }}
+        </span>
+        <span class="au-meta">（{{ webhookStatus.detail }}）</span>
+      </p>
       <div class="pub-actions" style="margin-top: 4px">
         <a
           v-if="viewUrl !== null"
