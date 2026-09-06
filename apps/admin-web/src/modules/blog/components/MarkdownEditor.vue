@@ -67,9 +67,28 @@ function gotoLine(line: number): void {
   view.focus()
 }
 
+/** 光标 offset（本地草稿保存用） */
+function getCursor(): number {
+  return view?.state.selection.main.head ?? 0
+}
+
+/** 恢复草稿后跳转到保存时的光标位置 */
+function gotoOffset(offset: number): void {
+  if (view === null) return
+  const clamped = Math.min(Math.max(0, offset), view.state.doc.length)
+  const line = view.state.doc.lineAt(clamped)
+  view.dispatch({
+    selection: { anchor: clamped },
+    effects: EditorView.scrollIntoView(line.from, { y: 'center' }),
+  })
+  view.focus()
+}
+
 defineExpose({
   runAction,
   gotoLine,
+  gotoOffset,
+  getCursor,
   focus: () => view?.focus(),
 })
 

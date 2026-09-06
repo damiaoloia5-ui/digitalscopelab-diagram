@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-import { diffLines, diffStats } from '../authoring/diff'
+import type { DiffViewRow } from './DiffView.vue'
+import DiffView from './DiffView.vue'
+import { diffLines } from '../authoring/diff'
 
 /**
  * 保存冲突横幅（409 乐观锁）：
@@ -19,12 +21,15 @@ const emit = defineEmits<{ 'use-local': []; 'use-server': [] }>()
 
 const showDiff = ref(false)
 
-const rows = computed(() => {
+const rows = computed<DiffViewRow[]>(() => {
   if (props.serverContent === null) return []
-  return diffLines(props.localContent, props.serverContent)
+  return diffLines(props.localContent, props.serverContent).map((row) => ({
+    type: row.type,
+    fromLine: row.fromLine,
+    toLine: row.toLine,
+    text: row.text,
+  }))
 })
-
-const stats = computed(() => diffStats(rows.value))
 </script>
 
 <template>
@@ -42,24 +47,8 @@ const stats = computed(() => diffStats(rows.value))
       <button type="button" class="au-mini-btn" @click="emit('use-server')">使用服务器版本</button>
     </div>
 
-    <div v-if="showDiff" class="pe-diff" style="flex-basis: 100%">
-      <div class="pe-diff__head">
-        <span>本地（左） → 服务器（右）</span>
-        <span>+{{ stats.added }}</span>
-        <span>-{{ stats.deleted }}</span>
-      </div>
-      <div class="pe-diff__body">
-        <div
-          v-for="(row, index) in rows"
-          :key="index"
-          class="pe-diff__row"
-          :class="`pe-diff__row--${row.type}`"
-        >
-          <span class="pe-diff__lineno">{{ row.type === 'add' ? '' : row.fromLine }}</span>
-          <span class="pe-diff__lineno">{{ row.type === 'del' ? '' : row.toLine }}</span>
-          <span style="flex: 1">{{ row.text }}</span>
-        </div>
-      </div>
+    <div v-if="showDiff" class="pe-banner__diff">
+      <DiffView :rows="rows" from-label="本地" to-label="服务器" />
     </div>
   </div>
 </template>

@@ -9,6 +9,8 @@ import { suggestServerSlugs, type ServerSlugSuggestion } from '@/api/blog'
 
 import type { PostEditorForm } from '../composables/usePostEditor'
 
+import SeoPreviewCard from './SeoPreviewCard.vue'
+
 /**
  * Metadata Inspector（右侧 320 可折叠）：
  * CONTENT / TAXONOMY / LOCALIZATION / SEO / ADVANCED 分组；保存仍整表 PATCH（Phase E 改增量）。
@@ -347,6 +349,16 @@ const seoDescriptionRatio = computed(() =>
           ></span>
         </span>
       </label>
+
+      <SeoPreviewCard
+        :title="form.title"
+        :slug="form.slug"
+        :description="form.description"
+        :seo-title="form.seoTitle"
+        :seo-description="form.seoDescription"
+        :locale="form.locale"
+        :kind="form.kind"
+      />
     </section>
 
     <!-- ADVANCED -->

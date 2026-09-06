@@ -11,12 +11,17 @@ import {
 import { useRouter } from 'vue-router'
 
 import { ApiClientError } from '@digitalscopelab/api-client'
-import type { BlogPostStatus } from '@digitalscopelab/types'
+import type { BlogPostDetail, BlogPostStatus } from '@digitalscopelab/types'
+import { DsDialog } from '@digitalscopelab/ui'
 
 import { listBlogSeries, listBlogTaxonomy, runBlogPublishPreflight } from '@/api/blog'
 
 import type { OutlineNode } from '../authoring/outline'
 import { parseOutline } from '../authoring/outline'
+import type { RichActionId, RichActionPayload } from '../authoring/rich-actions'
+import type { RichSelectionState } from '../authoring/rich-selection'
+import type { RichLossyFinding } from '../authoring/richtext'
+import { detectRichModeLoss } from '../authoring/richtext'
 import { computeStats } from '../authoring/stats'
 import { formatClock } from '../authoring/time'
 import type { PostEditorForm } from '../composables/usePostEditor'
@@ -26,34 +31,35 @@ import type { ToolbarActionId } from '../authoring/markdown-actions'
 import '../styles/authoring.css'
 
 import ConflictBanner from './ConflictBanner.vue'
+import DraftRecoveryBanner from './DraftRecoveryBanner.vue'
 import EditorPreview from './EditorPreview.vue'
 import InspectorPanel from './InspectorPanel.vue'
 import OutlinePanel from './OutlinePanel.vue'
 import PublishDialog from './PublishDialog.vue'
 import MarkdownToolbar from './MarkdownToolbar.vue'
+import RevisionHistoryPanel from './RevisionHistoryPanel.vue'
+import RichToolbar from './RichToolbar.vue'
 
-/** CM6 体积较大：编辑器内核经动态 import 独立成 chunk */
+/** CM6 / Tiptap 体积较大：两个编辑器内核均经动态 import 独立成 chunk */
 const MarkdownEditor = defineAsyncComponent(() => import('./MarkdownEditor.vue'))
+const RichTextEditor = defineAsyncComponent(() => import('./RichTextEditor.vue'))
 
 /**
- * 写作工作台（Authoring v1 Phase C+D）：
- * Split（默认）/ Focus（⌘⇧F）/ Preview（⌘⇧P）三态布局 + Markdown 源码编辑，
- * Rich Text 模式为 Phase F 预留（modes 列表已留扩展位）。
+ * 写作工作台（Authoring v1 Phase C/D/E/F）：
+ * 四档模式 Markdown（源码单栏）/ Rich（富文本单栏）/ Split（Markdown|Preview）/
+ * Preview；Markdown 为唯一 Source of Truth，Rich 模式与 Markdown 模式共享
+ * usePostEditor.content（两模式可无损互切，切换前做不可无损语法检测）。
  */
 
 const props = defineProps<{ postId: string }>()
 
 const router = useRouter()
 
-const editor = usePostEditor(props.postId, {
-  onSessionExpired: () => void router.replace('/login'),
-})
-const { form, post, status, isDirty, savedAt, loadError, saveError, conflict } = editor
-
-type EditorMode = 'split' | 'focus' | 'preview'
+type EditorMode = 'markdown' | 'rich' | 'split' | 'preview'
 const MODES: Array<{ key: EditorMode; label: string }> = [
+  { key: 'markdown', label: 'Markdown' },
+  { key: 'rich', label: 'Rich' },
   { key: 'split', label: 'Split' },
-  { key: 'focus', label: 'Focus' },
   { key: 'preview', label: 'Preview' },
 ]
 
@@ -61,17 +67,42 @@ const mode = ref<EditorMode>('split')
 const inspectorOpen = ref(true)
 const outlineOpen = ref(false)
 
-const SPLIT_KEY = 'dsl-authoring:split-ratio'
-const splitRatio = ref(loadSplitRatio())
+const editor = usePostEditor(props.postId, {
+  onSessionExpired: () => void router.replace('/login'),
+  getCursorOffset: () =>
+    mode.value === 'rich'
+      ? (richTextEditor.value?.getCursor() ?? 0)
+      : (markdownEditor.value?.getCursor() ?? 0),
+})
+const { form, post, status, isDirty, savedAt, loadError, saveError, conflict, pendingDraft } =
+  editor
 
-function loadSplitRatio(): number {
-  const saved = Number(window.localStorage.getItem(SPLIT_KEY))
-  return [40, 50, 60].includes(saved) ? saved : 50
+/* ---------------- 组件引用 ---------------- */
+
+interface EditorHandle {
+  runAction: (id: ToolbarActionId) => boolean
+  gotoLine: (line: number) => void
+  gotoOffset: (offset: number) => void
+  getCursor: () => number
+  focus: () => void
 }
 
-function persistSplitRatio(): void {
-  window.localStorage.setItem(SPLIT_KEY, String(splitRatio.value))
+interface RichEditorHandle {
+  runAction: (id: RichActionId, payload?: RichActionPayload) => boolean
+  getCursor: () => number
+  focus: () => void
 }
+
+interface PreviewHandle {
+  refresh: () => void
+  requestHeading: (text: string) => void
+}
+
+const markdownEditor = ref<EditorHandle | null>(null)
+const richTextEditor = ref<RichEditorHandle | null>(null)
+const previewPane = ref<PreviewHandle | null>(null)
+const titleEl = ref<HTMLTextAreaElement | null>(null)
+const columnsEl = ref<HTMLElement | null>(null)
 
 /* ---------------- 派生数据 ---------------- */
 
@@ -97,10 +128,14 @@ const pill = computed(() => {
         dot: true,
         text: `已保存 ${formatClock(savedAt.value ?? new Date())}`,
       }
+    case 'retrying':
+      return { cls: 'pe-pill--saving', dot: true, text: '保存失败 · 重试中…' }
+    case 'unsynced':
+      return { cls: 'pe-pill--error', dot: true, text: '本地未同步' }
     case 'error':
       return { cls: 'pe-pill--error', dot: true, text: '保存失败' }
     case 'offline':
-      return { cls: 'pe-pill--offline', dot: true, text: '离线未保存' }
+      return { cls: 'pe-pill--offline', dot: true, text: '离线 · 已存本地' }
     default:
       return { cls: '', dot: false, text: '就绪' }
   }
@@ -113,26 +148,14 @@ const previewMeta = computed(() => [
   `约 ${stats.value.readingMinutes} 分钟`,
 ])
 
-/* ---------------- 组件引用 ---------------- */
-
-interface EditorHandle {
-  runAction: (id: ToolbarActionId) => boolean
-  gotoLine: (line: number) => void
-  focus: () => void
-}
-
-interface PreviewHandle {
-  refresh: () => void
-  requestHeading: (text: string) => void
-}
-
-const markdownEditor = ref<EditorHandle | null>(null)
-const previewPane = ref<PreviewHandle | null>(null)
-const titleEl = ref<HTMLTextAreaElement | null>(null)
-const columnsEl = ref<HTMLElement | null>(null)
-
 function runAction(id: ToolbarActionId): void {
   markdownEditor.value?.runAction(id)
+}
+
+const richSelection = ref<RichSelectionState | null>(null)
+
+function runRichAction(id: RichActionId, payload?: RichActionPayload): void {
+  richTextEditor.value?.runAction(id, payload)
 }
 
 function jumpToOutline(node: OutlineNode): void {
@@ -153,10 +176,15 @@ function autosizeTitle(): void {
   el.style.height = `${el.scrollHeight}px`
 }
 
+function focusActiveEditor(): void {
+  if (mode.value === 'rich') richTextEditor.value?.focus()
+  else markdownEditor.value?.focus()
+}
+
 function onTitleKeydown(event: KeyboardEvent): void {
   if (event.key === 'Enter') {
     event.preventDefault()
-    markdownEditor.value?.focus()
+    focusActiveEditor()
   }
 }
 
@@ -166,6 +194,18 @@ watch(
 )
 
 /* ---------------- Split 拖拽（40/50/60 记忆） ---------------- */
+
+const SPLIT_KEY = 'dsl-authoring:split-ratio'
+const splitRatio = ref(loadSplitRatio())
+
+function loadSplitRatio(): number {
+  const saved = Number(window.localStorage.getItem(SPLIT_KEY))
+  return [40, 50, 60].includes(saved) ? saved : 50
+}
+
+function persistSplitRatio(): void {
+  window.localStorage.setItem(SPLIT_KEY, String(splitRatio.value))
+}
 
 let dragging = false
 
@@ -209,10 +249,40 @@ function cycleRatio(): void {
 
 onBeforeUnmount(onDragEnd)
 
-/* ---------------- 模式切换与快捷键 ---------------- */
+/* ---------------- 模式切换（Rich 不可无损检测） ---------------- */
+
+/** Rich 编辑器首次进入时才挂载（异步 chunk 懒加载），此后 v-show 保活 */
+const richActivated = ref(false)
+/** 会话内已确认过一次「仍要切换」→ 后续切换不再拦截 */
+const richConfirmed = ref(false)
+const lossyOpen = ref(false)
+const lossyFindings = ref<RichLossyFinding[]>([])
+
+function applyMode(next: EditorMode): void {
+  mode.value = next
+  if (next === 'rich') richActivated.value = true
+}
+
+function selectMode(next: EditorMode): void {
+  if (next === 'rich' && mode.value !== 'rich' && !richConfirmed.value) {
+    const findings = detectRichModeLoss(form.content)
+    if (findings.length > 0) {
+      lossyFindings.value = findings
+      lossyOpen.value = true
+      return
+    }
+  }
+  applyMode(next)
+}
+
+function confirmRichSwitch(): void {
+  richConfirmed.value = true
+  lossyOpen.value = false
+  applyMode('rich')
+}
 
 function toggleMode(next: EditorMode): void {
-  mode.value = mode.value === next ? 'split' : next
+  applyMode(mode.value === next ? 'split' : next)
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -226,7 +296,7 @@ function onKeydown(event: KeyboardEvent): void {
     toggleMode('preview')
   } else if (key === 'f' && event.shiftKey) {
     event.preventDefault()
-    toggleMode('focus')
+    toggleMode('markdown')
   }
 }
 
@@ -330,6 +400,38 @@ function useServer(): void {
   editor.useServerVersion()
 }
 
+/* ---------------- 本地草稿恢复 ---------------- */
+
+function onRestoreDraft(): void {
+  const cursorOffset = editor.restoreDraft()
+  void nextTick(() => {
+    if (mode.value === 'rich') richTextEditor.value?.focus()
+    else markdownEditor.value?.gotoOffset(cursorOffset)
+  })
+}
+
+/* ---------------- Revision 历史 ---------------- */
+
+const historyOpen = ref(false)
+const restoredNotice = ref<string | null>(null)
+let noticeTimer: ReturnType<typeof setTimeout> | null = null
+
+function onRevisionRestored(detail: BlogPostDetail): void {
+  editor.applyExternal(detail)
+  restoredNotice.value =
+    detail.status === 'PUBLISHED'
+      ? '已恢复到草稿工作副本，线上内容未变。'
+      : '已恢复该版本为工作副本。'
+  if (noticeTimer !== null) clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => {
+    restoredNotice.value = null
+  }, 6000)
+}
+
+onBeforeUnmount(() => {
+  if (noticeTimer !== null) clearTimeout(noticeTimer)
+})
+
 function back(): void {
   void router.push('/blog')
 }
@@ -349,7 +451,7 @@ function back(): void {
           class="pe-mode__btn"
           :class="{ 'pe-mode__btn--active': mode === entry.key }"
           :title="`${entry.label} 模式`"
-          @click="mode = entry.key"
+          @click="selectMode(entry.key)"
         >
           {{ entry.label }}
         </button>
@@ -362,12 +464,12 @@ function back(): void {
 
       <span class="pe-topbar__spacer"></span>
 
-      <span v-if="mode === 'focus'" class="au-meta">
+      <span v-if="mode === 'markdown'" class="au-meta">
         {{ stats.totalChars.toLocaleString() }} 字 · {{ stats.readingMinutes }} 分钟
       </span>
 
       <button
-        v-if="mode !== 'focus'"
+        v-if="mode === 'split' || mode === 'preview'"
         type="button"
         class="au-mini-btn"
         :disabled="form.content.length === 0"
@@ -377,13 +479,15 @@ function back(): void {
       </button>
 
       <button
-        v-if="mode !== 'focus'"
+        v-if="mode !== 'markdown'"
         type="button"
         class="au-mini-btn"
         @click="inspectorOpen = !inspectorOpen"
       >
         Inspector
       </button>
+
+      <button type="button" class="au-mini-btn" @click="historyOpen = true">历史</button>
 
       <button
         type="button"
@@ -404,6 +508,20 @@ function back(): void {
       @use-local="keepLocal"
       @use-server="useServer"
     />
+
+    <!-- 本地草稿恢复横幅 -->
+    <DraftRecoveryBanner
+      v-if="pendingDraft !== null && post !== null"
+      :draft="pendingDraft"
+      :server-content="post.content"
+      @restore="onRestoreDraft"
+      @discard="editor.discardDraft"
+    />
+
+    <!-- Revision 恢复提示 -->
+    <div v-if="restoredNotice !== null" class="pe-banner pe-banner--draft" role="status">
+      <span class="pe-banner__text pe-banner__text--draft">{{ restoredNotice }}</span>
+    </div>
 
     <!-- 加载/错误态 -->
     <div v-if="post === null" class="pe-state">
@@ -438,11 +556,12 @@ function back(): void {
           </div>
 
           <MarkdownToolbar v-if="mode === 'split'" @action="runAction" />
+          <RichToolbar v-if="mode === 'rich'" :active="richSelection" @action="runRichAction" />
 
-          <!-- 三态主体：v-show 保持 CM 实例与预览 iframe 跨模式存活 -->
+          <!-- 四态主体：v-if 首挂 + v-show 保持各编辑器实例与预览 iframe 跨模式存活 -->
           <div ref="columnsEl" class="pe-columns" :class="`pe-columns--${mode}`">
             <div
-              v-show="mode !== 'preview'"
+              v-show="mode === 'split' || mode === 'markdown'"
               class="pe-editorcol"
               :style="mode === 'split' ? { width: `${splitRatio}%` } : undefined"
             >
@@ -457,7 +576,7 @@ function back(): void {
               @dblclick="cycleRatio"
             ></div>
 
-            <div v-show="mode !== 'focus'" class="pe-previewcol">
+            <div v-show="mode === 'split' || mode === 'preview'" class="pe-previewcol">
               <EditorPreview
                 ref="previewPane"
                 :post-id="postId"
@@ -468,12 +587,21 @@ function back(): void {
                 :meta-items="mode === 'preview' ? previewMeta : undefined"
               />
             </div>
+
+            <!-- Rich 独立全宽单栏（首次进入才挂载 Tiptap chunk） -->
+            <div v-if="richActivated" v-show="mode === 'rich'" class="pe-richcol">
+              <RichTextEditor
+                ref="richTextEditor"
+                v-model="form.content"
+                @selection="richSelection = $event"
+              />
+            </div>
           </div>
         </div>
 
         <!-- Inspector 320 -->
         <InspectorPanel
-          v-if="inspectorOpen && mode !== 'focus'"
+          v-if="inspectorOpen && mode !== 'markdown'"
           :form="form"
           :status="post.status"
           :updated-at="post.updatedAt"
@@ -498,7 +626,7 @@ function back(): void {
         </span>
         <span>{{ pill.text }}</span>
         <span class="pe-statusbar__hint">
-          <span>Ctrl+S 保存 · Ctrl+Shift+P 预览 · Ctrl+Shift+F 专注 · Ctrl+F 查找</span>
+          <span>Ctrl+S 保存 · Ctrl+Shift+P 预览 · Ctrl+Shift+F Markdown · Ctrl+F 查找</span>
           <button
             v-if="mode === 'split'"
             type="button"
@@ -512,6 +640,35 @@ function back(): void {
       </footer>
     </template>
 
+    <!-- Rich 不可无损切换提示 -->
+    <DsDialog
+      :open="lossyOpen"
+      title="切换到 Rich Text 模式？"
+      :width="460"
+      @close="lossyOpen = false"
+    >
+      <div class="lossy-dialog">
+        <p class="ins-hint">此内容包含 Rich Text 模式可能无法完整保留的语法：</p>
+        <ul class="lossy-dialog__list">
+          <li v-for="finding in lossyFindings" :key="finding.id">
+            <span class="lossy-dialog__label">{{ finding.label }} × {{ finding.count }}</span>
+            <code class="lossy-dialog__sample">{{ finding.sample }}</code>
+          </li>
+        </ul>
+        <p class="ins-hint">
+          切换后这些语法会以纯文本形式保留（发布渲染不受影响），但在 Rich 模式中不可结构化编辑。
+        </p>
+        <div class="pub-actions">
+          <button type="button" class="au-mini-btn" @click="lossyOpen = false">
+            留在 Markdown 模式
+          </button>
+          <button type="button" class="au-mini-btn au-mini-btn--primary" @click="confirmRichSwitch">
+            仍要切换
+          </button>
+        </div>
+      </div>
+    </DsDialog>
+
     <!-- 发布对话框 -->
     <PublishDialog
       :open="publishOpen"
@@ -520,6 +677,14 @@ function back(): void {
       :post="post"
       @close="publishOpen = false"
       @published="() => void editor.load()"
+    />
+
+    <!-- Revision 历史抽屉 -->
+    <RevisionHistoryPanel
+      :open="historyOpen"
+      :post-id="postId"
+      @close="historyOpen = false"
+      @restored="onRevisionRestored"
     />
   </div>
 </template>
