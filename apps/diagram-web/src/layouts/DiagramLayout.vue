@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { publicConfig } from '@/config'
 import UserMenu from '@/components/UserMenu.vue'
 
 withDefaults(
@@ -16,6 +17,9 @@ const mainUrl =
 <template>
   <div class="layout">
     <header class="site-header">
+      <span v-if="publicConfig.environment === 'staging'" class="env-flag" title="Staging 环境"
+        >STAGING</span
+      >
       <div class="ds-container site-header__inner">
         <RouterLink to="/" class="site-header__brand" aria-label="DigitalScope Diagram 首页">
           <span class="site-header__mark" aria-hidden="true">
@@ -113,5 +117,19 @@ main {
   border-top: 1px solid var(--ds-color-line);
   font-size: 12.5px;
   color: var(--ds-color-text-muted);
+}
+</style>
+
+<style scoped>
+.env-flag {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
 }
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { publicConfig } from '@/config'
 import { APP_VERSION } from '@digitalscopelab/config'
 import { DsButton, DsLogo } from '@digitalscopelab/ui'
 
@@ -10,6 +11,9 @@ const year = new Date().getFullYear()
 <template>
   <div class="layout">
     <header class="site-header">
+      <span v-if="publicConfig.environment === 'staging'" class="env-flag" title="Staging 环境"
+        >STAGING</span
+      >
       <div class="ds-container site-header__inner">
         <RouterLink to="/" class="site-header__brand" aria-label="DigitalScopeLab 首页">
           <DsLogo />
@@ -142,5 +146,19 @@ main {
   .site-header__nav {
     display: none;
   }
+}
+</style>
+
+<style scoped>
+.env-flag {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
 }
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { publicConfig } from '@/config'
 import { useRouter } from 'vue-router'
 
 import { APP_VERSION } from '@digitalscopelab/config'
@@ -60,6 +61,9 @@ async function handleLogout(): Promise<void> {
       </div>
 
       <nav class="admin__nav" aria-label="管理导航">
+        <span v-if="publicConfig.environment === 'staging'" class="env-flag" title="Staging 环境"
+          >STAGING</span
+        >
         <div v-for="group in navGroups" :key="group.title" class="admin__nav-group">
           <p class="admin__nav-title">{{ group.title }}</p>
           <RouterLink
@@ -309,5 +313,19 @@ a.admin__nav-item:hover {
   .admin__content {
     padding: 20px;
   }
+}
+</style>
+
+<style scoped>
+.env-flag {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
 }
 </style>
