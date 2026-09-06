@@ -25,6 +25,7 @@ import type { DiagramDetail } from '@digitalscopelab/types'
 
 import { api } from '@/api'
 import { measureEntityNode } from '@/components/er/measure'
+import { currentDictionary } from '@/locales'
 import {
   clearDraft,
   loadDraft,
@@ -452,7 +453,7 @@ export const useEditorStore = defineStore('editor', () => {
       const detail = await api.get<DiagramDetail>(`/api/v1/diagrams/${diagramId}`)
       const loaded = deserializeDocument(JSON.stringify(detail.document))
       if (!isErDocument(loaded)) {
-        cloudError.value = '该图表不是 ER 图，无法在 SQL→ER 编辑器中打开'
+        cloudError.value = currentDictionary().errors.notErDiagram
         return false
       }
       document.value = loaded
@@ -463,7 +464,7 @@ export const useEditorStore = defineStore('editor', () => {
       fitRequested.value += 1
       return true
     } catch {
-      cloudError.value = '云端图表加载失败（可能已被删除或无权访问）'
+      cloudError.value = currentDictionary().errors.cloudLoadFailed
       return false
     }
   }
@@ -482,7 +483,7 @@ export const useEditorStore = defineStore('editor', () => {
       cloudDiagram.value = updated
       return true
     } catch {
-      cloudError.value = '保存失败，请稍后重试'
+      cloudError.value = currentDictionary().errors.saveRetryLater
       return false
     } finally {
       cloudSaving.value = false
@@ -502,7 +503,7 @@ export const useEditorStore = defineStore('editor', () => {
       cloudDiagram.value = created
       return true
     } catch {
-      cloudError.value = '保存失败，请稍后重试'
+      cloudError.value = currentDictionary().errors.saveRetryLater
       return false
     } finally {
       cloudSaving.value = false
@@ -518,7 +519,7 @@ export const useEditorStore = defineStore('editor', () => {
   function importDocument(text: string): string | null {
     try {
       const imported = deserializeDocument(text)
-      if (!isErDocument(imported)) return '仅支持导入 ER 图文档（JSON）'
+      if (!isErDocument(imported)) return currentDictionary().errors.importErOnly
       document.value = imported
       commandStack.clear()
       syncStackFlags()
@@ -526,7 +527,7 @@ export const useEditorStore = defineStore('editor', () => {
       fitRequested.value += 1
       return null
     } catch (error) {
-      return error instanceof Error ? error.message : '导入失败：文件不是有效的 DiagramDocument'
+      return error instanceof Error ? error.message : currentDictionary().errors.importInvalid
     }
   }
 
@@ -589,7 +590,10 @@ export const useEditorStore = defineStore('editor', () => {
 })
 
 function guessDocumentName(source: string): string {
+  const dictionary = currentDictionary()
   const match = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"]?([\w$]+)/i.exec(source)
-  if (match?.[1] !== undefined) return `ER 图 · ${match[1]} 等`
-  return '未命名 ER 图'
+  if (match?.[1] !== undefined) {
+    return dictionary.graphType['er.defaultName'].replace('{name}', match[1])
+  }
+  return dictionary.dialog.saveCloud.untitled
 }

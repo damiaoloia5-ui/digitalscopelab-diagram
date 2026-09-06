@@ -5,12 +5,15 @@ import { parseJavaToClassDiagram } from '@digitalscopelab/diagram-core'
 
 import GraphEditorShell from '@/components/graph/GraphEditorShell.vue'
 import { provideGraphEditor } from '@/composables/graph-editor-context'
+import { useI18n } from '@/locales'
 import { createGraphEditorStore, type ParsedSourceResult } from '@/stores/graph-editor'
 
 /**
  * Java 源码 → UML 类图工作台（F2）。
  * 解析为确定性解析器（无 AI）：类/接口/枚举/抽象类、成员、继承/实现/关联/依赖。
  */
+
+const { t } = useI18n()
 
 const useClassEditor = createGraphEditorStore({
   type: 'UML_CLASS',
@@ -22,7 +25,10 @@ const useClassEditor = createGraphEditorStore({
       elements: parsed.elements,
       connections: parsed.connections,
       warnings: parsed.warnings,
-      name: firstName !== undefined ? `类图 · ${firstName} 等` : undefined,
+      name:
+        firstName !== undefined
+          ? t.value.pages.umlClass.defaultName.replace('{name}', firstName)
+          : undefined,
     }
   },
 })

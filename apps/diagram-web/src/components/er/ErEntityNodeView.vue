@@ -3,6 +3,8 @@ import { computed } from 'vue'
 
 import type { ErEntityNode } from '@digitalscopelab/diagram-core'
 
+import { useI18n } from '@/locales'
+
 import { measureEntityNode, truncateText } from './measure'
 
 const props = defineProps<{
@@ -13,13 +15,16 @@ const props = defineProps<{
   previewOffset?: { dx: number; dy: number }
 }>()
 
+const { locale } = useI18n()
+
 const metrics = computed(() => measureEntityNode(props.node))
 
+/** 表头「名称（注释）」：注释括号随语言习惯（zh 全角 / en 半角） */
 const headerTitle = computed(() => {
   const name = truncateText(props.node.data.name, metrics.value.width - 60, 14)
-  return props.node.data.comment !== undefined
-    ? `${name}（${truncateText(props.node.data.comment, 60, 12)}）`
-    : name
+  if (props.node.data.comment === undefined) return name
+  const comment = truncateText(props.node.data.comment, 60, 12)
+  return locale.value === 'zh-CN' ? `${name}（${comment}）` : `${name} (${comment})`
 })
 
 function fieldRowY(index: number): number {

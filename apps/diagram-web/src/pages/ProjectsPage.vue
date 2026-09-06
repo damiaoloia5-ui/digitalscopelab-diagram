@@ -6,12 +6,14 @@ import type { ProjectSummary } from '@digitalscopelab/types'
 import { DsButton, DsDialog, DsInput } from '@digitalscopelab/ui'
 
 import LoginDialog from '@/components/LoginDialog.vue'
+import DiagramLayout from '@/layouts/DiagramLayout.vue'
+import { useI18n } from '@/locales'
 import { useProjectsStore } from '@/stores/projects'
 import { useUserStore } from '@/stores/user'
-import DiagramLayout from '@/layouts/DiagramLayout.vue'
 
 /** 我的项目：列表 / 新建 / 重命名 / 删除 / 打开 */
 
+const { t, locale } = useI18n()
 const userStore = useUserStore()
 const projectsStore = useProjectsStore()
 
@@ -24,11 +26,11 @@ const renameTarget = ref<ProjectSummary | null>(null)
 const renameName = ref('')
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString('zh-CN', { dateStyle: 'short', timeStyle: 'short' })
+  return new Date(iso).toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' })
 }
 
 function toErrorMessage(error: unknown): string {
-  return error instanceof ApiClientError ? error.message : '操作失败，请稍后重试'
+  return error instanceof ApiClientError ? error.message : t.value.common.operationFailed
 }
 
 async function handleCreate(): Promise<void> {
@@ -66,7 +68,7 @@ async function handleRename(): Promise<void> {
 }
 
 async function handleDelete(project: ProjectSummary): Promise<void> {
-  if (!window.confirm(`确定删除项目「${project.name}」？其中的图表将一并移除。`)) return
+  if (!window.confirm(t.value.pages.projects.deleteConfirm.replace('{name}', project.name))) return
   actionError.value = null
   try {
     await projectsStore.remove(project.id)
@@ -90,31 +92,31 @@ watch(
     <div class="projects">
       <header class="projects__head">
         <div>
-          <h1 class="projects__title">我的项目</h1>
-          <p class="projects__subtitle">云端保存的图表项目，登录后跨设备可用</p>
+          <h1 class="projects__title">{{ t.nav.myProjects }}</h1>
+          <p class="projects__subtitle">{{ t.pages.projects.subtitle }}</p>
         </div>
-        <DsButton v-if="userStore.isLoggedIn" size="sm" @click="createOpen = true"
-          >新建项目</DsButton
-        >
+        <DsButton v-if="userStore.isLoggedIn" size="sm" @click="createOpen = true">{{
+          t.pages.projects.create
+        }}</DsButton>
       </header>
 
-      <div v-if="!userStore.initialized" class="projects__state">加载中…</div>
+      <div v-if="!userStore.initialized" class="projects__state">{{ t.common.loading }}</div>
 
       <div v-else-if="!userStore.isLoggedIn" class="projects__state projects__state--empty">
-        <p>登录后即可保存云端项目</p>
-        <DsButton @click="loginOpen = true">登录 / 注册</DsButton>
+        <p>{{ t.pages.projects.loginHint }}</p>
+        <DsButton @click="loginOpen = true">{{ t.auth.loginOrRegister }}</DsButton>
       </div>
 
       <template v-else>
         <p v-if="actionError" class="projects__error" role="alert">{{ actionError }}</p>
 
-        <div v-if="projectsStore.loading" class="projects__state">加载中…</div>
+        <div v-if="projectsStore.loading" class="projects__state">{{ t.common.loading }}</div>
 
         <div
           v-else-if="projectsStore.projects.length === 0"
           class="projects__state projects__state--empty"
         >
-          <p>还没有项目——在工作台生成 ER 图后点「保存到云端」，或直接新建一个</p>
+          <p>{{ t.pages.projects.empty }}</p>
         </div>
 
         <ul v-else class="projects__list">
@@ -122,42 +124,50 @@ watch(
             <RouterLink :to="`/projects/${project.id}`" class="projects__item-main">
               <span class="projects__item-name">{{ project.name }}</span>
               <span class="projects__item-meta">
-                {{ project.diagramCount }} 张图表 · 更新于 {{ formatDate(project.updatedAt) }}
+                {{ project.diagramCount }} {{ t.common.diagramCountUnit }} ·
+                {{ t.common.updatedPrefix }} {{ formatDate(project.updatedAt) }}
               </span>
             </RouterLink>
             <div class="projects__item-actions">
-              <button type="button" @click="startRename(project)">重命名</button>
+              <button type="button" @click="startRename(project)">{{ t.common.rename }}</button>
               <button type="button" class="projects__item-danger" @click="handleDelete(project)">
-                删除
+                {{ t.common.delete }}
               </button>
             </div>
           </li>
         </ul>
       </template>
 
-      <DsDialog :open="createOpen" title="新建项目" :width="360" @close="createOpen = false">
+      <DsDialog
+        :open="createOpen"
+        :title="t.pages.projects.create"
+        :width="360"
+        @close="createOpen = false"
+      >
         <div class="projects__form">
           <DsInput
             v-model="createName"
-            label="项目名称"
-            placeholder="如：毕业设计数据库"
+            :label="t.pages.projects.nameLabel"
+            :placeholder="t.pages.projects.namePlaceholder"
             :maxlength="60"
           />
           <DsButton :disabled="createName.trim().length === 0 || creating" @click="handleCreate">
-            {{ creating ? '创建中…' : '创建' }}
+            {{ creating ? t.common.creating : t.pages.projects.submitCreate }}
           </DsButton>
         </div>
       </DsDialog>
 
       <DsDialog
         :open="renameTarget !== null"
-        title="重命名项目"
+        :title="t.pages.projects.renameTitle"
         :width="360"
         @close="renameTarget = null"
       >
         <div class="projects__form">
-          <DsInput v-model="renameName" label="项目名称" :maxlength="60" />
-          <DsButton :disabled="renameName.trim().length === 0" @click="handleRename">保存</DsButton>
+          <DsInput v-model="renameName" :label="t.pages.projects.nameLabel" :maxlength="60" />
+          <DsButton :disabled="renameName.trim().length === 0" @click="handleRename">{{
+            t.common.save
+          }}</DsButton>
         </div>
       </DsDialog>
 

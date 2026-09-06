@@ -23,11 +23,13 @@ import {
 } from '@/services/graph-export'
 import { useSequenceEditorStore } from '@/stores/sequence-editor'
 import { useUserStore } from '@/stores/user'
+import { useI18n } from '@/locales'
 import DiagramLayout from '@/layouts/DiagramLayout.vue'
 
 const editor = useSequenceEditorStore()
 const userStore = useUserStore()
 const route = useRoute()
+const { t, locale } = useI18n()
 
 const loginOpen = ref(false)
 const saveCloudOpen = ref(false)
@@ -56,7 +58,9 @@ deactivate 认证服务`
 
 const draftTime = computed(() => {
   const savedAt = editor.pendingDraft?.savedAt
-  return savedAt === undefined ? '' : new Date(savedAt).toLocaleString('zh-CN')
+  return savedAt === undefined
+    ? ''
+    : new Date(savedAt).toLocaleString(locale.value === 'zh-CN' ? 'zh-CN' : 'en-US')
 })
 
 /* ---------------- 生成与模板 ---------------- */
@@ -108,7 +112,7 @@ async function onImportFile(event: Event): Promise<void> {
     const error = editor.importDocument(text)
     if (error !== null) importError.value = error
   } catch {
-    importError.value = '读取文件失败'
+    importError.value = t.value.errors.readFileFailed
   } finally {
     input.value = ''
   }
@@ -148,7 +152,7 @@ async function handleExportPng(): Promise<void> {
   try {
     await downloadPng(svgText, exportFilename(document.metadata.name, 'png'))
   } catch (error) {
-    exportError.value = error instanceof Error ? error.message : 'PNG 导出失败'
+    exportError.value = error instanceof Error ? error.message : t.value.errors.pngExportFailed
     window.clearTimeout(exportErrorTimer)
     exportErrorTimer = window.setTimeout(() => {
       exportError.value = null
@@ -196,7 +200,7 @@ function onCloudSaved(diagramId: string): void {
       connectionCount: editor.messages.length,
     },
   })
-  cloudSavedTip.value = '已保存到云端 ✓'
+  cloudSavedTip.value = t.value.dialog.saveCloud.savedTip
   setTimeout(() => (cloudSavedTip.value = null), 2400)
   void editor.loadCloudDiagram(diagramId)
 }
@@ -220,7 +224,9 @@ async function handleSaveCloud(): Promise<void> {
         },
       })
     }
-    cloudSavedTip.value = ok ? '已保存到云端 ✓' : (editor.cloudError ?? '保存失败')
+    cloudSavedTip.value = ok
+      ? t.value.dialog.saveCloud.savedTip
+      : (editor.cloudError ?? t.value.common.saveFailed)
     setTimeout(() => (cloudSavedTip.value = null), 2400)
     return
   }
@@ -285,12 +291,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       <aside class="workbench__panel">
         <header class="workbench__panel-head">
           <div>
-            <h1 class="workbench__title">UML 时序图工作台</h1>
-            <p class="workbench__subtitle">书写交互脚本生成，或从空白画布开始</p>
+            <h1 class="workbench__title">{{ t.editor.seqWorkbenchTitle }}</h1>
+            <p class="workbench__subtitle">{{ t.editor.seqSubtitle }}</p>
           </div>
           <button
             type="button"
             class="workbench__collapse"
+            :title="panelCollapsed ? t.editor.expandPanel : t.editor.collapsePanel"
             @click="panelCollapsed = !panelCollapsed"
           >
             {{ panelCollapsed ? '»' : '«' }}
@@ -298,10 +305,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
         </header>
 
         <div v-if="editor.pendingDraft !== null" class="workbench__draft-banner" role="status">
-          <span>检测到 {{ draftTime }} 的未完成草稿</span>
+          <span>{{ t.editor.draftFound.replace('{time}', draftTime) }}</span>
           <span class="workbench__draft-actions">
-            <button type="button" @click="restoreAndTrack()">恢复</button>
-            <button type="button" @click="editor.discardDraft()">忽略</button>
+            <button type="button" @click="restoreAndTrack()">{{ t.editor.restore }}</button>
+            <button type="button" @click="editor.discardDraft()">{{ t.editor.discard }}</button>
           </span>
         </div>
 
@@ -310,7 +317,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
             v-model="editor.source"
             class="workbench__textarea"
             spellcheck="false"
-            placeholder="participant 用户&#10;用户 -> 页面: 提交订单&#10;opt 需要风控&#10;  页面 -> 风控: 校验&#10;end"
+            :placeholder="t.editor.scriptPlaceholder"
           ></textarea>
         </div>
 
@@ -333,20 +340,32 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
             :disabled="editor.source.trim().length === 0 || editor.generating"
             @click="generate"
           >
-            {{ editor.generating ? '生成中…' : '生成时序图' }}
+            {{ editor.generating ? t.editor.generating : t.editor.generateSequence }}
           </DsButton>
-          <DsButton variant="ghost" size="sm" @click="fillSample">填充示例脚本</DsButton>
-          <DsButton variant="ghost" size="sm" @click="startBlank">空白画布</DsButton>
-          <DsButton variant="ghost" size="sm" @click="loadSample">示例文档</DsButton>
+          <DsButton variant="ghost" size="sm" @click="fillSample">
+            {{ t.editor.fillSampleScript }}
+          </DsButton>
+          <DsButton variant="ghost" size="sm" @click="startBlank">{{
+            t.editor.blankCanvas
+          }}</DsButton>
+          <DsButton variant="ghost" size="sm" @click="loadSample">
+            {{ t.editor.sampleDocument }}
+          </DsButton>
         </div>
 
         <div v-if="editor.hasResult" class="workbench__cloud">
           <DsButton size="sm" :disabled="editor.cloudSaving" @click="handleSaveCloud">
             {{
-              editor.cloudSaving ? '保存中…' : editor.cloudDiagram !== null ? '保存' : '保存到云端'
+              editor.cloudSaving
+                ? t.common.saving
+                : editor.cloudDiagram !== null
+                  ? t.common.save
+                  : t.editor.saveToCloud
             }}
           </DsButton>
-          <DsButton variant="ghost" size="sm" @click="triggerImport">导入 JSON</DsButton>
+          <DsButton variant="ghost" size="sm" @click="triggerImport">
+            {{ t.editor.importJson }}
+          </DsButton>
           <span v-if="cloudSavedTip" class="workbench__cloud-tip">{{ cloudSavedTip }}</span>
           <span v-else-if="importError" class="workbench__cloud-error">{{ importError }}</span>
           <span v-else-if="editor.cloudError" class="workbench__cloud-error">{{
@@ -359,8 +378,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       <main class="workbench__main">
         <header class="toolbar">
           <div class="toolbar__group">
-            <button type="button" :disabled="!editor.canUndo" @click="editor.undo()">撤销</button>
-            <button type="button" :disabled="!editor.canRedo" @click="editor.redo()">重做</button>
+            <button type="button" :disabled="!editor.canUndo" @click="editor.undo()">
+              {{ t.editor.undo }}
+            </button>
+            <button type="button" :disabled="!editor.canRedo" @click="editor.redo()">
+              {{ t.editor.redo }}
+            </button>
           </div>
           <div class="toolbar__group">
             <button
@@ -368,13 +391,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
               :disabled="!editor.hasResult || editor.layoutRunning"
               @click="editor.applyAutoLayout()"
             >
-              {{ editor.layoutRunning ? '布局中…' : '自动布局' }}
+              {{ editor.layoutRunning ? t.editor.layoutRunning : t.editor.autoLayout }}
             </button>
             <button type="button" :disabled="!editor.hasResult" @click="editor.fitView()">
-              适应画布
+              {{ t.editor.fitCanvas }}
             </button>
             <button type="button" :disabled="!editor.hasResult" @click="editor.resetView()">
-              重置视图
+              {{ t.editor.resetView }}
             </button>
           </div>
           <div class="toolbar__group">
@@ -383,21 +406,21 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
               :disabled="!editor.hasResult"
               @click="editor.addParticipant('participant')"
             >
-              + 参与者
+              {{ t.editor.addParticipant }}
             </button>
             <button
               type="button"
               :disabled="!editor.hasResult"
               @click="editor.addParticipant('actor')"
             >
-              + 角色
+              {{ t.editor.addActor }}
             </button>
             <button
               type="button"
               :disabled="!editor.hasResult"
               @click="canvasRef?.beginAddMessage()"
             >
-              + 消息
+              {{ t.editor.addMessage }}
             </button>
             <button type="button" :disabled="!editor.hasResult" @click="editor.addFragment('alt')">
               + alt
@@ -410,9 +433,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
             </button>
           </div>
           <div v-if="editor.hasResult" class="toolbar__group">
-            <button type="button" @click="handleExportPng">导出 PNG</button>
-            <button type="button" @click="handleExportSvg">导出 SVG</button>
-            <button type="button" @click="handleExportJson">导出 JSON</button>
+            <button type="button" @click="handleExportPng">{{ t.editor.exportPng }}</button>
+            <button type="button" @click="handleExportSvg">{{ t.editor.exportSvg }}</button>
+            <button type="button" @click="handleExportJson">{{ t.editor.exportJson }}</button>
             <span v-if="exportError !== null" class="toolbar__export-error" role="alert">{{
               exportError
             }}</span>
@@ -425,15 +448,19 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
               @change="editor.renameDocument(nameOf($event))"
             />
             <span class="toolbar__count">
-              参与者 {{ editor.participants.length }} · 消息 {{ editor.messages.length }} · 片段
-              {{ editor.fragments.length }}
+              {{
+                t.editor.sequenceCount
+                  .replace('{participants}', String(editor.participants.length))
+                  .replace('{messages}', String(editor.messages.length))
+                  .replace('{fragments}', String(editor.fragments.length))
+              }}
             </span>
           </div>
         </header>
 
         <div class="canvas-host">
           <div v-if="editor.document === null" class="canvas-empty">
-            <p>从左侧书写交互脚本生成时序图，或点击工具栏「+ 参与者」从空白开始</p>
+            <p>{{ t.editor.canvasEmptySequence }}</p>
           </div>
           <SequenceCanvas v-else ref="canvasRef" />
         </div>
@@ -447,9 +474,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           >
             {{ issue.message }}
           </span>
-          <span v-if="editor.validationIssues.length === 0" class="issue issue--ok"
-            >校验通过 ✓</span
-          >
+          <span v-if="editor.validationIssues.length === 0" class="issue issue--ok">{{
+            t.editor.validationOk
+          }}</span>
         </footer>
       </main>
 

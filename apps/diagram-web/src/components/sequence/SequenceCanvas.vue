@@ -14,8 +14,10 @@ import type { SequenceFragment, SequenceParticipant } from '@digitalscopelab/dia
 
 import { useSequenceEditorStore } from '@/stores/sequence-editor'
 import { measureSequenceParticipantBox, sequenceMessageY } from '@/services/graph-layout'
+import { useI18n } from '@/locales'
 
 const editor = useSequenceEditorStore()
+const { t } = useI18n()
 const host = ref<HTMLElement | null>(null)
 const root = ref<SVGSVGElement | null>(null)
 
@@ -262,11 +264,7 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
   <div ref="host" class="seq-canvas-frame">
     <!-- 连线模式提示（+ 消息）：未选源/已选源两个阶段都给可见反馈 -->
     <div v-if="pendingMessageSource !== null" class="seq-canvas__connect-hint export-hide">
-      {{
-        pendingMessageSource === ''
-          ? '连线模式：点击消息的源参与者'
-          : '点击目标参与者完成消息（再点源参与者取消）'
-      }}
+      {{ pendingMessageSource === '' ? t.editor.connectHintSource : t.editor.connectHintTarget }}
     </div>
     <svg
       ref="root"

@@ -12,6 +12,7 @@ import {
   routeEdge,
 } from '../components/er/edge-routing'
 import { measureEntityNode, truncateText } from '../components/er/measure'
+import { currentDictionary } from '../locales'
 import { pngScaleFor } from './png-scale'
 
 /**
@@ -197,7 +198,7 @@ export async function exportPng(
     const image = await new Promise<HTMLImageElement>((resolve, reject) => {
       const element = new Image()
       element.onload = () => resolve(element)
-      element.onerror = () => reject(new Error('SVG 光栅化失败'))
+      element.onerror = () => reject(new Error(currentDictionary().errors.svgRasterizeFailed))
       element.src = url
     })
 
@@ -207,14 +208,14 @@ export async function exportPng(
     canvas.width = Math.max(1, Math.ceil(bounds.width * scale))
     canvas.height = Math.max(1, Math.ceil(bounds.height * scale))
     const context = canvas.getContext('2d')
-    if (context === null) throw new Error('Canvas 不可用')
+    if (context === null) throw new Error(currentDictionary().errors.canvasUnavailable)
     context.fillStyle = '#ffffff'
     context.fillRect(0, 0, canvas.width, canvas.height)
     context.scale(scale, scale)
     context.drawImage(image, 0, 0, bounds.width, bounds.height)
 
     const blobPng = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-    if (blobPng === null) throw new Error('PNG 编码失败（画布超出浏览器上限）')
+    if (blobPng === null) throw new Error(currentDictionary().errors.pngEncodeFailed)
     downloadBlob(blobPng, `${safeFileName(name)}.png`, 'image/png')
   } finally {
     URL.revokeObjectURL(url)

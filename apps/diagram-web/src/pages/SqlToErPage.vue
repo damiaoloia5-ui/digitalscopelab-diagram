@@ -12,15 +12,17 @@ import { exportJson, exportPng, exportSvg } from '@/services/export'
 
 import ErCanvas from '@/components/er/ErCanvas.vue'
 import PropertyPanel from '@/components/er/PropertyPanel.vue'
+import DiagramLayout from '@/layouts/DiagramLayout.vue'
+import { useI18n } from '@/locales'
 import { useEditorStore } from '@/stores/editor'
 import { useUserStore } from '@/stores/user'
-import DiagramLayout from '@/layouts/DiagramLayout.vue'
 
 /**
  * SQL → ER 工作台（游客可直接使用，无需登录）。
  * 左：SQL 输入与解析反馈；右：画布。
  */
 
+const { t, locale } = useI18n()
 const editor = useEditorStore()
 const userStore = useUserStore()
 const loginOpen = ref(false)
@@ -64,11 +66,18 @@ CREATE TABLE enrollments (
 const panelCollapsed = ref(false)
 const draftTime = computed(() => {
   const savedAt = editor.pendingDraft?.savedAt
-  return savedAt === undefined ? '' : new Date(savedAt).toLocaleString('zh-CN')
+  return savedAt === undefined ? '' : new Date(savedAt).toLocaleString(locale.value)
 })
 
 const route = useRoute()
 const issueCount = computed(() => editor.parseIssues.length + editor.modelIssues.length)
+
+/** 解析提示行列位置（词典占位符替换，随语言切换重算） */
+function issuePosition(line: number, column: number): string {
+  return t.value.pages.sqlToEr.issuePosition
+    .replace('{line}', String(line))
+    .replace('{column}', String(column))
+}
 const saveCloudOpen = ref(false)
 const cloudSavedTip = ref<string | null>(null)
 
@@ -90,7 +99,7 @@ async function onImportFile(event: Event): Promise<void> {
     const error = editor.importDocument(text)
     if (error !== null) importError.value = error
   } catch {
-    importError.value = '读取文件失败'
+    importError.value = t.value.pages.sqlToEr.readFileFailed
   } finally {
     input.value = ''
   }
@@ -113,7 +122,7 @@ const exportError = ref<string | null>(null)
 let exportErrorTimer = 0
 
 function showExportError(error: unknown): void {
-  exportError.value = error instanceof Error ? error.message : 'PNG 导出失败'
+  exportError.value = error instanceof Error ? error.message : t.value.pages.sqlToEr.pngExportFailed
   window.clearTimeout(exportErrorTimer)
   exportErrorTimer = window.setTimeout(() => {
     exportError.value = null
@@ -142,7 +151,7 @@ function handleExportJson(): void {
 }
 
 function onCloudSaved(diagramId: string): void {
-  cloudSavedTip.value = '已保存到云端 ✓'
+  cloudSavedTip.value = t.value.dialog.saveCloud.savedTip
   setTimeout(() => (cloudSavedTip.value = null), 2400)
   void editor.loadCloudDiagram(diagramId)
 }
@@ -164,7 +173,9 @@ async function handleSaveCloud(): Promise<void> {
   }
   if (editor.cloudDiagram !== null) {
     const ok = await editor.saveCloudDiagram()
-    cloudSavedTip.value = ok ? '已保存到云端 ✓' : (editor.cloudError ?? '保存失败')
+    cloudSavedTip.value = ok
+      ? t.value.dialog.saveCloud.savedTip
+      : (editor.cloudError ?? t.value.common.saveFailed)
     setTimeout(() => (cloudSavedTip.value = null), 2400)
     return
   }
@@ -211,13 +222,13 @@ onBeforeUnmount(() => {
       <aside class="workbench__panel">
         <header class="workbench__panel-head">
           <div>
-            <h1 class="workbench__title">SQL → ER 图</h1>
-            <p class="workbench__subtitle">粘贴 MySQL 建表语句生成，或从空白画布开始</p>
+            <h1 class="workbench__title">{{ t.pages.sqlToEr.heading }}</h1>
+            <p class="workbench__subtitle">{{ t.pages.sqlToEr.subtitle }}</p>
           </div>
           <button
             type="button"
             class="workbench__collapse"
-            :title="panelCollapsed ? '展开面板' : '收起面板'"
+            :title="panelCollapsed ? t.pages.sqlToEr.expandPanel : t.pages.sqlToEr.collapsePanel"
             @click="panelCollapsed = !panelCollapsed"
           >
             {{ panelCollapsed ? '»' : '«' }}
@@ -225,10 +236,14 @@ onBeforeUnmount(() => {
         </header>
 
         <div v-if="editor.pendingDraft !== null" class="workbench__draft-banner" role="status">
-          <span>检测到 {{ draftTime }} 的未完成草稿</span>
+          <span>{{ t.pages.sqlToEr.draftFound.replace('{time}', draftTime) }}</span>
           <span class="workbench__draft-actions">
-            <button type="button" @click="editor.restoreDraft()">恢复</button>
-            <button type="button" @click="editor.discardDraft()">忽略</button>
+            <button type="button" @click="editor.restoreDraft()">
+              {{ t.pages.sqlToEr.restore }}
+            </button>
+            <button type="button" @click="editor.discardDraft()">
+              {{ t.pages.sqlToEr.discard }}
+            </button>
           </span>
         </div>
 
@@ -237,7 +252,7 @@ onBeforeUnmount(() => {
             v-model="editor.sql"
             class="workbench__textarea"
             spellcheck="false"
-            placeholder="粘贴 CREATE TABLE 语句（支持多表、外键、注释）…"
+            :placeholder="t.pages.sqlToEr.placeholder"
           ></textarea>
         </div>
 
@@ -257,18 +272,24 @@ onBeforeUnmount(() => {
             :disabled="editor.sql.trim().length === 0 || editor.generating"
             @click="generate"
           >
-            {{ editor.generating ? '生成中…' : '生成 ER 图' }}
+            {{ editor.generating ? t.pages.sqlToEr.generating : t.pages.sqlToEr.generate }}
           </DsButton>
-          <DsButton variant="ghost" size="sm" @click="fillSample">填充示例</DsButton>
-          <DsButton variant="ghost" size="sm" @click="((editor.sql = ''), editor.clear())"
-            >清空</DsButton
-          >
+          <DsButton variant="ghost" size="sm" @click="fillSample">{{
+            t.pages.sqlToEr.fillSample
+          }}</DsButton>
+          <DsButton variant="ghost" size="sm" @click="((editor.sql = ''), editor.clear())">{{
+            t.pages.sqlToEr.clear
+          }}</DsButton>
         </div>
 
         <div v-if="editor.hasResult" class="workbench__cloud">
           <DsButton size="sm" :disabled="editor.cloudSaving" @click="handleSaveCloud">
             {{
-              editor.cloudSaving ? '保存中…' : editor.cloudDiagram !== null ? '保存' : '保存到云端'
+              editor.cloudSaving
+                ? t.common.saving
+                : editor.cloudDiagram !== null
+                  ? t.common.save
+                  : t.dialog.saveCloud.title
             }}
           </DsButton>
           <span v-if="cloudTargetTitle !== null" class="workbench__cloud-target">
@@ -277,18 +298,20 @@ onBeforeUnmount(() => {
           <span v-if="cloudSavedTip !== null" class="workbench__cloud-tip">{{
             cloudSavedTip
           }}</span>
-          <span v-else-if="!userStore.isLoggedIn" class="workbench__cloud-tip"
-            >登录后可云端保存</span
-          >
+          <span v-else-if="!userStore.isLoggedIn" class="workbench__cloud-tip">{{
+            t.pages.sqlToEr.loginToSave
+          }}</span>
         </div>
 
         <div v-if="editor.hasResult" class="workbench__exports">
-          <span class="workbench__exports-label">导出</span>
+          <span class="workbench__exports-label">{{ t.common.export }}</span>
           <button type="button" class="workbench__export" @click="handleExportSvg">SVG</button>
           <button type="button" class="workbench__export" @click="handleExportPng">PNG</button>
           <button type="button" class="workbench__export" @click="handleExportJson">JSON</button>
-          <span class="workbench__exports-label">导入</span>
-          <button type="button" class="workbench__export" @click="triggerImport">JSON 文件</button>
+          <span class="workbench__exports-label">{{ t.common.import }}</span>
+          <button type="button" class="workbench__export" @click="triggerImport">
+            {{ t.pages.sqlToEr.jsonFile }}
+          </button>
           <span v-if="exportError !== null" class="workbench__export-error" role="alert">{{
             exportError
           }}</span>
@@ -296,14 +319,14 @@ onBeforeUnmount(() => {
 
         <!-- 解析反馈 -->
         <div v-if="issueCount > 0" class="workbench__issues" role="alert">
-          <p class="workbench__issues-title">{{ issueCount }} 条提示</p>
+          <p class="workbench__issues-title">{{ issueCount }} {{ t.pages.sqlToEr.issueUnit }}</p>
           <ul class="workbench__issue-list">
             <li
               v-for="(issue, index) in editor.parseIssues.slice(0, 8)"
               :key="`p${index}`"
               class="workbench__issue"
             >
-              <code>第 {{ issue.line }} 行 第 {{ issue.column }} 列</code>
+              <code>{{ issuePosition(issue.line, issue.column) }}</code>
               <span>{{ issue.message }}</span>
             </li>
             <li
@@ -315,16 +338,20 @@ onBeforeUnmount(() => {
             </li>
           </ul>
           <p v-if="issueCount > 16" class="workbench__issues-more">
-            …其余 {{ issueCount - 16 }} 条已省略
+            {{ t.pages.sqlToEr.issuesMore.replace('{count}', String(issueCount - 16)) }}
           </p>
         </div>
 
         <footer class="workbench__panel-foot">
           <span v-if="editor.hasResult">
-            <DsTag tone="success" dot>{{ editor.entityCount }} 实体</DsTag>
-            <DsTag tone="info" dot>{{ editor.relationCount }} 关系</DsTag>
+            <DsTag tone="success" dot
+              >{{ editor.entityCount }} {{ t.pages.sqlToEr.entityUnit }}</DsTag
+            >
+            <DsTag tone="info" dot
+              >{{ editor.relationCount }} {{ t.pages.sqlToEr.relationUnit }}</DsTag
+            >
           </span>
-          <span class="workbench__hint">游客可直接使用 · 登录后可云端保存</span>
+          <span class="workbench__hint">{{ t.pages.sqlToEr.guestHint }}</span>
         </footer>
       </aside>
 

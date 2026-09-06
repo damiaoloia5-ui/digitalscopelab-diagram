@@ -39,6 +39,8 @@ import {
 import type { DiagramDetail } from '@digitalscopelab/types'
 
 import { api } from '@/api'
+import { graphTypeTitle } from '@/composables/graph-type-label'
+import { currentDictionary } from '@/locales'
 import { measureGraphElement } from '@/services/graph-measure'
 import { computeGraphLayout } from '@/services/graph-layout'
 import {
@@ -222,7 +224,8 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
       try {
         const result = options.parseSource(text)
         if (result === null || result.elements.length === 0) {
-          parseError.value = result === null ? '无法解析输入源文本' : '未解析到任何元素'
+          const errors = currentDictionary().errors
+          parseError.value = result === null ? errors.parseSourceFailed : errors.noElementsParsed
           parseWarnings.value = result?.warnings ?? []
           return false
         }
@@ -624,7 +627,10 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
         const detail = await api.get<DiagramDetail>(`/api/v1/diagrams/${diagramId}`)
         const loaded = deserializeDocument(JSON.stringify(detail.document))
         if (!isGraphDocument(loaded) || loaded.type !== type) {
-          cloudError.value = `该图表不是${typeLabel(type)}，无法在本编辑器中打开`
+          cloudError.value = currentDictionary().errors.notGraphDiagram.replace(
+            '{type}',
+            graphTypeTitle(type),
+          )
           return false
         }
         document.value = loaded
@@ -636,7 +642,7 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
         fitRequested.value += 1
         return true
       } catch {
-        cloudError.value = '云端图表加载失败（可能已被删除或无权访问）'
+        cloudError.value = currentDictionary().errors.cloudLoadFailed
         return false
       }
     }
@@ -655,7 +661,7 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
         cloudDiagram.value = updated
         return true
       } catch {
-        cloudError.value = '保存失败，请稍后重试'
+        cloudError.value = currentDictionary().errors.saveRetryLater
         return false
       } finally {
         cloudSaving.value = false
@@ -675,7 +681,7 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
         cloudDiagram.value = created
         return true
       } catch {
-        cloudError.value = '保存失败，请稍后重试'
+        cloudError.value = currentDictionary().errors.saveRetryLater
         return false
       } finally {
         cloudSaving.value = false
@@ -692,7 +698,7 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
       try {
         const imported = deserializeDocument(text)
         if (!isGraphDocument(imported) || imported.type !== type) {
-          return `仅支持导入${typeLabel(type)}文档（JSON）`
+          return currentDictionary().errors.importGraphOnly.replace('{type}', graphTypeTitle(type))
         }
         document.value = imported
         commandStack.clear()
@@ -702,7 +708,7 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
         fitRequested.value += 1
         return null
       } catch (error) {
-        return error instanceof Error ? error.message : '导入失败：文件不是有效的 DiagramDocument'
+        return error instanceof Error ? error.message : currentDictionary().errors.importInvalid
       }
     }
 
@@ -793,9 +799,4 @@ function defaultSampleName(type: GraphDiagramType): string {
   if (type === 'ARCHITECTURE') return '三层系统架构图'
   if (type === 'FUNCTIONAL_MODULE') return '学生管理系统功能结构'
   return '示例图表'
-}
-
-function typeLabel(type: GraphDiagramType): string {
-  if (type === 'UML_CLASS') return 'UML 类图'
-  return '流程图'
 }

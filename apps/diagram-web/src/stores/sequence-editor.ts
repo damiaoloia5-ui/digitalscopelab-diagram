@@ -36,6 +36,7 @@ import {
 import type { DiagramDetail } from '@digitalscopelab/types'
 
 import { api } from '@/api'
+import { currentDictionary } from '@/locales'
 import { computeGraphLayout } from '@/services/graph-layout'
 import {
   clearDraft,
@@ -212,7 +213,7 @@ export const useSequenceEditorStore = defineStore('sequence-editor', () => {
     try {
       const result = parseSequenceScript(text)
       if (result.semantic.participants.length === 0) {
-        parseError.value = '未解析到任何参与者（先声明 actor/participant）'
+        parseError.value = currentDictionary().errors.noParticipantsParsed
         parseWarnings.value = result.warnings
         return false
       }
@@ -221,7 +222,11 @@ export const useSequenceEditorStore = defineStore('sequence-editor', () => {
       const base = blank()
       document.value = {
         ...base,
-        metadata: { ...base.metadata, name: '时序图 · 交互脚本', source: 'import' },
+        metadata: {
+          ...base.metadata,
+          name: currentDictionary().graphType['sequence.defaultName'],
+          source: 'import',
+        },
         semantic: result.semantic,
       }
       commandStack.clear()
@@ -643,7 +648,7 @@ export const useSequenceEditorStore = defineStore('sequence-editor', () => {
       const detail = await api.get<DiagramDetail>(`/api/v1/diagrams/${diagramId}`)
       const loaded = deserializeDocument(JSON.stringify(detail.document))
       if (!isSequenceDocument(loaded)) {
-        cloudError.value = '该图表不是 UML 时序图，无法在本编辑器中打开'
+        cloudError.value = currentDictionary().errors.notSequenceDiagram
         return false
       }
       document.value = loaded
@@ -654,7 +659,7 @@ export const useSequenceEditorStore = defineStore('sequence-editor', () => {
       fitRequested.value += 1
       return true
     } catch {
-      cloudError.value = '云端图表加载失败（可能已被删除或无权访问）'
+      cloudError.value = currentDictionary().errors.cloudLoadFailed
       return false
     }
   }
@@ -673,7 +678,7 @@ export const useSequenceEditorStore = defineStore('sequence-editor', () => {
       cloudDiagram.value = updated
       return true
     } catch {
-      cloudError.value = '保存失败，请稍后重试'
+      cloudError.value = currentDictionary().errors.saveRetryLater
       return false
     } finally {
       cloudSaving.value = false
@@ -693,7 +698,7 @@ export const useSequenceEditorStore = defineStore('sequence-editor', () => {
       cloudDiagram.value = created
       return true
     } catch {
-      cloudError.value = '保存失败，请稍后重试'
+      cloudError.value = currentDictionary().errors.saveRetryLater
       return false
     } finally {
       cloudSaving.value = false
@@ -710,7 +715,7 @@ export const useSequenceEditorStore = defineStore('sequence-editor', () => {
     try {
       const imported = deserializeDocument(text)
       if (!isSequenceDocument(imported)) {
-        return '仅支持导入 UML 时序图文档（JSON）'
+        return currentDictionary().errors.importSequenceOnly
       }
       document.value = imported
       commandStack.clear()
@@ -719,7 +724,7 @@ export const useSequenceEditorStore = defineStore('sequence-editor', () => {
       fitRequested.value += 1
       return null
     } catch (error) {
-      return error instanceof Error ? error.message : '导入失败：文件不是有效的 DiagramDocument'
+      return error instanceof Error ? error.message : currentDictionary().errors.importInvalid
     }
   }
 

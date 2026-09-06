@@ -3,6 +3,7 @@ import type { GraphConnection, GraphDiagramType, GraphElement } from '@digitalsc
 
 import { computeParallelIndexes, routeBounds, routeGraphEdge } from './graph-edge-routing'
 import { measureGraphElement } from './graph-measure'
+import { currentDictionary } from '../locales'
 import { pngScaleFor } from './png-scale'
 
 /**
@@ -138,12 +139,12 @@ export async function downloadPng(svgText: string, filename: string): Promise<vo
     canvas.width = Math.max(1, Math.round(image.width * scale))
     canvas.height = Math.max(1, Math.round(image.height * scale))
     const context = canvas.getContext('2d')
-    if (context === null) throw new Error('画布 2D 上下文不可用')
+    if (context === null) throw new Error(currentDictionary().errors.canvasContextUnavailable)
     context.fillStyle = '#ffffff'
     context.fillRect(0, 0, canvas.width, canvas.height)
     context.drawImage(image, 0, 0, canvas.width, canvas.height)
     const pngBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-    if (pngBlob === null) throw new Error('PNG 编码失败（画布超出浏览器上限）')
+    if (pngBlob === null) throw new Error(currentDictionary().errors.pngEncodeFailed)
     triggerDownload(pngBlob, filename)
   } finally {
     URL.revokeObjectURL(url)
@@ -158,7 +159,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
     image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error('SVG 图像加载失败'))
+    image.onerror = () => reject(new Error(currentDictionary().errors.svgImageLoadFailed))
     image.src = url
   })
 }

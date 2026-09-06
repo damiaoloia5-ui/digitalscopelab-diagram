@@ -7,11 +7,33 @@
  */
 import { computed, ref, watch } from 'vue'
 
+import { GRAPH_TYPE_PREFIX, useGraphTypeLabel } from '@/composables/graph-type-label'
 import { elementKindConfig, graphTypeConfig, type InspectorFieldSpec } from '@/graph/type-config'
 import { useGraphEditorContext } from '@/composables/graph-editor-context'
+import { useI18n } from '@/locales'
 
 const editor = useGraphEditorContext()
+const { t } = useI18n()
+const gt = useGraphTypeLabel()
 const config = computed(() => graphTypeConfig(editor.diagramType))
+const typePrefix = computed(() => GRAPH_TYPE_PREFIX[editor.diagramType])
+
+/** 占位符词条（缺键回退原占位符；中性的如 1 / 0..1 不建键） */
+function fieldPlaceholder(field: InspectorFieldSpec): string {
+  if (!('placeholder' in field) || field.placeholder === undefined) return ''
+  return gt.label(`${typePrefix.value}.placeholder.${field.key}`, field.placeholder)
+}
+
+/** select 选项词条（可见性 public + 等中性值缺键回退原值） */
+function optionLabel(field: InspectorFieldSpec, option: { value: string; label: string }): string {
+  if (field.type !== 'select') return option.label
+  return gt.label(`${typePrefix.value}.option.${option.value}`, option.label)
+}
+
+/** 元素种类标签（调色板/检查器标题共用 palette 词条） */
+function elementKindLabel(kind: string, fallback: string): string {
+  return gt.label(`${typePrefix.value}.palette.${kind}`, fallback)
+}
 
 /** 泳道/分组引用选项（按 kind 动态解析） */
 const referenceOptions = computed(() => ({
@@ -30,6 +52,22 @@ const elementFields = computed(() => {
   if (element.value === null) return []
   return elementKindConfig(editor.diagramType, element.value.kind)?.fields ?? []
 })
+
+/** graphType.* 词条查表：字段/列表列/连线字段，回退规格原 label */
+function fieldLabel(
+  field: Pick<InspectorFieldSpec, 'key' | 'label'>,
+  scope: 'field' | 'connField' = 'field',
+): string {
+  // 架构图 group 的 name 字段标签独立（分组名称）
+  const id =
+    editor.diagramType === 'ARCHITECTURE' &&
+    scope === 'field' &&
+    element.value?.kind === 'group' &&
+    field.key === 'name'
+      ? 'arch.field.groupName'
+      : `${typePrefix.value}.${scope}.${field.key}`
+  return gt.label(id, field.label)
+}
 
 /* ---------------- 元素基本字段 ---------------- */
 
@@ -167,7 +205,8 @@ function setConnectionField(key: string, value: unknown): void {
 }
 
 function connectionKindLabel(kind: string): string {
-  return config.value.connectionKinds.find((entry) => entry.kind === kind)?.label ?? kind
+  const fallback = config.value.connectionKinds.find((entry) => entry.kind === kind)?.label ?? kind
+  return gt.label(`${typePrefix.value}.connection.${kind}`, fallback)
 }
 
 function deleteSelected(): void {
@@ -179,7 +218,13 @@ function deleteSelected(): void {
   <aside class="inspector">
     <template v-if="element !== null">
       <h3 class="inspector-title">
-        {{ config.elementKinds.find((entry) => entry.kind === element?.kind)?.label ?? '元素' }}
+        {{
+          elementKindLabel(
+            element?.kind ?? '',
+            config.elementKinds.find((entry) => entry.kind === element?.kind)?.label ??
+              t.editor.element,
+          )
+        }}
       </h3>
 
       <label
@@ -187,14 +232,14 @@ function deleteSelected(): void {
         :key="field.key"
         class="field"
       >
-        <span class="field-label">{{ field.label }}</span>
+        <span class="field-label">{{ fieldLabel(field) }}</span>
         <select
           v-if="field.type === 'select'"
           :value="String(elementDataValue(field.key) ?? '')"
           @change="setElementField(field.key, eventValue($event))"
         >
           <option v-for="option in field.options" :key="option.value" :value="option.value">
-            {{ option.label }}
+            {{ optionLabel(field, option) }}
           </option>
         </select>
         <select
@@ -202,7 +247,7 @@ function deleteSelected(): void {
           :value="String(elementDataValue(field.key) ?? '')"
           @change="setElementField(field.key, eventValue($event))"
         >
-          <option value="">（无）</option>
+          <option value="">{{ t.editor.noneOption }}</option>
           <option
             v-for="option in referenceOptions[field.type]"
             :key="option.value"
@@ -221,7 +266,7 @@ function deleteSelected(): void {
           v-else
           type="text"
           :value="String(elementDataValue(field.key) ?? '')"
-          :placeholder="'placeholder' in field ? field.placeholder : ''"
+          :placeholder="fieldPlaceholder(field)"
           @change="setElementField(field.key, eventValue($event))"
         />
       </label>
@@ -231,18 +276,24 @@ function deleteSelected(): void {
         :key="field.key"
         class="list-section"
       >
-        <h4 class="list-title">{{ field.label }}（{{ (listStates[field.key] ?? []).length }}）</h4>
+        <h4 class="list-title">
+          {{
+            t.editor.listTitle
+              .replace('{label}', fieldLabel(field))
+              .replace('{count}', String((listStates[field.key] ?? []).length))
+          }}
+        </h4>
         <div v-for="row in listStates[field.key] ?? []" :key="row.rowId" class="list-row">
           <div class="list-row-fields">
             <label v-for="column in field.columns" :key="column.key" class="row-field">
-              <span class="row-field-label">{{ column.label }}</span>
+              <span class="row-field-label">{{ fieldLabel(column) }}</span>
               <select
                 v-if="column.type === 'select'"
                 :value="String(row.values[column.key] ?? '')"
                 @change="setRowValue(field, row, column.key, eventValue($event))"
               >
                 <option v-for="option in column.options" :key="option.value" :value="option.value">
-                  {{ option.label }}
+                  {{ optionLabel(column, option) }}
                 </option>
               </select>
               <input
@@ -260,28 +311,32 @@ function deleteSelected(): void {
             </label>
           </div>
           <button type="button" class="row-remove" @click="removeListRow(field, row.rowId)">
-            删除
+            {{ t.common.delete }}
           </button>
         </div>
         <button type="button" class="row-add" @click="addListRow(field)">
-          {{ field.addLabel }}
+          {{ gt.label(`${typePrefix}.addLabel.${field.key}`, field.addLabel) }}
         </button>
       </section>
 
-      <button type="button" class="danger" @click="deleteSelected">删除元素（含连线）</button>
+      <button type="button" class="danger" @click="deleteSelected">
+        {{ t.editor.deleteElement }}
+      </button>
     </template>
 
     <template v-else-if="connection !== null">
-      <h3 class="inspector-title">连线 · {{ connectionKindLabel(connection.kind) }}</h3>
+      <h3 class="inspector-title">
+        {{ t.editor.connectionTitle.replace('{label}', connectionKindLabel(connection.kind)) }}
+      </h3>
       <label v-for="field in config.connectionFields" :key="field.key" class="field">
-        <span class="field-label">{{ field.label }}</span>
+        <span class="field-label">{{ fieldLabel(field, 'connField') }}</span>
         <select
           v-if="field.type === 'select'"
           :value="String(connectionDataValue(field.key) ?? '')"
           @change="setConnectionField(field.key, eventValue($event))"
         >
           <option v-for="option in field.options" :key="option.value" :value="option.value">
-            {{ option.label }}
+            {{ optionLabel(field, option) }}
           </option>
         </select>
         <input
@@ -301,15 +356,17 @@ function deleteSelected(): void {
           v-else
           type="text"
           :value="String(connectionDataValue(field.key) ?? '')"
-          :placeholder="'placeholder' in field ? field.placeholder : ''"
+          :placeholder="fieldPlaceholder(field)"
           @change="setConnectionField(field.key, eventValue($event))"
         />
       </label>
 
-      <button type="button" class="danger" @click="deleteSelected">删除连线</button>
+      <button type="button" class="danger" @click="deleteSelected">
+        {{ t.editor.deleteConnection }}
+      </button>
     </template>
 
-    <p v-else class="empty-hint">选中画布中的元素或连线查看属性</p>
+    <p v-else class="empty-hint">{{ t.editor.inspectorEmptyHint }}</p>
   </aside>
 </template>
 

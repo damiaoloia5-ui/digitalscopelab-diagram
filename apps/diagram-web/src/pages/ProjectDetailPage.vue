@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { ApiClientError } from '@digitalscopelab/api-client'
@@ -8,9 +8,11 @@ import { DsButton, DsTag } from '@digitalscopelab/ui'
 
 import { useProjectsStore } from '@/stores/projects'
 import DiagramLayout from '@/layouts/DiagramLayout.vue'
+import { useI18n } from '@/locales'
 
 /** 项目详情：图表列表 / 打开（进入工作台）/ 删除 */
 
+const { t, locale } = useI18n()
 const route = useRoute()
 const projectsStore = useProjectsStore()
 
@@ -21,7 +23,7 @@ const loadError = ref<string | null>(null)
 const actionError = ref<string | null>(null)
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString('zh-CN', { dateStyle: 'short', timeStyle: 'short' })
+  return new Date(iso).toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' })
 }
 
 async function load(): Promise<void> {
@@ -42,37 +44,39 @@ async function load(): Promise<void> {
   } catch (error) {
     loadError.value =
       error instanceof ApiClientError && error.status === 404
-        ? '项目不存在或无权访问'
-        : '加载失败，请稍后重试'
+        ? t.value.pages.projectDetail.notFoundError
+        : t.value.common.loadFailed
   } finally {
     loading.value = false
   }
 }
 
 async function handleDelete(diagram: DiagramSummary): Promise<void> {
-  if (!window.confirm(`确定删除图表「${diagram.title}」？`)) return
+  if (!window.confirm(t.value.pages.projectDetail.deleteConfirm.replace('{title}', diagram.title)))
+    return
   actionError.value = null
   try {
     await projectsStore.removeDiagram(diagram.id)
     await load()
   } catch (error) {
-    actionError.value = error instanceof ApiClientError ? error.message : '删除失败'
+    actionError.value =
+      error instanceof ApiClientError ? error.message : t.value.pages.projectDetail.deleteFailed
   }
 }
 
 onMounted(() => void load())
 
-const DIAGRAM_TYPE_LABELS: Record<string, string> = {
-  ER: 'ER 图',
-  UML_CLASS: '类图',
-  UML_USE_CASE: '用例图',
-  UML_SEQUENCE: '时序图',
-  UML_ACTIVITY: '活动图',
-  FLOWCHART: '流程图',
-  DFD: 'DFD',
-  ARCHITECTURE: '架构图',
-  FUNCTIONAL_MODULE: '功能结构图',
-}
+const typeLabels = computed<Record<string, string>>(() => ({
+  ER: t.value.pages.projectDetail.typeEr,
+  UML_CLASS: t.value.pages.projectDetail.typeClass,
+  UML_USE_CASE: t.value.pages.projectDetail.typeUseCase,
+  UML_SEQUENCE: t.value.pages.projectDetail.typeSequence,
+  UML_ACTIVITY: t.value.pages.projectDetail.typeActivity,
+  FLOWCHART: t.value.pages.projectDetail.typeFlowchart,
+  DFD: t.value.pages.projectDetail.typeDfd,
+  ARCHITECTURE: t.value.pages.projectDetail.typeArchitecture,
+  FUNCTIONAL_MODULE: t.value.pages.projectDetail.typeFunctionalModule,
+}))
 
 const DIAGRAM_EDITOR_PATHS: Record<string, string> = {
   ER: '/sql-to-er-diagram',
@@ -87,7 +91,7 @@ const DIAGRAM_EDITOR_PATHS: Record<string, string> = {
 }
 
 function diagramTypeLabel(type: string): string {
-  return DIAGRAM_TYPE_LABELS[type] ?? type
+  return typeLabels.value[type] ?? type
 }
 
 function diagramEditorPath(diagram: DiagramSummary): string {
@@ -99,47 +103,52 @@ function diagramEditorPath(diagram: DiagramSummary): string {
 <template>
   <DiagramLayout>
     <div class="detail">
-      <nav class="detail__crumb" aria-label="面包屑">
-        <RouterLink to="/projects">我的项目</RouterLink>
+      <nav class="detail__crumb" :aria-label="t.pages.projectDetail.breadcrumbAria">
+        <RouterLink to="/projects">{{ t.nav.myProjects }}</RouterLink>
         <span aria-hidden="true">/</span>
         <span>{{ project?.name ?? '…' }}</span>
       </nav>
 
       <header class="detail__head">
         <div>
-          <h1 class="detail__title">{{ project?.name ?? '项目' }}</h1>
+          <h1 class="detail__title">{{ project?.name ?? t.pages.projectDetail.fallbackTitle }}</h1>
           <p v-if="project" class="detail__subtitle">
-            {{ diagrams.length }} 张图表 · 创建于 {{ formatDate(project.createdAt) }}
+            {{ diagrams.length }} {{ t.common.diagramCountUnit }} · {{ t.common.createdPrefix }}
+            {{ formatDate(project.createdAt) }}
           </p>
         </div>
-        <DsButton variant="secondary" size="sm" href="/sql-to-er-diagram" external
-          >去工作台新建</DsButton
-        >
+        <DsButton variant="secondary" size="sm" href="/sql-to-er-diagram" external>{{
+          t.pages.projectDetail.openWorkbench
+        }}</DsButton>
       </header>
 
-      <div v-if="loading" class="detail__state">加载中…</div>
+      <div v-if="loading" class="detail__state">{{ t.common.loading }}</div>
       <div v-else-if="loadError !== null" class="detail__state detail__state--error">
         {{ loadError }}
-        <RouterLink to="/projects" class="detail__back">返回项目列表</RouterLink>
+        <RouterLink to="/projects" class="detail__back">{{
+          t.pages.projectDetail.backToList
+        }}</RouterLink>
       </div>
 
       <template v-else>
         <p v-if="actionError" class="detail__error" role="alert">{{ actionError }}</p>
 
         <div v-if="diagrams.length === 0" class="detail__state">
-          项目内还没有图表。在工作台生成后选择「保存到云端」即可归入本项目。
+          {{ t.pages.projectDetail.empty }}
         </div>
 
         <ul v-else class="detail__list">
           <li v-for="diagram in diagrams" :key="diagram.id" class="detail__item">
             <RouterLink :to="diagramEditorPath(diagram)" class="detail__item-main">
               <span class="detail__item-title">{{ diagram.title }}</span>
-              <span class="detail__item-meta">更新于 {{ formatDate(diagram.updatedAt) }}</span>
+              <span class="detail__item-meta"
+                >{{ t.common.updatedPrefix }} {{ formatDate(diagram.updatedAt) }}</span
+              >
             </RouterLink>
             <div class="detail__item-side">
               <DsTag>{{ diagramTypeLabel(diagram.type) }}</DsTag>
               <button type="button" class="detail__item-danger" @click="handleDelete(diagram)">
-                删除
+                {{ t.common.delete }}
               </button>
             </div>
           </li>

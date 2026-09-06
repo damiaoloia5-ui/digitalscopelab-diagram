@@ -8,6 +8,7 @@ import { DsButton, DsDialog, DsInput, DsTag } from '@digitalscopelab/ui'
 import { tracker } from '@digitalscopelab/analytics'
 
 import { api } from '@/api'
+import { useI18n } from '@/locales'
 import { useUserStore } from '@/stores/user'
 
 /**
@@ -15,6 +16,7 @@ import { useUserStore } from '@/stores/user'
  * 微信在 Mock 渠道下提供"模拟扫码确认"按钮（服务端仅在非生产环境挂载该入口）。
  */
 
+const { t } = useI18n()
 type LoginTab = 'sms' | 'password' | 'wechat'
 
 const props = defineProps<{ open: boolean }>()
@@ -88,12 +90,12 @@ function switchTab(next: LoginTab): void {
 function toApiClientError(error: unknown): ApiClientError {
   return error instanceof ApiClientError
     ? error
-    : new ApiClientError('UNKNOWN', '登录失败，请稍后重试', 0)
+    : new ApiClientError('UNKNOWN', t.value.auth.loginFailed, 0)
 }
 
 async function handleSendCode(): Promise<void> {
   if (!phoneValid.value) {
-    phoneError.value = '请输入正确的手机号'
+    phoneError.value = t.value.auth.invalidPhone
     return
   }
   phoneError.value = undefined
@@ -208,7 +210,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <DsDialog :open="open" title="登录 DigitalScopeLab" :width="400" @close="handleClose">
+  <DsDialog :open="open" :title="t.dialog.login.title" :width="400" @close="handleClose">
     <div class="login">
       <div class="login__tabs" role="tablist">
         <button
@@ -219,7 +221,7 @@ onBeforeUnmount(() => {
           :class="{ 'login__tab--active': tab === 'sms' }"
           @click="switchTab('sms')"
         >
-          短信验证码
+          {{ t.dialog.login.tabSms }}
         </button>
         <button
           type="button"
@@ -229,7 +231,7 @@ onBeforeUnmount(() => {
           :class="{ 'login__tab--active': tab === 'password' }"
           @click="switchTab('password')"
         >
-          手机密码
+          {{ t.dialog.login.tabPassword }}
         </button>
         <button
           type="button"
@@ -239,16 +241,16 @@ onBeforeUnmount(() => {
           :class="{ 'login__tab--active': tab === 'wechat' }"
           @click="switchTab('wechat')"
         >
-          微信扫码
+          {{ t.dialog.login.tabWechat }}
         </button>
       </div>
 
       <form v-if="tab !== 'wechat'" class="login__form" @submit.prevent="handleLogin">
         <DsInput
           v-model="phone"
-          label="手机号"
+          :label="t.auth.phone"
           type="tel"
-          placeholder="11 位手机号"
+          :placeholder="t.auth.phonePlaceholder"
           :maxlength="11"
           :error="phoneError"
           autocomplete="tel"
@@ -257,8 +259,8 @@ onBeforeUnmount(() => {
         <div v-if="tab === 'sms'" class="login__field">
           <DsInput
             v-model="smsCode"
-            label="验证码"
-            placeholder="6 位数字"
+            :label="t.auth.code"
+            :placeholder="t.auth.codePlaceholder"
             :maxlength="6"
             autocomplete="one-time-code"
           />
@@ -270,10 +272,10 @@ onBeforeUnmount(() => {
           >
             {{
               resendCountdown > 0
-                ? `${resendCountdown}s 后重发`
+                ? t.auth.resendIn.replace('{s}', String(resendCountdown))
                 : sending
-                  ? '发送中…'
-                  : '获取验证码'
+                  ? t.auth.sending
+                  : t.auth.getCode
             }}
           </button>
         </div>
@@ -281,9 +283,9 @@ onBeforeUnmount(() => {
         <DsInput
           v-else
           v-model="password"
-          label="密码"
+          :label="t.auth.password"
           type="password"
-          placeholder="至少 8 位，含字母和数字"
+          :placeholder="t.auth.passwordPlaceholder"
           :maxlength="128"
           autocomplete="current-password"
         />
@@ -295,11 +297,11 @@ onBeforeUnmount(() => {
           class="login__submit"
           :disabled="tab === 'sms' ? !canSubmitSms : !canSubmitPassword"
         >
-          {{ submitting ? '登录中…' : '登录 / 注册' }}
+          {{ submitting ? t.auth.signingIn : t.auth.loginOrRegister }}
         </DsButton>
 
         <p class="login__hint">
-          未注册的手机号验证通过后将自动创建账户；当前环境使用 Mock 短信通道。
+          {{ t.dialog.login.hint }}
         </p>
       </form>
 
@@ -341,20 +343,20 @@ onBeforeUnmount(() => {
             />
             <path d="M36 36h8v8h-8zM48 48h10v10H48z" fill="currentColor" opacity="0.5" />
           </svg>
-          <span v-else class="login__qr-loading">{{ wechatLoading ? '生成中…' : '' }}</span>
+          <span v-else class="login__qr-loading">{{ wechatLoading ? t.auth.generating : '' }}</span>
         </div>
 
         <template v-if="wechatQr !== null">
-          <p class="login__wechat-tip">请使用微信扫描二维码</p>
+          <p class="login__wechat-tip">{{ t.dialog.login.wechatTip }}</p>
           <code class="login__wechat-ticket" :title="wechatQr.qrPayload">
             {{ wechatQr.ticket.slice(0, 18) }}…
           </code>
-          <DsTag v-if="wechatQr.mock" tone="warning">Mock 渠道 · 未接入真实微信</DsTag>
+          <DsTag v-if="wechatQr.mock" tone="warning">{{ t.dialog.login.mockTag }}</DsTag>
           <DsButton v-if="wechatQr.mock" variant="secondary" size="sm" @click="simulateScanConfirm">
-            模拟扫码确认
+            {{ t.auth.mockConfirm }}
           </DsButton>
           <button type="button" class="login__wechat-refresh" @click="refreshWechat">
-            刷新二维码
+            {{ t.dialog.login.refreshQr }}
           </button>
         </template>
 

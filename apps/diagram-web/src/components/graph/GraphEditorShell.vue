@@ -18,7 +18,9 @@ import SaveToCloudDialog from '@/components/SaveToCloudDialog.vue'
 import GraphCanvas from './GraphCanvas.vue'
 import GraphInspector from './GraphInspector.vue'
 import { provideGraphEditor, useGraphEditorContext } from '@/composables/graph-editor-context'
+import { GRAPH_TYPE_PREFIX, useGraphTypeLabel } from '@/composables/graph-type-label'
 import { graphTypeConfig } from '@/graph/type-config'
+import { useI18n } from '@/locales'
 import {
   buildExportSvg,
   computeGraphBounds,
@@ -38,7 +40,19 @@ provideGraphEditor(editor)
 
 const userStore = useUserStore()
 const route = useRoute()
+const { t, locale } = useI18n()
+const gt = useGraphTypeLabel()
 const config = computed(() => graphTypeConfig(props.diagramType))
+const typePrefix = computed(() => GRAPH_TYPE_PREFIX[props.diagramType])
+
+/** 图种词条（title/sourceLabel 等来自 graphType.*，回退 type-config 原值） */
+const configTitle = computed(() => gt.label(`${typePrefix.value}.title`, config.value.title))
+const configSourceLabel = computed(() =>
+  gt.label(`${typePrefix.value}.sourceLabel`, config.value.sourceLabel),
+)
+const configSourcePlaceholder = computed(() =>
+  gt.label(`${typePrefix.value}.sourcePlaceholder`, config.value.sourcePlaceholder),
+)
 
 /** 工作台副标题统一口径：生成型图种引导输入源；手绘型引导调色板/示例 */
 const MANUAL_TYPES = new Set([
@@ -50,8 +64,8 @@ const MANUAL_TYPES = new Set([
 ])
 const workbenchSubtitle = computed(() =>
   MANUAL_TYPES.has(props.diagramType)
-    ? '从调色板添加元素并连线，或打开示例模板开始'
-    : `粘贴${config.value.sourceLabel}生成，或从空白画布开始`,
+    ? t.value.editor.subtitleManual
+    : t.value.editor.subtitleGenerate.replace('{source}', configSourceLabel.value),
 )
 const loginOpen = ref(false)
 const saveCloudOpen = ref(false)
@@ -65,18 +79,31 @@ const canvasRef = ref<InstanceType<typeof GraphCanvas> | null>(null)
 const panelCollapsed = ref(false)
 const draftTime = computed(() => {
   const savedAt = editor.pendingDraft?.savedAt
-  return savedAt === undefined ? '' : new Date(savedAt).toLocaleString('zh-CN')
+  return savedAt === undefined
+    ? ''
+    : new Date(savedAt).toLocaleString(locale.value === 'zh-CN' ? 'zh-CN' : 'en-US')
 })
 
 const connectionPrompt = computed(() => {
   const pending = editor.pendingConnection
   if (pending === null) return null
-  const label =
+  const fallback =
     config.value.connectionKinds.find((entry) => entry.kind === pending.kind)?.label ?? pending.kind
+  const label = gt.label(`${typePrefix.value}.connection.${pending.kind}`, fallback)
   return pending.sourceElementId === ''
-    ? `添加${label}：点击源元素`
-    : `添加${label}：点击目标元素（点空白取消）`
+    ? t.value.editor.connectPromptSource.replace('{label}', label)
+    : t.value.editor.connectPromptTarget.replace('{label}', label)
 })
+
+/** 调色板/连线种类标签（graphType.* 回退原值） */
+function kindLabel(kind: string, fallback: string): string {
+  return gt.label(`${typePrefix.value}.palette.${kind}`, fallback)
+}
+
+/** 连线按钮短标签：去掉括注（继承（空心三角）→ 继承） */
+function shortLabel(label: string): string {
+  return label.replace(/\s*[（(].*$/, '')
+}
 
 /* ---------------- 生成与模板 ---------------- */
 
@@ -141,7 +168,7 @@ async function onImportFile(event: Event): Promise<void> {
     const error = editor.importDocument(text)
     if (error !== null) importError.value = error
   } catch {
-    importError.value = '读取文件失败'
+    importError.value = t.value.errors.readFileFailed
   } finally {
     input.value = ''
   }
@@ -198,7 +225,7 @@ async function handleExportPng(): Promise<void> {
   try {
     await downloadPng(svgText, exportFilename(document_.metadata.name, 'png'))
   } catch (error) {
-    showExportError(error instanceof Error ? error.message : 'PNG 导出失败')
+    showExportError(error instanceof Error ? error.message : t.value.errors.pngExportFailed)
     return
   }
   tracker().track({ type: 'export_png', props: { diagramType: props.diagramType } })
@@ -268,7 +295,7 @@ function onCloudSaved(diagramId: string): void {
       connectionCount: editor.connectionCount,
     },
   })
-  cloudSavedTip.value = '已保存到云端 ✓'
+  cloudSavedTip.value = t.value.dialog.saveCloud.savedTip
   setTimeout(() => (cloudSavedTip.value = null), 2400)
   void editor.loadCloudDiagram(diagramId)
 }
@@ -284,7 +311,9 @@ async function handleSaveCloud(): Promise<void> {
       type: 'save_cloud',
       props: { mode: 'update', diagramType: props.diagramType },
     })
-    cloudSavedTip.value = ok ? '已保存到云端 ✓' : (editor.cloudError ?? '保存失败')
+    cloudSavedTip.value = ok
+      ? t.value.dialog.saveCloud.savedTip
+      : (editor.cloudError ?? t.value.common.saveFailed)
     setTimeout(() => (cloudSavedTip.value = null), 2400)
     return
   }
@@ -337,13 +366,15 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       <aside class="workbench__panel">
         <header class="workbench__panel-head">
           <div>
-            <h1 class="workbench__title">{{ config.title }}工作台</h1>
+            <h1 class="workbench__title">
+              {{ t.editor.workbenchTitle.replace('{title}', configTitle) }}
+            </h1>
             <p class="workbench__subtitle">{{ workbenchSubtitle }}</p>
           </div>
           <button
             type="button"
             class="workbench__collapse"
-            :title="panelCollapsed ? '展开面板' : '收起面板'"
+            :title="panelCollapsed ? t.editor.expandPanel : t.editor.collapsePanel"
             @click="panelCollapsed = !panelCollapsed"
           >
             {{ panelCollapsed ? '»' : '«' }}
@@ -351,10 +382,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
         </header>
 
         <div v-if="editor.pendingDraft !== null" class="workbench__draft-banner" role="status">
-          <span>检测到 {{ draftTime }} 的未完成草稿</span>
+          <span>{{ t.editor.draftFound.replace('{time}', draftTime) }}</span>
           <span class="workbench__draft-actions">
-            <button type="button" @click="restoreAndTrack()">恢复</button>
-            <button type="button" @click="editor.discardDraft()">忽略</button>
+            <button type="button" @click="restoreAndTrack()">{{ t.editor.restore }}</button>
+            <button type="button" @click="editor.discardDraft()">{{ t.editor.discard }}</button>
           </span>
         </div>
 
@@ -363,7 +394,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
             v-model="editor.source"
             class="workbench__textarea"
             spellcheck="false"
-            :placeholder="config.sourcePlaceholder"
+            :placeholder="configSourcePlaceholder"
           ></textarea>
         </div>
 
@@ -386,20 +417,36 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
             :disabled="editor.source.trim().length === 0 || editor.generating"
             @click="generate"
           >
-            {{ editor.generating ? '生成中…' : `生成${config.title}` }}
+            {{
+              editor.generating
+                ? t.editor.generating
+                : t.editor.generate.replace('{title}', configTitle)
+            }}
           </DsButton>
-          <DsButton variant="ghost" size="sm" @click="fillSampleSource">填充示例源</DsButton>
-          <DsButton variant="ghost" size="sm" @click="startBlank">空白画布</DsButton>
-          <DsButton variant="ghost" size="sm" @click="loadSampleDocument">示例文档</DsButton>
+          <DsButton variant="ghost" size="sm" @click="fillSampleSource">
+            {{ t.editor.fillSampleSource }}
+          </DsButton>
+          <DsButton variant="ghost" size="sm" @click="startBlank">{{
+            t.editor.blankCanvas
+          }}</DsButton>
+          <DsButton variant="ghost" size="sm" @click="loadSampleDocument">
+            {{ t.editor.sampleDocument }}
+          </DsButton>
         </div>
 
         <div v-if="editor.hasResult" class="workbench__cloud">
           <DsButton size="sm" :disabled="editor.cloudSaving" @click="handleSaveCloud">
             {{
-              editor.cloudSaving ? '保存中…' : editor.cloudDiagram !== null ? '保存' : '保存到云端'
+              editor.cloudSaving
+                ? t.common.saving
+                : editor.cloudDiagram !== null
+                  ? t.common.save
+                  : t.editor.saveToCloud
             }}
           </DsButton>
-          <DsButton variant="ghost" size="sm" @click="triggerImport">导入 JSON</DsButton>
+          <DsButton variant="ghost" size="sm" @click="triggerImport">
+            {{ t.editor.importJson }}
+          </DsButton>
           <span v-if="cloudSavedTip" class="workbench__cloud-tip">{{ cloudSavedTip }}</span>
           <span v-else-if="editor.cloudError" class="workbench__cloud-error">{{
             editor.cloudError
@@ -411,8 +458,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       <main class="workbench__main">
         <header class="toolbar">
           <div class="toolbar__group">
-            <button type="button" :disabled="!editor.canUndo" @click="editor.undo()">撤销</button>
-            <button type="button" :disabled="!editor.canRedo" @click="editor.redo()">重做</button>
+            <button type="button" :disabled="!editor.canUndo" @click="editor.undo()">
+              {{ t.editor.undo }}
+            </button>
+            <button type="button" :disabled="!editor.canRedo" @click="editor.redo()">
+              {{ t.editor.redo }}
+            </button>
           </div>
           <div class="toolbar__group">
             <button
@@ -420,13 +471,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
               :disabled="!editor.hasResult || editor.layoutRunning"
               @click="editor.applyAutoLayout()"
             >
-              {{ editor.layoutRunning ? '布局中…' : '自动布局' }}
+              {{ editor.layoutRunning ? t.editor.layoutRunning : t.editor.autoLayout }}
             </button>
             <button type="button" :disabled="!editor.hasResult" @click="editor.fitView()">
-              适应画布
+              {{ t.editor.fitCanvas }}
             </button>
             <button type="button" :disabled="!editor.hasResult" @click="editor.resetView()">
-              重置视图
+              {{ t.editor.resetView }}
             </button>
             <button
               type="button"
@@ -434,7 +485,11 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
                 editor.setDirection(editor.document?.settings.direction === 'LR' ? 'TB' : 'LR')
               "
             >
-              方向：{{ editor.document?.settings.direction === 'LR' ? '横向' : '纵向' }}
+              {{
+                editor.document?.settings.direction === 'LR'
+                  ? t.editor.directionHorizontal
+                  : t.editor.directionVertical
+              }}
             </button>
             <label class="toolbar__check">
               <input
@@ -442,19 +497,23 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
                 :checked="editor.document?.settings.snapToGrid ?? true"
                 @change="editor.setSnapToGrid(eventChecked($event))"
               />
-              吸附网格
+              {{ t.editor.snapToGrid }}
             </label>
           </div>
           <div v-if="editor.hasResult" class="toolbar__group">
-            <button type="button" @click="handleExportPng">导出 PNG</button>
-            <button type="button" @click="handleExportSvg">导出 SVG</button>
-            <button type="button" @click="handleExportJson">导出 JSON</button>
+            <button type="button" @click="handleExportPng">{{ t.editor.exportPng }}</button>
+            <button type="button" @click="handleExportSvg">{{ t.editor.exportSvg }}</button>
+            <button type="button" @click="handleExportJson">{{ t.editor.exportJson }}</button>
             <span v-if="exportError !== null" class="toolbar__export-error" role="alert">{{
               exportError
             }}</span>
           </div>
           <div class="toolbar__meta">
-            <span v-if="editor.document !== null" class="toolbar__name" title="点击重命名">
+            <span
+              v-if="editor.document !== null"
+              class="toolbar__name"
+              :title="t.editor.renameHint"
+            >
               <input
                 class="toolbar__name-input"
                 :value="editor.document.metadata.name"
@@ -464,7 +523,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
             <select
               v-if="diagramType === 'DFD' && editor.document !== null"
               class="toolbar__dfd-level"
-              title="DFD 层级"
+              :title="t.editor.dfdLevel"
               :value="editor.document.metadata.dfdLevel ?? 0"
               @change="setDfdLevel($event)"
             >
@@ -472,9 +531,11 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
               <option :value="1">Level 1</option>
               <option :value="2">Level 2</option>
             </select>
-            <span class="toolbar__count"
-              >元素 {{ editor.elementCount }} · 连线 {{ editor.connectionCount }}</span
-            >
+            <span class="toolbar__count">{{
+              t.editor.countSummary
+                .replace('{elements}', String(editor.elementCount))
+                .replace('{connections}', String(editor.connectionCount))
+            }}</span>
           </div>
         </header>
 
@@ -482,17 +543,17 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           {{ connectionPrompt }}
         </div>
 
-        <div class="palette" role="toolbar" aria-label="元素调色板">
+        <div class="palette" role="toolbar" :aria-label="t.editor.paletteAria">
           <button
             v-for="item in config.palette"
             :key="item.kind"
             type="button"
             class="palette__item"
-            :title="`添加${item.label}`"
+            :title="t.editor.addKind.replace('{label}', kindLabel(item.kind, item.label))"
             @click="onPaletteClick(item.kind)"
           >
             <span class="palette__glyph">{{ item.glyph }}</span>
-            <span class="palette__label">{{ item.label }}</span>
+            <span class="palette__label">{{ kindLabel(item.kind, item.label) }}</span>
           </button>
           <span class="palette__divider" aria-hidden="true"></span>
           <button
@@ -500,17 +561,25 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
             :key="`c-${item.kind}`"
             type="button"
             class="palette__item"
-            :title="item.label"
+            :title="gt.label(`${typePrefix}.connection.${item.kind}`, item.label)"
             @click="editor.beginConnection(item.kind)"
           >
             <span class="palette__glyph">→</span>
-            <span class="palette__label">{{ item.label.split('（')[0] }}</span>
+            <span class="palette__label">{{
+              shortLabel(gt.label(`${typePrefix}.connection.${item.kind}`, item.label))
+            }}</span>
           </button>
         </div>
 
         <div class="canvas-host">
           <div v-if="editor.document === null" class="canvas-empty">
-            <p>从左侧粘贴{{ config.sourceLabel }}生成{{ config.title }}，或点击调色板从空白开始</p>
+            <p>
+              {{
+                t.editor.canvasEmptyGenerate
+                  .replace('{source}', configSourceLabel)
+                  .replace('{title}', configTitle)
+              }}
+            </p>
           </div>
           <GraphCanvas v-else ref="canvasRef" :diagram-type="diagramType" />
         </div>
@@ -524,11 +593,11 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           >
             {{ issue.message }}
           </span>
-          <span v-if="editor.validationIssues.length === 0" class="issue issue--ok"
-            >校验通过 ✓</span
-          >
+          <span v-if="editor.validationIssues.length === 0" class="issue issue--ok">{{
+            t.editor.validationOk
+          }}</span>
           <span v-if="editor.validationIssues.length > 6" class="issue issue--info">
-            另有 {{ editor.validationIssues.length - 6 }} 条提示
+            {{ t.editor.moreIssues.replace('{count}', String(editor.validationIssues.length - 6)) }}
           </span>
         </footer>
       </main>

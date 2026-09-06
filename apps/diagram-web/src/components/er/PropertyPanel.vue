@@ -16,6 +16,7 @@ import {
 import { DsButton, DsInput } from '@digitalscopelab/ui'
 
 import { useEditorStore } from '@/stores/editor'
+import { useI18n } from '@/locales'
 
 /**
  * 属性面板（R5：v2 语义模型编辑）。
@@ -24,6 +25,7 @@ import { useEditorStore } from '@/stores/editor'
  */
 
 const editor = useEditorStore()
+const { t } = useI18n()
 
 const form = reactive({ name: '', comment: '' })
 
@@ -118,11 +120,11 @@ function removeEntity(): void {
 <template>
   <aside v-if="editor.selectedEntity !== null" class="props">
     <header class="props__head">
-      <h2 class="props__title">实体属性</h2>
+      <h2 class="props__title">{{ t.graphType['er.entityProperties'] }}</h2>
       <button
         type="button"
         class="props__close"
-        aria-label="关闭属性面板"
+        :aria-label="t.editor.closeProperties"
         @click="editor.selectNode(null)"
       >
         ×
@@ -130,31 +132,43 @@ function removeEntity(): void {
     </header>
 
     <div class="props__body">
-      <DsInput v-model="form.name" label="表名" :maxlength="64" @change="commitName" />
+      <DsInput
+        v-model="form.name"
+        :label="t.graphType['er.tableName']"
+        :maxlength="64"
+        @change="commitName"
+      />
 
       <div class="props__field">
-        <span class="props__label">注释</span>
+        <span class="props__label">{{ t.graphType['er.comment'] }}</span>
         <input
           v-model="form.comment"
           class="props__input"
           type="text"
-          placeholder="表的业务含义"
+          :placeholder="t.graphType['er.commentPlaceholder']"
           maxlength="200"
           @change="commitComment"
         />
       </div>
 
       <div class="props__field props__field--row">
-        <span class="props__label">弱实体（Chen 双矩形）</span>
+        <span class="props__label">{{ t.graphType['er.weakEntity'] }}</span>
         <label class="props__switch">
           <input type="checkbox" :checked="editor.selectedEntity.weak" @change="toggleWeak" />
-          <span>{{ editor.selectedEntity.weak ? '是' : '否' }}</span>
+          <span>{{ editor.selectedEntity.weak ? t.common.yes : t.common.no }}</span>
         </label>
       </div>
 
       <div class="props__section-head">
-        <span class="props__label">字段（{{ editor.selectedEntity.fields.length }}）</span>
-        <DsButton variant="secondary" size="sm" @click="addField">+ 字段</DsButton>
+        <span class="props__label">{{
+          t.graphType['er.fieldsCount'].replace(
+            '{count}',
+            String(editor.selectedEntity.fields.length),
+          )
+        }}</span>
+        <DsButton variant="secondary" size="sm" @click="addField">
+          {{ t.graphType['er.addField'] }}
+        </DsButton>
       </div>
 
       <ul class="props__fields">
@@ -180,7 +194,7 @@ function removeEntity(): void {
             />
           </div>
           <div class="props__field-flags">
-            <label class="props__flag" title="主键">
+            <label class="props__flag" :title="t.graphType['er.primaryKey']">
               <input
                 type="checkbox"
                 :checked="field.primaryKey"
@@ -192,7 +206,7 @@ function removeEntity(): void {
                 "
               />PK
             </label>
-            <label class="props__flag" title="唯一">
+            <label class="props__flag" :title="t.graphType['er.unique']">
               <input
                 type="checkbox"
                 :checked="field.unique"
@@ -201,7 +215,7 @@ function removeEntity(): void {
                 "
               />UQ
             </label>
-            <label class="props__flag" title="可空">
+            <label class="props__flag" :title="t.graphType['er.nullable']">
               <input
                 type="checkbox"
                 :checked="field.nullable"
@@ -214,17 +228,19 @@ function removeEntity(): void {
             <button
               type="button"
               class="props__field-remove"
-              title="删除字段（连带关系）"
+              :title="t.graphType['er.removeField']"
               @click="removeField(field)"
             >
-              删除
+              {{ t.common.delete }}
             </button>
           </div>
         </li>
       </ul>
 
       <div class="props__danger">
-        <DsButton variant="ghost" size="sm" @click="removeEntity">删除整个实体</DsButton>
+        <DsButton variant="ghost" size="sm" @click="removeEntity">
+          {{ t.graphType['er.removeEntity'] }}
+        </DsButton>
       </div>
     </div>
   </aside>

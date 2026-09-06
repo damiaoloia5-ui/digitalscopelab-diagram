@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 
 import { tracker } from '@digitalscopelab/analytics'
 import { DsButton } from '@digitalscopelab/ui'
 
 import DiagramLayout from '@/layouts/DiagramLayout.vue'
+import { useI18n } from '@/locales'
 
 /**
  * DigitalScope Diagram 产品首页（落地页）。
  * 信息架构：Hero（产品定位 + CTA）→ 图种矩阵（三组十图）→ 生成方式说明 → 能力说明。
  * 原则：像正式产品页，不像开发汇报页——不放技术栈、不放 API 状态、不放阶段标签。
  */
+
+const { t } = useI18n()
 
 interface ToolEntry {
   id: string
@@ -38,114 +41,57 @@ function scrollToTools(): void {
   document.querySelector('#tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
-const toolGroups: ToolGroup[] = [
-  {
-    id: 'database',
-    title: '数据库设计',
-    subtitle: '从建表语句到实体关系模型',
-    tools: [
-      {
-        id: 'sql-to-er',
-        title: 'ER 实体关系图',
-        description:
-          '粘贴 MySQL 建表语句，自动生成实体关系图。外键、主键、中文注释全保留；支持鸦脚与陈氏双表示法。',
-        to: '/sql-to-er-diagram',
-        mode: 'generate',
-        modeLabel: 'SQL 生成',
-      },
-    ],
-  },
-  {
-    id: 'uml',
-    title: 'UML 建模',
-    subtitle: '面向对象分析与设计的标准图',
-    tools: [
-      {
-        id: 'uml-class',
-        title: 'UML 类图',
-        description:
-          '粘贴 Java 源码，自动生成类图：类/接口/枚举、可见性、继承/实现/关联/依赖关系完整识别。',
-        to: '/diagram/uml-class',
-        mode: 'generate',
-        modeLabel: 'Java 生成',
-      },
-      {
-        id: 'uml-use-case',
-        title: 'UML 用例图',
-        description:
-          '角色、用例、系统边界与 «include»/«extend»/泛化关系，边界自动包络，附选课系统示例模板。',
-        to: '/diagram/uml-use-case',
-        mode: 'manual',
-        modeLabel: '编辑器',
-      },
-      {
-        id: 'uml-sequence',
-        title: 'UML 时序图',
-        description:
-          '书写简洁的交互脚本生成时序图：参与者生命线、消息顺序、激活条与 alt/opt/loop 片段。',
-        to: '/diagram/uml-sequence',
-        mode: 'generate',
-        modeLabel: '脚本生成',
-      },
-      {
-        id: 'uml-activity',
-        title: 'UML 活动图',
-        description: '初始/决策/分叉/汇合/终点与守卫条件，支持泳道分带，附用户注册流程示例模板。',
-        to: '/diagram/uml-activity',
-        mode: 'manual',
-        modeLabel: '编辑器',
-      },
-    ],
-  },
-  {
-    id: 'software-design',
-    title: '软件设计',
-    subtitle: '流程、数据与架构的表达',
-    tools: [
-      {
-        id: 'flowchart',
-        title: '流程图',
-        description: '书写流程脚本生成标准流程图：起止/过程/决策/输入输出符号与分支标签清晰规整。',
-        to: '/diagram/flowchart',
-        mode: 'generate',
-        modeLabel: '脚本生成',
-      },
-      {
-        id: 'dfd',
-        title: '数据流图（DFD）',
-        description: 'Yourdon/DeMarco 标准：外部实体、过程、数据存储与数据流，内置非法直连校验。',
-        to: '/diagram/dfd',
-        mode: 'manual',
-        modeLabel: '编辑器',
-      },
-      {
-        id: 'architecture',
-        title: '架构图',
-        description:
-          '20 种预置组件与自定义组件、分组分层边界、协议标注（HTTPS/REST/SQL），附三层示例模板。',
-        to: '/diagram/architecture',
-        mode: 'manual',
-        modeLabel: '编辑器',
-      },
-      {
-        id: 'functional-module',
-        title: '功能结构图',
-        description:
-          '系统-模块-子模块-功能层级树（课设/毕设常用），树形布局、环预防校验，附学生管理系统示例。',
-        to: '/diagram/functional-module',
-        mode: 'manual',
-        modeLabel: '编辑器',
-      },
-    ],
-  },
-]
+const toolGroups = computed<ToolGroup[]>(() => {
+  const h = t.value.pages.home
+  const entry = (
+    id: string,
+    to: string,
+    mode: 'generate' | 'manual',
+    e: { title: string; description: string; mode: string },
+  ): ToolEntry => ({ id, to, mode, title: e.title, description: e.description, modeLabel: e.mode })
+  return [
+    {
+      id: 'database',
+      title: h.groups.database.title,
+      subtitle: h.groups.database.subtitle,
+      tools: [entry('sql-to-er', '/sql-to-er-diagram', 'generate', { ...h.entries.sqlToEr })],
+    },
+    {
+      id: 'uml',
+      title: h.groups.uml.title,
+      subtitle: h.groups.uml.subtitle,
+      tools: [
+        entry('uml-class', '/diagram/uml-class', 'generate', { ...h.entries.umlClass }),
+        entry('uml-use-case', '/diagram/uml-use-case', 'manual', { ...h.entries.umlUseCase }),
+        entry('uml-sequence', '/diagram/uml-sequence', 'generate', { ...h.entries.umlSequence }),
+        entry('uml-activity', '/diagram/uml-activity', 'manual', { ...h.entries.umlActivity }),
+      ],
+    },
+    {
+      id: 'software-design',
+      title: h.groups.softwareDesign.title,
+      subtitle: h.groups.softwareDesign.subtitle,
+      tools: [
+        entry('flowchart', '/diagram/flowchart', 'generate', { ...h.entries.flowchart }),
+        entry('dfd', '/diagram/dfd', 'manual', { ...h.entries.dfd }),
+        entry('architecture', '/diagram/architecture', 'manual', { ...h.entries.architecture }),
+        entry('functional-module', '/diagram/functional-module', 'manual', {
+          ...h.entries.functionalModule,
+        }),
+      ],
+    },
+  ]
+})
 
-const capabilities = [
-  { title: '在线编辑', description: '拖拽、缩放、选中、检查器编辑，全部操作可撤销重做' },
-  { title: '自动布局', description: '一键整理：层级/树形/泳道专用算法，连线避障不穿节点' },
-  { title: '导出', description: '矢量 SVG、高清 PNG（2x）、JSON 文档格式互换' },
-  { title: '云端保存', description: '无需登录即可开始绘图，登录后可保存到云端项目' },
-]
+const capabilities = computed(() => {
+  const c = t.value.pages.home.caps
+  return [
+    { title: c.onlineEditing.title, description: c.onlineEditing.description },
+    { title: c.autoLayout.title, description: c.autoLayout.description },
+    { title: c.export.title, description: c.export.description },
+    { title: c.cloudSave.title, description: c.cloudSave.description },
+  ]
+})
 </script>
 
 <template>
@@ -154,26 +100,27 @@ const capabilities = [
     <section class="hero">
       <div class="hero__inner">
         <h1 class="hero__title">DigitalScope Diagram</h1>
-        <p class="hero__tagline">面向软件工程的在线专业制图工具</p>
+        <p class="hero__tagline">{{ t.pages.home.hero.tagline }}</p>
         <p class="hero__subtitle">
-          覆盖数据库设计、UML 建模与软件设计场景的 9 类 10 种专业图：输入 SQL、Java
-          源码或图表脚本自动生成，或从示例模板开始手工绘制。
+          {{ t.pages.home.hero.subtitle }}
         </p>
         <div class="hero__actions">
-          <DsButton :to="toolGroups[0]?.tools[0]?.to" class="hero__cta">开始绘图</DsButton>
-          <DsButton variant="ghost" class="hero__cta-secondary" @click="scrollToTools"
-            >查看全部图种</DsButton
-          >
+          <DsButton :to="toolGroups[0]?.tools[0]?.to" class="hero__cta">{{
+            t.pages.home.hero.cta
+          }}</DsButton>
+          <DsButton variant="ghost" class="hero__cta-secondary" @click="scrollToTools">{{
+            t.pages.home.hero.ctaSecondary
+          }}</DsButton>
         </div>
-        <p class="hero__hint">无需登录即可开始 · 登录后可保存到云端</p>
+        <p class="hero__hint">{{ t.pages.home.hero.hint }}</p>
       </div>
     </section>
 
     <!-- 图种矩阵 -->
     <section id="tools" class="tools">
       <header class="tools__head">
-        <h2 class="tools__title">支持的图种</h2>
-        <p class="tools__subtitle">每张图都是完整的编辑器：生成或手绘后可继续编辑、校验与导出</p>
+        <h2 class="tools__title">{{ t.pages.home.toolsSection.title }}</h2>
+        <p class="tools__subtitle">{{ t.pages.home.toolsSection.subtitle }}</p>
       </header>
       <div v-for="group in toolGroups" :key="group.id" class="tools__group">
         <div class="tools__group-head">
@@ -189,7 +136,7 @@ const capabilities = [
               </span>
             </div>
             <p class="tool-card__desc">{{ tool.description }}</p>
-            <span class="tool-card__cta">进入工作台 →</span>
+            <span class="tool-card__cta">{{ t.pages.home.toolsSection.openTool }}</span>
           </RouterLink>
         </div>
       </div>
@@ -197,20 +144,18 @@ const capabilities = [
 
     <!-- 生成方式说明 -->
     <section class="modes">
-      <h2 class="modes__title">两种创建方式</h2>
+      <h2 class="modes__title">{{ t.pages.home.modes.title }}</h2>
       <div class="modes__grid">
         <div class="modes__item">
-          <h3 class="modes__item-title">确定性解析生成</h3>
+          <h3 class="modes__item-title">{{ t.pages.home.modes.generateTitle }}</h3>
           <p class="modes__item-desc">
-            粘贴源文本一键生成：MySQL 建表语句 → ER 图；Java 源码 → UML 类图；交互脚本 →
-            时序图；流程脚本 → 流程图。同输入同输出，结果确定可复现。
+            {{ t.pages.home.modes.generateDesc }}
           </p>
         </div>
         <div class="modes__item">
-          <h3 class="modes__item-title">专业手工编辑</h3>
+          <h3 class="modes__item-title">{{ t.pages.home.modes.manualTitle }}</h3>
           <p class="modes__item-desc">
-            用例图、活动图、DFD、架构图、功能结构图从空白画布或示例模板开始：调色板添加元素、
-            连线工具建立关系，检查器编辑属性，实时校验提示。
+            {{ t.pages.home.modes.manualDesc }}
           </p>
         </div>
       </div>
@@ -218,7 +163,7 @@ const capabilities = [
 
     <!-- 能力说明 -->
     <section class="caps">
-      <h2 class="caps__title">编辑器能力</h2>
+      <h2 class="caps__title">{{ t.pages.home.caps.title }}</h2>
       <div class="caps__grid">
         <div v-for="cap in capabilities" :key="cap.title" class="caps__item">
           <h3 class="caps__item-title">{{ cap.title }}</h3>

@@ -7,13 +7,15 @@ import { DsButton, DsCard, DsDialog, DsInput, DsTag } from '@digitalscopelab/ui'
 
 import LoginDialog from '@/components/LoginDialog.vue'
 import { api } from '@/api'
-import { useUserStore } from '@/stores/user'
 import DiagramLayout from '@/layouts/DiagramLayout.vue'
+import { useI18n } from '@/locales'
+import { useUserStore } from '@/stores/user'
 
 /**
  * 账号中心：资料、登录身份（绑定/解绑）、密码。
  */
 
+const { t, locale } = useI18n()
 const userStore = useUserStore()
 
 const loginOpen = ref(false)
@@ -26,11 +28,13 @@ const profileSaving = ref(false)
 const profileSaved = ref(false)
 const profileEditing = ref(false)
 
-const displayNameInitial = computed(() => (userStore.user?.displayName ?? '用').slice(0, 1))
+const displayNameInitial = computed(() =>
+  (userStore.user?.displayName ?? t.value.common.avatarFallback).slice(0, 1),
+)
 const memberSince = computed(() => {
   const createdAt = userStore.user?.createdAt
   if (createdAt === undefined) return ''
-  return new Date(createdAt).toLocaleDateString('zh-CN')
+  return new Date(createdAt).toLocaleDateString(locale.value)
 })
 
 function startEditProfile(): void {
@@ -42,7 +46,7 @@ function startEditProfile(): void {
 async function saveProfile(): Promise<void> {
   const name = profileForm.displayName.trim()
   if (name.length < 1 || name.length > 24) {
-    actionError.value = '昵称需为 1-24 个字符'
+    actionError.value = t.value.pages.account.nicknameInvalid
     return
   }
   profileSaving.value = true
@@ -61,11 +65,11 @@ async function saveProfile(): Promise<void> {
 
 /* ---------- 身份列表 ---------- */
 
-const PROVIDER_LABEL: Record<PublicIdentity['provider'], string> = {
-  PHONE: '手机号',
-  WECHAT: '微信',
-  EMAIL: '邮箱',
-}
+const providerLabels = computed<Record<PublicIdentity['provider'], string>>(() => ({
+  PHONE: t.value.auth.phone,
+  WECHAT: t.value.auth.wechat,
+  EMAIL: t.value.auth.email,
+}))
 
 const bindDialogOpen = ref(false)
 const bindProvider = ref<'PHONE' | 'EMAIL'>('PHONE')
@@ -90,11 +94,11 @@ function openBindDialog(provider: 'PHONE' | 'EMAIL'): void {
 
 async function sendBindCode(): Promise<void> {
   if (bindProvider.value === 'PHONE' && !/^1[3-9]\d{9}$/.test(bindIdentifier.value)) {
-    actionError.value = '请输入正确的手机号'
+    actionError.value = t.value.auth.invalidPhone
     return
   }
   if (bindProvider.value === 'EMAIL' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bindIdentifier.value)) {
-    actionError.value = '请输入正确的邮箱地址'
+    actionError.value = t.value.auth.invalidEmail
     return
   }
   bindSending.value = true
@@ -219,7 +223,9 @@ async function savePassword(): Promise<void> {
     if (passwordHas.value) body.currentPassword = passwordForm.current
     else body.smsCode = passwordForm.code
     await api.put('/api/v1/auth/password', body)
-    passwordMessage.value = passwordHas.value ? '密码已更新' : '密码已设置'
+    passwordMessage.value = passwordHas.value
+      ? t.value.pages.account.passwordUpdatedMsg
+      : t.value.pages.account.passwordSetMsg
     passwordForm.current = ''
     passwordForm.fresh = ''
     passwordForm.code = ''
@@ -234,7 +240,7 @@ async function savePassword(): Promise<void> {
 /* ---------- 通用 ---------- */
 
 function toErrorMessage(error: unknown): string {
-  return error instanceof ApiClientError ? error.message : '操作失败，请稍后重试'
+  return error instanceof ApiClientError ? error.message : t.value.common.operationFailed
 }
 
 onBeforeUnmount(() => {
@@ -246,14 +252,14 @@ onBeforeUnmount(() => {
 <template>
   <DiagramLayout>
     <template v-if="!userStore.initialized">
-      <div class="account-loading">加载中…</div>
+      <div class="account-loading">{{ t.common.loading }}</div>
     </template>
 
     <template v-else-if="!userStore.isLoggedIn">
       <div class="account-empty">
-        <h1 class="account-empty__title">账号中心</h1>
-        <p class="account-empty__desc">登录后可以在这里管理你的身份、密码与资料。</p>
-        <DsButton @click="loginOpen = true">登录 / 注册</DsButton>
+        <h1 class="account-empty__title">{{ t.nav.account }}</h1>
+        <p class="account-empty__desc">{{ t.pages.account.emptyDesc }}</p>
+        <DsButton @click="loginOpen = true">{{ t.auth.loginOrRegister }}</DsButton>
       </div>
       <LoginDialog :open="loginOpen" @close="loginOpen = false" @success="loginOpen = false" />
     </template>
@@ -266,8 +272,14 @@ onBeforeUnmount(() => {
             <div>
               <h1 class="account__name">{{ userStore.user?.displayName }}</h1>
               <p class="account__since">
-                <DsTag>{{ userStore.user?.role === 'ADMIN' ? '管理员' : '成员' }}</DsTag>
-                <span v-if="memberSince">加入于 {{ memberSince }}</span>
+                <DsTag>{{
+                  userStore.user?.role === 'ADMIN'
+                    ? t.pages.account.roleAdmin
+                    : t.pages.account.roleMember
+                }}</DsTag>
+                <span v-if="memberSince"
+                  >{{ t.pages.account.memberSincePrefix }} {{ memberSince }}</span
+                >
               </p>
             </div>
           </div>
@@ -279,28 +291,36 @@ onBeforeUnmount(() => {
           <!-- 资料 -->
           <DsCard class="account__panel">
             <div class="account__panel-head">
-              <h2 class="account__panel-title">资料</h2>
+              <h2 class="account__panel-title">{{ t.pages.account.profile }}</h2>
               <DsButton v-if="!profileEditing" variant="ghost" size="sm" @click="startEditProfile">
-                编辑
+                {{ t.common.edit }}
               </DsButton>
             </div>
             <form v-if="profileEditing" class="account__form" @submit.prevent="saveProfile">
-              <DsInput v-model="profileForm.displayName" label="昵称" :maxlength="24" />
+              <DsInput
+                v-model="profileForm.displayName"
+                :label="t.pages.account.nicknameLabel"
+                :maxlength="24"
+              />
               <div class="account__form-actions">
                 <DsButton type="submit" size="sm" :disabled="profileSaving">
-                  {{ profileSaving ? '保存中…' : '保存' }}
+                  {{ profileSaving ? t.common.saving : t.common.save }}
                 </DsButton>
-                <DsButton variant="ghost" size="sm" @click="profileEditing = false">取消</DsButton>
+                <DsButton variant="ghost" size="sm" @click="profileEditing = false">{{
+                  t.common.cancel
+                }}</DsButton>
               </div>
             </form>
-            <p v-else-if="profileSaved" class="account__panel-text account__panel-ok">已保存 ✓</p>
+            <p v-else-if="profileSaved" class="account__panel-text account__panel-ok">
+              {{ t.common.savedOk }}
+            </p>
             <p v-else class="account__panel-text">{{ userStore.user?.displayName }}</p>
           </DsCard>
 
           <!-- 登录身份 -->
           <DsCard class="account__panel account__panel--wide">
             <div class="account__panel-head">
-              <h2 class="account__panel-title">登录身份</h2>
+              <h2 class="account__panel-title">{{ t.pages.account.identities }}</h2>
               <div class="account__bind-actions">
                 <DsButton
                   v-if="!hasPhone"
@@ -308,7 +328,7 @@ onBeforeUnmount(() => {
                   size="sm"
                   @click="openBindDialog('PHONE')"
                 >
-                  绑定手机号
+                  {{ t.pages.account.bindPhone }}
                 </DsButton>
                 <DsButton
                   v-if="!hasWechat"
@@ -317,7 +337,7 @@ onBeforeUnmount(() => {
                   :disabled="wechatBinding"
                   @click="startWechatBind"
                 >
-                  {{ wechatBinding ? '生成中…' : '绑定微信' }}
+                  {{ wechatBinding ? t.auth.generating : t.pages.account.bindWechat }}
                 </DsButton>
                 <DsButton
                   v-if="!hasEmail"
@@ -325,18 +345,18 @@ onBeforeUnmount(() => {
                   size="sm"
                   @click="openBindDialog('EMAIL')"
                 >
-                  绑定邮箱
+                  {{ t.pages.account.bindEmail }}
                 </DsButton>
               </div>
             </div>
 
             <div v-if="wechatQr !== null" class="account__wechat-box">
               <code class="account__wechat-ticket">{{ wechatQr.ticket.slice(0, 18) }}…</code>
-              <DsTag tone="warning">Mock 渠道</DsTag>
+              <DsTag tone="warning">{{ t.auth.mockChannel }}</DsTag>
               <DsButton variant="secondary" size="sm" @click="simulateWechatConfirm">
-                模拟扫码确认
+                {{ t.auth.mockConfirm }}
               </DsButton>
-              <span class="account__wechat-tip">等待确认…</span>
+              <span class="account__wechat-tip">{{ t.auth.waitingConfirm }}</span>
             </div>
 
             <ul class="account__identities">
@@ -347,10 +367,12 @@ onBeforeUnmount(() => {
               >
                 <div class="account__identity-info">
                   <span class="account__identity-provider">{{
-                    PROVIDER_LABEL[identity.provider]
+                    providerLabels[identity.provider]
                   }}</span>
                   <code class="account__identity-value">{{ identity.identifier }}</code>
-                  <DsTag v-if="identity.hasPassword" tone="info">已设密码</DsTag>
+                  <DsTag v-if="identity.hasPassword" tone="info">{{
+                    t.pages.account.passwordSetTag
+                  }}</DsTag>
                 </div>
                 <button
                   type="button"
@@ -358,40 +380,44 @@ onBeforeUnmount(() => {
                   :data-identity="identity.provider"
                   @click="unbind(identity)"
                 >
-                  解绑
+                  {{ t.pages.account.unbind }}
                 </button>
               </li>
             </ul>
             <p class="account__panel-note">
-              手机号与微信是可登录身份，至少保留一个；展示均已脱敏。
+              {{ t.pages.account.identitiesNote }}
             </p>
           </DsCard>
 
           <!-- 密码 -->
           <DsCard class="account__panel account__panel--wide">
             <div class="account__panel-head">
-              <h2 class="account__panel-title">{{ passwordHas ? '修改密码' : '设置密码' }}</h2>
+              <h2 class="account__panel-title">
+                {{
+                  passwordHas ? t.pages.account.changePassword : t.pages.account.setPasswordTitle
+                }}
+              </h2>
             </div>
             <form class="account__form" @submit.prevent="savePassword">
               <DsInput
                 v-if="passwordHas"
                 v-model="passwordForm.current"
-                label="当前密码"
+                :label="t.pages.account.currentPassword"
                 type="password"
                 :maxlength="128"
                 autocomplete="current-password"
               />
               <template v-else>
                 <p class="account__panel-note">
-                  首次设置密码需要短信验证码（发送到已绑定手机号）。
+                  {{ t.pages.account.passwordSmsNote }}
                 </p>
-                <DsInput v-model="passwordForm.code" label="短信验证码" :maxlength="6" />
+                <DsInput v-model="passwordForm.code" :label="t.auth.smsCodeLabel" :maxlength="6" />
               </template>
               <DsInput
                 v-model="passwordForm.fresh"
-                label="新密码"
+                :label="t.pages.account.newPassword"
                 type="password"
-                placeholder="至少 8 位，含字母和数字"
+                :placeholder="t.auth.passwordPlaceholder"
                 :maxlength="128"
                 autocomplete="new-password"
               />
@@ -401,7 +427,7 @@ onBeforeUnmount(() => {
                   size="sm"
                   :disabled="passwordSaving || passwordForm.fresh.length < 8"
                 >
-                  {{ passwordSaving ? '提交中…' : '保存' }}
+                  {{ passwordSaving ? t.common.submitting : t.common.save }}
                 </DsButton>
                 <span v-if="passwordMessage" class="account__panel-ok">{{ passwordMessage }}</span>
               </div>
@@ -414,20 +440,25 @@ onBeforeUnmount(() => {
   <!-- 绑定手机号 / 邮箱对话框 -->
   <DsDialog
     :open="bindDialogOpen"
-    :title="bindProvider === 'PHONE' ? '绑定手机号' : '绑定邮箱'"
+    :title="bindProvider === 'PHONE' ? t.pages.account.bindPhone : t.pages.account.bindEmail"
     :width="380"
     @close="bindDialogOpen = false"
   >
     <div class="account__bind-dialog">
       <DsInput
         v-model="bindIdentifier"
-        :label="bindProvider === 'PHONE' ? '手机号' : '邮箱'"
+        :label="bindProvider === 'PHONE' ? t.auth.phone : t.auth.email"
         :type="bindProvider === 'PHONE' ? 'tel' : 'email'"
         :maxlength="bindProvider === 'PHONE' ? 11 : 128"
       />
       <div class="account__form">
         <div class="login-field-row">
-          <DsInput v-model="bindCode" label="验证码" placeholder="6 位数字" :maxlength="6" />
+          <DsInput
+            v-model="bindCode"
+            :label="t.auth.code"
+            :placeholder="t.auth.codePlaceholder"
+            :maxlength="6"
+          />
           <button
             type="button"
             class="account__send"
@@ -436,10 +467,10 @@ onBeforeUnmount(() => {
           >
             {{
               bindCountdown > 0
-                ? `${bindCountdown}s 后重发`
+                ? t.auth.resendIn.replace('{s}', String(bindCountdown))
                 : bindSending
-                  ? '发送中…'
-                  : '获取验证码'
+                  ? t.auth.sending
+                  : t.auth.getCode
             }}
           </button>
         </div>
@@ -450,7 +481,7 @@ onBeforeUnmount(() => {
           :disabled="!/^\d{6}$/.test(bindCode) || bindSubmitting"
           @click="confirmBind"
         >
-          {{ bindSubmitting ? '绑定中…' : '确认绑定' }}
+          {{ bindSubmitting ? t.pages.account.binding : t.pages.account.confirmBind }}
         </DsButton>
       </div>
     </div>

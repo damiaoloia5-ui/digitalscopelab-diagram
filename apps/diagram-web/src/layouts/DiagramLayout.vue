@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { publicConfig } from '@/config'
+import { useI18n } from '@/locales'
 import UserMenu from '@/components/UserMenu.vue'
+
+const { t, toggle } = useI18n()
 
 withDefaults(
   defineProps<{
@@ -17,11 +20,14 @@ const mainUrl =
 <template>
   <div class="layout">
     <header class="site-header">
-      <span v-if="publicConfig.environment === 'staging'" class="env-flag" title="Staging 环境"
+      <span
+        v-if="publicConfig.environment === 'staging'"
+        class="env-flag"
+        :title="t.nav.envFlagTitle"
         >STAGING</span
       >
       <div class="ds-container site-header__inner">
-        <RouterLink to="/" class="site-header__brand" aria-label="DigitalScope Diagram 首页">
+        <RouterLink to="/" class="site-header__brand" :aria-label="t.nav.brandAria">
           <span class="site-header__mark" aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
               <circle cx="16" cy="16" r="10" stroke="#0e9f8a" stroke-width="2" />
@@ -36,9 +42,19 @@ const mainUrl =
           </span>
           <span class="site-header__name">Diagram</span>
         </RouterLink>
-        <nav class="site-header__nav" aria-label="站点导航">
-          <RouterLink to="/sql-to-er-diagram" class="site-header__link">SQL → ER 工作台</RouterLink>
-          <a :href="mainUrl" target="_blank" rel="noopener noreferrer">返回主站 ↗</a>
+        <nav class="site-header__nav" :aria-label="t.nav.siteNav">
+          <RouterLink to="/sql-to-er-diagram" class="site-header__link">{{
+            t.nav.sqlToEr
+          }}</RouterLink>
+          <a :href="mainUrl" target="_blank" rel="noopener noreferrer">{{ t.nav.backToMain }}</a>
+          <button
+            type="button"
+            class="locale-toggle"
+            :title="t.common.languageTitle"
+            @click="toggle"
+          >
+            {{ t.common.languageName }}
+          </button>
           <UserMenu />
         </nav>
       </div>
@@ -50,7 +66,7 @@ const mainUrl =
 
     <footer v-if="!fullBleed" class="site-footer">
       <div class="ds-container site-footer__inner">
-        <span>DigitalScope Diagram · DigitalScopeLab 产品矩阵成员</span>
+        <span>{{ t.nav.footer }}</span>
       </div>
     </footer>
   </div>
@@ -110,6 +126,22 @@ main {
   font-size: 14px;
   font-weight: 550;
   color: var(--ds-color-text-secondary);
+}
+
+.locale-toggle {
+  padding: 5px 12px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 8px;
+  background: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ds-color-text-secondary);
+  cursor: pointer;
+}
+
+.locale-toggle:hover {
+  border-color: var(--ds-color-primary);
+  color: var(--ds-color-primary-strong);
 }
 
 .site-footer {

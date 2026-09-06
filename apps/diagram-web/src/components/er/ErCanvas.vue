@@ -9,6 +9,7 @@ import ChenCanvas from './ChenCanvas.vue'
 import ErEdgeView from './ErEdgeView.vue'
 import ErEntityNodeView from './ErEntityNodeView.vue'
 import { useEditorStore } from '@/stores/editor'
+import { useI18n } from '@/locales'
 
 /**
  * ER 画布（R5：v2 store + relational 投影渲染；R7 将按 notation 分支 Chen 渲染器）。
@@ -17,6 +18,7 @@ import { useEditorStore } from '@/stores/editor'
  */
 
 const editor = useEditorStore()
+const { t } = useI18n()
 const root = ref<HTMLElement | null>(null)
 
 const viewportView = computed(() => editor.view)
@@ -280,7 +282,12 @@ function zoomCenter(factor: number): void {
     <!-- Chen 表示法：专用画布（同一语义数据） -->
     <ChenCanvas v-if="editor.notation === 'chen'" class="er-canvas__chen" />
 
-    <svg v-else-if="projection !== null" class="er-canvas__svg" role="img" aria-label="ER 图画布">
+    <svg
+      v-else-if="projection !== null"
+      class="er-canvas__svg"
+      role="img"
+      :aria-label="t.editor.erCanvasAria"
+    >
       <g :transform="transform">
         <ErEdgeView
           v-for="edge in projection.edges"
@@ -319,8 +326,8 @@ function zoomCenter(factor: number): void {
         />
         <path d="M13 20v8h18" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" />
       </svg>
-      <p class="er-canvas__empty-title">画布为空</p>
-      <p class="er-canvas__empty-desc">在左侧粘贴 MySQL 建表语句，点击「生成 ER 图」</p>
+      <p class="er-canvas__empty-title">{{ t.editor.erCanvasEmptyTitle }}</p>
+      <p class="er-canvas__empty-desc">{{ t.editor.erCanvasEmptyDesc }}</p>
     </div>
 
     <!-- 工具条 -->
@@ -328,7 +335,7 @@ function zoomCenter(factor: number): void {
       <button
         type="button"
         class="er-canvas__tool"
-        title="撤销（Ctrl+Z）"
+        :title="t.editor.undoShortcut"
         :disabled="!editor.canUndo"
         @click="editor.undo()"
       >
@@ -337,7 +344,7 @@ function zoomCenter(factor: number): void {
       <button
         type="button"
         class="er-canvas__tool"
-        title="重做（Ctrl+Shift+Z）"
+        :title="t.editor.redoShortcut"
         :disabled="!editor.canRedo"
         @click="editor.redo()"
       >
@@ -347,65 +354,77 @@ function zoomCenter(factor: number): void {
       <button
         type="button"
         class="er-canvas__tool er-canvas__tool--wide"
-        :title="editor.notation === 'relational' ? '切换到 Chen 表示法' : '切换到关系型表示法'"
+        :title="
+          editor.notation === 'relational' ? t.editor.switchToChen : t.editor.switchToRelational
+        "
         @click="editor.setNotation(editor.notation === 'relational' ? 'chen' : 'relational')"
       >
-        {{ editor.notation === 'relational' ? 'Chen 图' : '关系型图' }}
+        {{ editor.notation === 'relational' ? t.editor.chenDiagram : t.editor.relationalDiagram }}
       </button>
       <span class="er-canvas__tool-divider"></span>
       <button
         type="button"
         class="er-canvas__tool er-canvas__tool--wide"
-        title="自动布局（从左到右）"
+        :title="t.editor.autoLayoutLr"
         :disabled="editor.layoutRunning"
         @click="editor.applyAutoLayout('LR')"
       >
-        {{ editor.layoutRunning ? '布局中…' : '整理 ⇢' }}
+        {{ editor.layoutRunning ? t.editor.layoutRunning : `${t.editor.tidy} ⇢` }}
       </button>
       <button
         v-if="editor.notation === 'relational'"
         type="button"
         class="er-canvas__tool er-canvas__tool--wide"
-        title="自动布局（从上到下）"
+        :title="t.editor.autoLayoutTb"
         :disabled="editor.layoutRunning"
         @click="editor.applyAutoLayout('TB')"
       >
-        整理 ⇣
+        {{ t.editor.tidy }} ⇣
       </button>
       <button
         v-else
         type="button"
         class="er-canvas__tool er-canvas__tool--wide"
-        title="陈氏图自动布局"
+        :title="t.editor.chenAutoLayout"
         :disabled="editor.chenLayoutRunning"
         @click="editor.applyChenLayout()"
       >
-        {{ editor.chenLayoutRunning ? '布局中…' : '整理 ◇' }}
+        {{ editor.chenLayoutRunning ? t.editor.layoutRunning : `${t.editor.tidy} ◇` }}
       </button>
       <span class="er-canvas__tool-divider"></span>
-      <button type="button" class="er-canvas__tool" title="缩小" @click="zoomCenter(1 / 1.2)">
+      <button
+        type="button"
+        class="er-canvas__tool"
+        :title="t.editor.zoomOut"
+        @click="zoomCenter(1 / 1.2)"
+      >
         −
       </button>
       <span class="er-canvas__zoom">{{ zoomPercent }}%</span>
-      <button type="button" class="er-canvas__tool" title="放大" @click="zoomCenter(1.2)">
+      <button
+        type="button"
+        class="er-canvas__tool"
+        :title="t.editor.zoomIn"
+        @click="zoomCenter(1.2)"
+      >
         ＋
       </button>
       <span class="er-canvas__tool-divider"></span>
       <button
         type="button"
         class="er-canvas__tool er-canvas__tool--wide"
-        title="适配视图"
+        :title="t.editor.fitView"
         @click="editor.fitView()"
       >
-        适配
+        {{ t.editor.fit }}
       </button>
       <button
         type="button"
         class="er-canvas__tool er-canvas__tool--wide"
-        title="重置视图"
+        :title="t.editor.resetView"
         @click="editor.resetView()"
       >
-        重置
+        {{ t.editor.reset }}
       </button>
     </div>
   </div>

@@ -6,12 +6,14 @@ import type { ProjectSummary } from '@digitalscopelab/types'
 import { DsButton, DsDialog, DsInput } from '@digitalscopelab/ui'
 
 import { api } from '@/api'
+import { useI18n } from '@/locales'
 import { useEditorStore } from '@/stores/editor'
 
 /**
  * 保存到云端对话框：选择项目（或新建）+ 图表标题 → saveAsCloudDiagram。
  */
 
+const { t } = useI18n()
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: []; saved: [diagramId: string] }>()
 
@@ -41,7 +43,8 @@ async function loadProjects(): Promise<void> {
     projects.value = data.items
     if (data.items.length > 0) selectedProjectId.value = data.items[0]?.id ?? ''
   } catch (thrown) {
-    error.value = thrown instanceof ApiClientError ? thrown.message : '项目列表加载失败'
+    error.value =
+      thrown instanceof ApiClientError ? thrown.message : t.value.dialog.saveCloud.loadFailed
   } finally {
     loading.value = false
   }
@@ -58,14 +61,16 @@ async function handleCreateProject(): Promise<void> {
     selectedProjectId.value = project.id
     newProjectName.value = ''
   } catch (thrown) {
-    error.value = thrown instanceof ApiClientError ? thrown.message : '创建项目失败'
+    error.value =
+      thrown instanceof ApiClientError ? thrown.message : t.value.dialog.saveCloud.createFailed
   } finally {
     creatingProject.value = false
   }
 }
 
 async function handleSave(): Promise<void> {
-  const documentTitle = title.value.trim() || editor.document?.metadata.name || '未命名 ER 图'
+  const documentTitle =
+    title.value.trim() || editor.document?.metadata.name || t.value.dialog.saveCloud.untitled
   const ok = await editor.saveAsCloudDiagram(selectedProjectId.value, documentTitle)
   if (ok) {
     const diagramId = editor.cloudDiagram?.id
@@ -73,7 +78,7 @@ async function handleSave(): Promise<void> {
     emit('close')
     if (diagramId !== undefined) emit('saved', diagramId)
   } else {
-    error.value = editor.cloudError ?? '保存失败'
+    error.value = editor.cloudError ?? t.value.common.saveFailed
   }
 }
 
@@ -83,14 +88,16 @@ onMounted(() => {
 </script>
 
 <template>
-  <DsDialog :open="open" title="保存到云端" :width="420" @close="emit('close')">
+  <DsDialog :open="open" :title="t.dialog.saveCloud.title" :width="420" @close="emit('close')">
     <div class="save-cloud">
-      <div v-if="loading" class="save-cloud__hint">加载项目中…</div>
+      <div v-if="loading" class="save-cloud__hint">{{ t.dialog.saveCloud.loadingProjects }}</div>
 
       <template v-else>
         <div class="save-cloud__section">
-          <span class="save-cloud__label">选择项目</span>
-          <div v-if="projects.length === 0" class="save-cloud__empty">还没有项目，先创建一个：</div>
+          <span class="save-cloud__label">{{ t.dialog.saveCloud.selectProject }}</span>
+          <div v-if="projects.length === 0" class="save-cloud__empty">
+            {{ t.dialog.saveCloud.empty }}
+          </div>
           <div v-else class="save-cloud__projects">
             <button
               v-for="project in projects"
@@ -104,29 +111,33 @@ onMounted(() => {
             </button>
           </div>
           <div class="save-cloud__new">
-            <DsInput v-model="newProjectName" placeholder="新项目名称" :maxlength="60" />
+            <DsInput
+              v-model="newProjectName"
+              :placeholder="t.dialog.saveCloud.newProjectPlaceholder"
+              :maxlength="60"
+            />
             <DsButton
               variant="secondary"
               size="sm"
               :disabled="newProjectName.trim().length === 0 || creatingProject"
               @click="handleCreateProject"
             >
-              {{ creatingProject ? '创建中…' : '新建' }}
+              {{ creatingProject ? t.common.creating : t.common.create }}
             </DsButton>
           </div>
         </div>
 
         <DsInput
           v-model="title"
-          label="图表标题"
-          placeholder="如：选课系统 ER 图"
+          :label="t.dialog.saveCloud.diagramTitle"
+          :placeholder="t.dialog.saveCloud.titlePlaceholder"
           :maxlength="60"
         />
 
         <p v-if="error" class="save-cloud__error" role="alert">{{ error }}</p>
 
         <DsButton :disabled="!canSave" @click="handleSave">
-          {{ editor.cloudSaving ? '保存中…' : '保存' }}
+          {{ editor.cloudSaving ? t.common.saving : t.common.save }}
         </DsButton>
       </template>
     </div>

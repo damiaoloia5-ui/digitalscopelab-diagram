@@ -3,12 +3,15 @@ import { parseFlowchartScript } from '@digitalscopelab/diagram-core'
 
 import GraphEditorShell from '@/components/graph/GraphEditorShell.vue'
 import { provideGraphEditor } from '@/composables/graph-editor-context'
+import { useI18n } from '@/locales'
 import { createGraphEditorStore, type ParsedSourceResult } from '@/stores/graph-editor'
 
 /**
  * 流程脚本 → 流程图工作台（F4）。
  * 确定性 DSL：节点声明（start/end/process/decision/input/output/document/connector）+ A --> B[分支]。
  */
+
+const { t } = useI18n()
 
 const useFlowchartEditor = createGraphEditorStore({
   type: 'FLOWCHART',
@@ -20,7 +23,10 @@ const useFlowchartEditor = createGraphEditorStore({
       elements: parsed.elements,
       connections: parsed.connections,
       warnings: parsed.warnings,
-      name: typeof firstName === 'string' ? `流程图 · ${firstName}` : undefined,
+      name:
+        typeof firstName === 'string'
+          ? t.value.pages.flowchart.defaultName.replace('{name}', firstName)
+          : undefined,
     }
   },
 })

@@ -3,9 +3,11 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { DsButton } from '@digitalscopelab/ui'
 
+import { useI18n } from '@/locales'
 import { useUserStore } from '@/stores/user'
 import LoginDialog from './LoginDialog.vue'
 
+const { t } = useI18n()
 const userStore = useUserStore()
 const menuOpen = ref(false)
 const loginOpen = ref(false)
@@ -34,12 +36,14 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
 
 <template>
   <div ref="root" class="user-menu">
-    <DsButton v-if="!userStore.isLoggedIn" size="sm" @click="loginOpen = true">登录</DsButton>
+    <DsButton v-if="!userStore.isLoggedIn" size="sm" @click="loginOpen = true">{{
+      t.nav.login
+    }}</DsButton>
 
     <template v-else>
       <button type="button" class="user-menu__trigger" @click="toggleMenu">
         <span class="user-menu__avatar" aria-hidden="true">
-          {{ (userStore.user?.displayName ?? '用').slice(0, 1) }}
+          {{ (userStore.user?.displayName ?? t.common.avatarFallback).slice(0, 1) }}
         </span>
         <span class="user-menu__name">{{ userStore.user?.displayName }}</span>
       </button>
@@ -58,10 +62,10 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
             role="menuitem"
             @click="menuOpen = false"
           >
-            账号中心
+            {{ t.nav.account }}
           </RouterLink>
           <button type="button" class="user-menu__item" role="menuitem" @click="handleLogout">
-            退出登录
+            {{ t.nav.logout }}
           </button>
         </div>
       </Transition>

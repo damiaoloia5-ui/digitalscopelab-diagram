@@ -5,6 +5,7 @@ import type { ChenGraph } from '@digitalscopelab/diagram-core'
 import { projectChen } from '@digitalscopelab/diagram-core'
 
 import { useEditorStore } from '@/stores/editor'
+import { useI18n } from '@/locales'
 
 /**
  * Chen ER 画布（R7）：矩形/双矩形实体、菱形/双菱形关系、属性椭圆族（key/multivalued/derived/composite）、
@@ -12,6 +13,7 @@ import { useEditorStore } from '@/stores/editor'
  */
 
 const editor = useEditorStore()
+const { t } = useI18n()
 
 const graph = computed<ChenGraph | null>(() => {
   const document = editor.document
@@ -145,7 +147,12 @@ function onWheel(event: WheelEvent): void {
     @pointercancel="onPointerUp"
     @wheel="onWheel"
   >
-    <svg v-if="graph !== null" class="chen-canvas__svg" role="img" aria-label="陈氏 ER 图画布">
+    <svg
+      v-if="graph !== null"
+      class="chen-canvas__svg"
+      role="img"
+      :aria-label="t.editor.chenCanvasAria"
+    >
       <g :transform="transform">
         <!-- 属性连线（derived 虚线） -->
         <line
@@ -269,7 +276,7 @@ function onWheel(event: WheelEvent): void {
       </g>
     </svg>
 
-    <div v-else class="chen-canvas__hint">切换到 Chen 表示法后显示概念模型</div>
+    <div v-else class="chen-canvas__hint">{{ t.editor.chenHint }}</div>
   </div>
 </template>
 

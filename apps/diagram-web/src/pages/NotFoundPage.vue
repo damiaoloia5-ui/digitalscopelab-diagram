@@ -2,15 +2,18 @@
 import { DsNotFound } from '@digitalscopelab/ui'
 
 import DiagramLayout from '@/layouts/DiagramLayout.vue'
+import { useI18n } from '@/locales'
+
+const { t } = useI18n()
 </script>
 
 <template>
   <DiagramLayout>
     <DsNotFound
-      title="页面未找到"
-      description="这个页面还不存在——也许它正在 diagram-core 里被构建。"
+      :title="t.notFound.heading"
+      :description="t.notFound.description"
       link-to="/"
-      link-text="回到 Diagram 入口"
+      :link-text="t.notFound.link"
     />
   </DiagramLayout>
 </template>

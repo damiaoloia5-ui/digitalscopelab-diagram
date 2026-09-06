@@ -6,23 +6,26 @@
 import { computed } from 'vue'
 
 import { useSequenceEditorStore } from '@/stores/sequence-editor'
+import { useI18n } from '@/locales'
 
 const editor = useSequenceEditorStore()
+const { t } = useI18n()
 
-const PARTICIPANT_KIND_OPTIONS = [
-  { value: 'participant', label: '参与者（矩形）' },
-  { value: 'actor', label: '角色（人形）' },
-]
-const MESSAGE_KIND_OPTIONS = [
-  { value: 'message', label: '消息（实线）' },
-  { value: 'return', label: '返回（虚线）' },
-  { value: 'self-message', label: '自消息' },
-]
-const FRAGMENT_TYPE_OPTIONS = [
-  { value: 'alt', label: 'alt（互斥分支）' },
-  { value: 'opt', label: 'opt（可选）' },
-  { value: 'loop', label: 'loop（循环）' },
-]
+/** 种类/消息/片段选项（graphType.sequence.* 词条） */
+const participantKindOptions = computed(() => [
+  { value: 'participant', label: t.value.graphType['sequence.kind.participant'] },
+  { value: 'actor', label: t.value.graphType['sequence.kind.actor'] },
+])
+const messageKindOptions = computed(() => [
+  { value: 'message', label: t.value.graphType['sequence.kind.message'] },
+  { value: 'return', label: t.value.graphType['sequence.kind.return'] },
+  { value: 'self-message', label: t.value.graphType['sequence.kind.self-message'] },
+])
+const fragmentTypeOptions = computed(() => [
+  { value: 'alt', label: t.value.graphType['sequence.fragment.alt'] },
+  { value: 'opt', label: t.value.graphType['sequence.fragment.opt'] },
+  { value: 'loop', label: t.value.graphType['sequence.fragment.loop'] },
+])
 
 const participantOptions = computed(() =>
   editor.participants.map((participant) => ({
@@ -58,9 +61,11 @@ function fragmentTypeOf(event: Event): 'alt' | 'opt' | 'loop' {
   <aside class="inspector">
     <!-- 参与者 -->
     <template v-if="editor.selectedParticipant !== null">
-      <h3 class="inspector-title">参与者 · {{ editor.selectedParticipant.name }}</h3>
+      <h3 class="inspector-title">
+        {{ t.editor.seq.participantTitle.replace('{name}', editor.selectedParticipant.name) }}
+      </h3>
       <label class="field">
-        <span class="field-label">名称</span>
+        <span class="field-label">{{ t.editor.seq.name }}</span>
         <input
           type="text"
           :value="editor.selectedParticipant.name"
@@ -70,7 +75,7 @@ function fragmentTypeOf(event: Event): 'alt' | 'opt' | 'loop' {
         />
       </label>
       <label class="field">
-        <span class="field-label">种类</span>
+        <span class="field-label">{{ t.editor.seq.kind }}</span>
         <select
           :value="editor.selectedParticipant.kind"
           @change="
@@ -80,7 +85,7 @@ function fragmentTypeOf(event: Event): 'alt' | 'opt' | 'loop' {
           "
         >
           <option
-            v-for="option in PARTICIPANT_KIND_OPTIONS"
+            v-for="option in participantKindOptions"
             :key="option.value"
             :value="option.value"
           >
@@ -89,7 +94,7 @@ function fragmentTypeOf(event: Event): 'alt' | 'opt' | 'loop' {
         </select>
       </label>
       <label class="field">
-        <span class="field-label">构造型（可选）</span>
+        <span class="field-label">{{ t.editor.seq.stereotype }}</span>
         <input
           type="text"
           :value="editor.selectedParticipant.stereotype ?? ''"
@@ -103,17 +108,26 @@ function fragmentTypeOf(event: Event): 'alt' | 'opt' | 'loop' {
       </label>
       <div class="row-actions">
         <button type="button" @click="editor.addActivation(editor.selectedParticipant!.id)">
-          添加激活条
+          {{ t.editor.seq.addActivation }}
         </button>
-        <button type="button" class="danger" @click="editor.removeSelected()">删除参与者</button>
+        <button type="button" class="danger" @click="editor.removeSelected()">
+          {{ t.editor.seq.deleteParticipant }}
+        </button>
       </div>
     </template>
 
     <!-- 消息 -->
     <template v-else-if="editor.selectedMessage !== null">
-      <h3 class="inspector-title">消息 · {{ editor.selectedMessage.label || '（无文本）' }}</h3>
+      <h3 class="inspector-title">
+        {{
+          t.editor.seq.messageTitle.replace(
+            '{label}',
+            editor.selectedMessage.label || t.editor.seq.noLabel,
+          )
+        }}
+      </h3>
       <label class="field">
-        <span class="field-label">文本</span>
+        <span class="field-label">{{ t.editor.seq.text }}</span>
         <input
           type="text"
           :value="editor.selectedMessage.label"
@@ -121,7 +135,7 @@ function fragmentTypeOf(event: Event): 'alt' | 'opt' | 'loop' {
         />
       </label>
       <label class="field">
-        <span class="field-label">种类</span>
+        <span class="field-label">{{ t.editor.seq.kind }}</span>
         <select
           :value="editor.selectedMessage.kind"
           @change="
@@ -130,13 +144,13 @@ function fragmentTypeOf(event: Event): 'alt' | 'opt' | 'loop' {
             })
           "
         >
-          <option v-for="option in MESSAGE_KIND_OPTIONS" :key="option.value" :value="option.value">
+          <option v-for="option in messageKindOptions" :key="option.value" :value="option.value">
             {{ option.label }}
           </option>
         </select>
       </label>
       <label class="field">
-        <span class="field-label">源参与者</span>
+        <span class="field-label">{{ t.editor.seq.sourceParticipant }}</span>
         <select
           :value="editor.selectedMessage.sourceParticipantId"
           @change="
@@ -151,7 +165,7 @@ function fragmentTypeOf(event: Event): 'alt' | 'opt' | 'loop' {
         </select>
       </label>
       <label class="field">
-        <span class="field-label">目标参与者</span>
+        <span class="field-label">{{ t.editor.seq.targetParticipant }}</span>
         <select
           :value="editor.selectedMessage.targetParticipantId"
           @change="
@@ -166,22 +180,26 @@ function fragmentTypeOf(event: Event): 'alt' | 'opt' | 'loop' {
         </select>
       </label>
       <div class="row-actions">
-        <span class="order-label">序号 {{ editor.selectedMessage.order }}</span>
+        <span class="order-label">{{
+          t.editor.seq.orderLabel.replace('{order}', String(editor.selectedMessage.order))
+        }}</span>
         <button type="button" @click="editor.moveMessage(editor.selectedMessage!.id, -1)">
-          上移
+          {{ t.editor.seq.moveUp }}
         </button>
         <button type="button" @click="editor.moveMessage(editor.selectedMessage!.id, 1)">
-          下移
+          {{ t.editor.seq.moveDown }}
         </button>
       </div>
-      <button type="button" class="danger" @click="editor.removeSelected()">删除消息</button>
+      <button type="button" class="danger" @click="editor.removeSelected()">
+        {{ t.editor.seq.deleteMessage }}
+      </button>
     </template>
 
     <!-- 激活条 -->
     <template v-else-if="editor.selectedActivation !== null">
-      <h3 class="inspector-title">激活条</h3>
+      <h3 class="inspector-title">{{ t.editor.seq.activationTitle }}</h3>
       <label class="field">
-        <span class="field-label">参与者</span>
+        <span class="field-label">{{ t.editor.seq.participant }}</span>
         <select
           :value="editor.selectedActivation.participantId"
           @change="
@@ -196,7 +214,7 @@ function fragmentTypeOf(event: Event): 'alt' | 'opt' | 'loop' {
         </select>
       </label>
       <label class="field">
-        <span class="field-label">起始序号</span>
+        <span class="field-label">{{ t.editor.seq.fromOrder }}</span>
         <input
           type="number"
           min="0"
@@ -209,7 +227,7 @@ function fragmentTypeOf(event: Event): 'alt' | 'opt' | 'loop' {
         />
       </label>
       <label class="field">
-        <span class="field-label">结束序号</span>
+        <span class="field-label">{{ t.editor.seq.toOrder }}</span>
         <input
           type="number"
           min="0"
@@ -219,14 +237,18 @@ function fragmentTypeOf(event: Event): 'alt' | 'opt' | 'loop' {
           "
         />
       </label>
-      <button type="button" class="danger" @click="editor.removeSelected()">删除激活条</button>
+      <button type="button" class="danger" @click="editor.removeSelected()">
+        {{ t.editor.seq.deleteActivation }}
+      </button>
     </template>
 
     <!-- 组合片段 -->
     <template v-else-if="editor.selectedFragment !== null">
-      <h3 class="inspector-title">组合片段 · {{ editor.selectedFragment.type }}</h3>
+      <h3 class="inspector-title">
+        {{ t.editor.seq.fragmentTitle.replace('{type}', editor.selectedFragment.type) }}
+      </h3>
       <label class="field">
-        <span class="field-label">类型</span>
+        <span class="field-label">{{ t.editor.seq.type }}</span>
         <select
           :value="editor.selectedFragment.type"
           @change="
@@ -235,24 +257,24 @@ function fragmentTypeOf(event: Event): 'alt' | 'opt' | 'loop' {
             })
           "
         >
-          <option v-for="option in FRAGMENT_TYPE_OPTIONS" :key="option.value" :value="option.value">
+          <option v-for="option in fragmentTypeOptions" :key="option.value" :value="option.value">
             {{ option.label }}
           </option>
         </select>
       </label>
       <label class="field">
-        <span class="field-label">条件 / 标签</span>
+        <span class="field-label">{{ t.editor.seq.condition }}</span>
         <input
           type="text"
           :value="editor.selectedFragment.condition"
-          placeholder="如：密码错误 / 可选步骤 / 最多三次"
+          :placeholder="t.editor.seq.conditionPlaceholder"
           @change="
             editor.updateFragment(editor.selectedFragment!.id, { condition: eventValue($event) })
           "
         />
       </label>
       <label class="field">
-        <span class="field-label">起始序号</span>
+        <span class="field-label">{{ t.editor.seq.fromOrder }}</span>
         <input
           type="number"
           min="0"
@@ -263,7 +285,7 @@ function fragmentTypeOf(event: Event): 'alt' | 'opt' | 'loop' {
         />
       </label>
       <label class="field">
-        <span class="field-label">结束序号</span>
+        <span class="field-label">{{ t.editor.seq.toOrder }}</span>
         <input
           type="number"
           min="0"
@@ -273,10 +295,12 @@ function fragmentTypeOf(event: Event): 'alt' | 'opt' | 'loop' {
           "
         />
       </label>
-      <button type="button" class="danger" @click="editor.removeSelected()">删除片段</button>
+      <button type="button" class="danger" @click="editor.removeSelected()">
+        {{ t.editor.seq.deleteFragment }}
+      </button>
     </template>
 
-    <p v-else class="empty-hint">选中画布中的参与者 / 消息 / 激活条 / 片段查看属性</p>
+    <p v-else class="empty-hint">{{ t.editor.seq.emptyHint }}</p>
   </aside>
 </template>
 

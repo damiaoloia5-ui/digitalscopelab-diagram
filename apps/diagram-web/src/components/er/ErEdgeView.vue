@@ -16,6 +16,7 @@ import {
   routeEdge,
   type EdgeAnchorOrder,
 } from './edge-routing'
+import { useI18n } from '@/locales'
 
 const props = defineProps<{
   view: RelationalProjection
@@ -25,6 +26,8 @@ const props = defineProps<{
   active: boolean
   document: ErDocumentV2 | null | undefined
 }>()
+
+const { t } = useI18n()
 
 const route = computed(() =>
   routeEdge(props.view, props.edge, props.laneIndex, undefined, props.order ?? undefined),
@@ -74,11 +77,21 @@ const cardinalityText = computed(() => relation.value?.cardinality ?? null)
 
 const tooltip = computed(() => {
   const parts = [props.edge.name].filter((item): item is string => item !== undefined)
-  if (labels.value !== null) parts.push(`基数 ${labels.value.source} : ${labels.value.target}`)
-  if (props.edge.onDelete !== undefined) parts.push(`删除：${props.edge.onDelete}`)
-  if (props.edge.onUpdate !== undefined) parts.push(`更新：${props.edge.onUpdate}`)
+  if (labels.value !== null) {
+    parts.push(
+      t.value.graphType['edge.cardinality']
+        .replace('{source}', labels.value.source)
+        .replace('{target}', labels.value.target),
+    )
+  }
+  if (props.edge.onDelete !== undefined) {
+    parts.push(t.value.graphType['edge.onDelete'].replace('{value}', props.edge.onDelete))
+  }
+  if (props.edge.onUpdate !== undefined) {
+    parts.push(t.value.graphType['edge.onUpdate'].replace('{value}', props.edge.onUpdate))
+  }
   const label = parts.join(' · ')
-  return label.length > 0 ? label : '外键关系'
+  return label.length > 0 ? label : t.value.graphType['edge.foreignKeyRelation']
 })
 </script>
 
