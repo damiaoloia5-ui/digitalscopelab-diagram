@@ -180,6 +180,7 @@ export type ToolbarActionId =
   | 'mermaid'
   | 'math'
   | 'hr'
+  | 'image'
 
 const TEMPLATES = {
   codeBlock: ['```ts', '// 代码', '```'].join('\n'),
@@ -243,7 +244,7 @@ export const TOOLBAR_LAYOUT: ToolbarActionId[][] = [
   ['bold', 'italic', 'strike'],
   ['h1', 'h2', 'h3'],
   ['ul', 'ol', 'task', 'quote'],
-  ['link', 'inline-code', 'code-block'],
+  ['link', 'image', 'inline-code', 'code-block'],
   ['table', 'callout'],
   ['mermaid', 'math', 'hr'],
 ]
@@ -267,6 +268,7 @@ export const TOOLBAR_TITLE: Record<ToolbarActionId, string> = {
   mermaid: 'Mermaid 图表',
   math: '数学公式',
   hr: '分隔线',
+  image: '插入图片（媒体库 / 上传）',
 }
 
 export const TOOLBAR_LABEL: Record<ToolbarActionId, string> = {
@@ -288,4 +290,5 @@ export const TOOLBAR_LABEL: Record<ToolbarActionId, string> = {
   mermaid: '◈',
   math: '∑',
   hr: '—',
+  image: '▣',
 }

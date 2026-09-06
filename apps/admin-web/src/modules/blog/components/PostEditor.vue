@@ -15,6 +15,8 @@ import type { BlogPostDetail, BlogPostStatus } from '@digitalscopelab/types'
 import { DsDialog } from '@digitalscopelab/ui'
 
 import { listBlogSeries, listBlogTaxonomy, runBlogPublishPreflight } from '@/api/blog'
+import type { BlogMediaItem } from '@/api/blog'
+import { registerCommands } from '@/composables/command-palette'
 
 import type { OutlineNode } from '../authoring/outline'
 import { parseOutline } from '../authoring/outline'
@@ -26,14 +28,17 @@ import { computeStats } from '../authoring/stats'
 import { formatClock } from '../authoring/time'
 import type { PostEditorForm } from '../composables/usePostEditor'
 import { usePostEditor } from '../composables/usePostEditor'
+import { useBlogCommands } from '../composables/useBlogCommands'
 import type { ToolbarActionId } from '../authoring/markdown-actions'
 
 import '../styles/authoring.css'
 
+import AiPanel, { type AiApplyField } from './AiPanel.vue'
 import ConflictBanner from './ConflictBanner.vue'
 import DraftRecoveryBanner from './DraftRecoveryBanner.vue'
 import EditorPreview from './EditorPreview.vue'
 import InspectorPanel from './InspectorPanel.vue'
+import MediaPickerDialog from './MediaPickerDialog.vue'
 import OutlinePanel from './OutlinePanel.vue'
 import PublishDialog from './PublishDialog.vue'
 import MarkdownToolbar from './MarkdownToolbar.vue'
@@ -84,11 +89,13 @@ interface EditorHandle {
   gotoLine: (line: number) => void
   gotoOffset: (offset: number) => void
   getCursor: () => number
+  insertImageMarkdown: (url: string, alt: string) => void
   focus: () => void
 }
 
 interface RichEditorHandle {
   runAction: (id: RichActionId, payload?: RichActionPayload) => boolean
+  insertImage: (url: string, alt: string) => void
   getCursor: () => number
   focus: () => void
 }
@@ -149,13 +156,52 @@ const previewMeta = computed(() => [
 ])
 
 function runAction(id: ToolbarActionId): void {
+  if (id === 'image') {
+    mediaPickerOpen.value = true
+    return
+  }
   markdownEditor.value?.runAction(id)
 }
 
 const richSelection = ref<RichSelectionState | null>(null)
 
 function runRichAction(id: RichActionId, payload?: RichActionPayload): void {
+  if (id === 'image') {
+    mediaPickerOpen.value = true
+    return
+  }
   richTextEditor.value?.runAction(id, payload)
+}
+
+/* ---------------- 图片插入（媒体选择器，Phase G） ---------------- */
+
+const mediaPickerOpen = ref(false)
+
+function onMediaSelected(item: BlogMediaItem): void {
+  const alt = item.alt ?? item.fileName
+  if (mode.value === 'rich') {
+    richTextEditor.value?.insertImage(item.url, alt)
+  } else {
+    markdownEditor.value?.insertImageMarkdown(item.url, alt)
+  }
+}
+
+/* ---------------- AI 面板（Phase J） ---------------- */
+
+const aiOpen = ref(false)
+
+function applyAiSuggestion(field: AiApplyField, value: string | string[]): void {
+  if (field === 'tags') {
+    const existing = form.tagNames
+      .split(/[,，]/)
+      .map((tag) => tag.trim())
+      .filter((tag) => tag.length > 0)
+    const incoming = Array.isArray(value) ? value : [value]
+    const merged = [...new Set([...existing, ...incoming])]
+    form.tagNames = merged.join(', ')
+    return
+  }
+  setField(field, Array.isArray(value) ? value.join(', ') : value)
 }
 
 function jumpToOutline(node: OutlineNode): void {
@@ -300,9 +346,53 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
+/* ---------------- 导入中心协作（Phase I：sessionStorage 简单机制） ---------------- */
+
+const IMPORT_INSERT_KEY = 'dsl-import-insert'
+const LAST_POST_KEY = 'dsl-import-last-post'
+
+/** 记录「当前打开文章」，供导入中心「插入光标处」定位 */
+function trackLastOpenPost(): void {
+  try {
+    window.sessionStorage.setItem(
+      LAST_POST_KEY,
+      JSON.stringify({ id: props.postId, title: form.title.trim() || '无标题草稿' }),
+    )
+  } catch {
+    // 隐私模式等 sessionStorage 不可用：静默降级（仅失去「插入到本文」入口）
+  }
+}
+
+/** 消费导入中心投放的 markdown 片段：插入光标处（Rich 模式追加文末） */
+function consumeImportInsert(): void {
+  let payload: string | null = null
+  try {
+    payload = window.sessionStorage.getItem(IMPORT_INSERT_KEY)
+    if (payload !== null) window.sessionStorage.removeItem(IMPORT_INSERT_KEY)
+  } catch {
+    return
+  }
+  if (payload === null || payload.length === 0) return
+
+  const cursor =
+    mode.value === 'rich'
+      ? form.content.length
+      : (markdownEditor.value?.getCursor() ?? form.content.length)
+  const at = Math.min(Math.max(0, cursor), form.content.length)
+  form.content = `${form.content.slice(0, at)}${at > 0 ? '\n\n' : ''}${payload}\n${form.content.slice(at)}`
+  restoredNotice.value = `已插入导入内容（${payload.length.toLocaleString()} 字符），自动保存将随后生效。`
+  if (noticeTimer !== null) clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => {
+    restoredNotice.value = null
+  }, 6000)
+}
+
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
-  void editor.load()
+  void editor.load().then(() => {
+    trackLastOpenPost()
+    consumeImportInsert()
+  })
   void loadSideData()
   void nextTick(autosizeTitle)
 })
@@ -435,6 +525,99 @@ onBeforeUnmount(() => {
 function back(): void {
   void router.push('/blog')
 }
+
+/* ---------------- 命令面板（Phase J）：编辑器上下文命令 ---------------- */
+
+useBlogCommands()
+registerCommands('blog-editor', [
+  {
+    id: 'editor-save',
+    label: '保存草稿',
+    group: '编辑',
+    keywords: 'save 保存',
+    shortcut: '⌘S',
+    run: () => void editor.save(),
+  },
+  {
+    id: 'editor-publish',
+    label: '发布文章',
+    group: '编辑',
+    keywords: 'publish 发布',
+    run: () => void openPublish(),
+  },
+  {
+    id: 'editor-mode-markdown',
+    label: '切换到 Markdown 模式',
+    group: '编辑',
+    keywords: 'mode markdown focus',
+    shortcut: '⇧⌘F',
+    run: () => applyMode('markdown'),
+  },
+  {
+    id: 'editor-mode-rich',
+    label: '切换到 Rich 模式',
+    group: '编辑',
+    keywords: 'mode rich 富文本',
+    run: () => selectMode('rich'),
+  },
+  {
+    id: 'editor-mode-split',
+    label: '切换到 Split 模式',
+    group: '编辑',
+    keywords: 'mode split 分栏',
+    run: () => applyMode('split'),
+  },
+  {
+    id: 'editor-mode-preview',
+    label: 'Toggle Preview',
+    group: '编辑',
+    keywords: 'preview 预览',
+    shortcut: '⇧⌘P',
+    run: () => toggleMode('preview'),
+  },
+  {
+    id: 'editor-outline',
+    label: '打开大纲',
+    group: '编辑',
+    keywords: 'outline 大纲',
+    run: () => {
+      if (mode.value === 'markdown') applyMode('split')
+      outlineOpen.value = true
+    },
+  },
+  {
+    id: 'editor-insert-image',
+    label: '插入图片（媒体库）',
+    group: '编辑',
+    keywords: 'image media 图片',
+    run: () => {
+      mediaPickerOpen.value = true
+    },
+  },
+  {
+    id: 'editor-ai',
+    label: '打开 AI 面板（本地建议）',
+    group: '编辑',
+    keywords: 'ai assist 建议',
+    run: () => {
+      aiOpen.value = true
+    },
+  },
+  {
+    id: 'editor-open-media',
+    label: '打开媒体库',
+    group: '导航',
+    keywords: 'media 媒体',
+    run: () => void router.push('/blog/media'),
+  },
+  {
+    id: 'editor-open-import',
+    label: '打开导入中心',
+    group: '导航',
+    keywords: 'import 导入',
+    run: () => void router.push('/blog/import'),
+  },
+])
 </script>
 
 <template>
@@ -486,6 +669,17 @@ function back(): void {
       >
         Inspector
       </button>
+
+      <button
+        type="button"
+        class="au-mini-btn"
+        title="插入图片（媒体库 / 上传）"
+        @click="mediaPickerOpen = true"
+      >
+        ▣ 图片
+      </button>
+
+      <button type="button" class="au-mini-btn" @click="aiOpen = true">AI</button>
 
       <button type="button" class="au-mini-btn" @click="historyOpen = true">历史</button>
 
@@ -626,7 +820,10 @@ function back(): void {
         </span>
         <span>{{ pill.text }}</span>
         <span class="pe-statusbar__hint">
-          <span>Ctrl+S 保存 · Ctrl+Shift+P 预览 · Ctrl+Shift+F Markdown · Ctrl+F 查找</span>
+          <span
+            >Ctrl+S 保存 · Ctrl+Shift+P 预览 · Ctrl+Shift+F Markdown · Ctrl+F 查找 · Ctrl+K
+            命令面板</span
+          >
           <button
             v-if="mode === 'split'"
             type="button"
@@ -685,6 +882,23 @@ function back(): void {
       :post-id="postId"
       @close="historyOpen = false"
       @restored="onRevisionRestored"
+    />
+
+    <!-- 媒体选择器（插入图片） -->
+    <MediaPickerDialog
+      :open="mediaPickerOpen"
+      @close="mediaPickerOpen = false"
+      @selected="onMediaSelected"
+    />
+
+    <!-- AI 面板（本地建议） -->
+    <AiPanel
+      :open="aiOpen"
+      :title="form.title"
+      :content="form.content"
+      :locale="form.locale"
+      @close="aiOpen = false"
+      @apply="applyAiSuggestion"
     />
   </div>
 </template>

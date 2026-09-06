@@ -115,6 +115,10 @@ function cleanAttributes(el: Element): void {
       if ((tag === 'td' || tag === 'th') && (name === 'colspan' || name === 'rowspan')) {
         return /^\d{1,3}$/.test(attr.value)
       }
+      if ((tag === 'code' || tag === 'pre') && name === 'class') {
+        // 代码块语言标注（language-*/lang-*）保留：粘贴与导入转 markdown 时还原围栏语言
+        return /^(?:language|lang)-[\w+-]+$/i.test(attr.value.trim())
+      }
       if (tag === 'span' && isSafeDsAttr(name, attr.value)) return true
       return false
     })()

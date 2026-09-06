@@ -46,7 +46,7 @@ export function computeStats(markdown: string): ContentStats {
   const headings = (markdown.match(/^#{1,6} /gm) ?? []).length
   const tables =
     (markdown.match(/^\|[^\n]+\|\s*$/gm) ?? []).length > 0
-      ? (markdown.match(/^ \|?[\s:|-]+\|[\s:|-]*$/gm) ?? []).length
+      ? (markdown.match(/^\s*\|?[\s:|-]+\|[\s:|-]*$/gm) ?? []).length
       : 0
   const paragraphs = markdown
     .split(/\n{2,}/)

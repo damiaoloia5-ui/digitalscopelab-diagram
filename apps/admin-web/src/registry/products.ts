@@ -48,7 +48,9 @@ export const products: ProductDefinition[] = [
       { label: '总览', to: '/blog' },
       { label: '文章', to: '/blog/posts' },
       { label: '系列', to: '/blog/series' },
+      { label: '媒体', to: '/blog/media' },
       { label: '分类与标签', to: '/blog/taxonomy' },
+      { label: '导入', to: '/blog/import' },
     ],
   },
   {

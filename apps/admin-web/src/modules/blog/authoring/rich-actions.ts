@@ -28,6 +28,7 @@ export type RichActionId =
   | 'align-center'
   | 'align-right'
   | 'table-insert'
+  | 'image'
   | 'table-add-row'
   | 'table-add-col'
   | 'table-del-row'
@@ -51,6 +52,7 @@ export const RICH_TOOLBAR_LAYOUT: RichActionId[][] = [
   ['align-left', 'align-center', 'align-right', 'clear-format'],
   [
     'table-insert',
+    'image',
     'table-add-row',
     'table-add-col',
     'table-del-row',
@@ -83,6 +85,7 @@ export const RICH_TOOLBAR_TITLE: Record<RichActionId, string> = {
   'align-center': '居中',
   'align-right': '右对齐',
   'table-insert': '插入表格',
+  image: '插入图片（媒体库 / 上传）',
   'table-add-row': '表格：下方加行',
   'table-add-col': '表格：右侧加列',
   'table-del-row': '表格：删除当前行',
@@ -116,6 +119,7 @@ export const RICH_TOOLBAR_LABEL: Record<RichActionId, string> = {
   'align-center': '↔',
   'align-right': '⇥',
   'table-insert': '▦',
+  image: '▣',
   'table-add-row': '+行',
   'table-add-col': '+列',
   'table-del-row': '−行',

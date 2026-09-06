@@ -1,3 +1,4 @@
+import { ApiClientError } from '@digitalscopelab/api-client'
 import type {
   BlogCategoryItem,
   BlogOverviewData,
@@ -5,9 +6,12 @@ import type {
   BlogPostKind,
   BlogPostListItem,
   BlogPostStatus,
+  BlogSeriesChapterItem,
   BlogSeriesItem,
   BlogTagItem,
 } from '@digitalscopelab/types'
+
+import { publicConfig } from '@/config'
 
 import { api } from '.'
 
@@ -297,3 +301,158 @@ export function diffBlogPostRevisions(
     `/api/v1/admin/blog/posts/${id}/revisions/diff?${params.toString()}`,
   )
 }
+
+/* ---------------- Media 媒体库（Phase G） ---------------- */
+
+export interface BlogMediaItem {
+  id: string
+  fileName: string
+  url: string
+  mimeType: string
+  width: number | null
+  height: number | null
+  size: number
+  alt: string | null
+  caption: string | null
+  refCount: number
+  createdAt: string
+}
+
+export interface BlogMediaUploadResult extends BlogMediaItem {
+  duplicate: boolean
+  hash: string
+}
+
+export interface BlogMediaListQuery {
+  q?: string
+  type?: 'image' | 'gif'
+  page: number
+  pageSize: number
+}
+
+export function listBlogMedia(query: BlogMediaListQuery): Promise<{
+  items: BlogMediaItem[]
+  total: number
+  page: number
+  pageSize: number
+}> {
+  const params = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+  })
+  if (query.q !== undefined && query.q.length > 0) params.set('q', query.q)
+  if (query.type !== undefined) params.set('type', query.type)
+  return api.get(`/api/v1/admin/blog/media?${params.toString()}`)
+}
+
+export function updateBlogMedia(
+  id: string,
+  input: { alt?: string | null; caption?: string | null },
+): Promise<BlogMediaItem> {
+  return api.patch<BlogMediaItem>(`/api/v1/admin/blog/media/${id}`, input)
+}
+
+export function deleteBlogMedia(id: string): Promise<{ deleted: boolean }> {
+  return api.delete<{ deleted: boolean }>(`/api/v1/admin/blog/media/${id}`)
+}
+
+/**
+ * 上传媒体（multipart）：api 客户端仅支持 JSON body，此处用原生 XHR 直调
+ * （credentials: include；错误统一归一为 ApiClientError，与 api 客户端同口径）。
+ * onProgress 收到 0-1 的上传进度（服务端处理阶段无粒度，最终恒为 1）。
+ */
+export function uploadBlogMedia(
+  file: File | Blob,
+  options: { fileName?: string; onProgress?: (fraction: number) => void } = {},
+): Promise<BlogMediaUploadResult> {
+  const fileName =
+    options.fileName ?? (file instanceof File ? file.name : `paste-${Date.now()}.png`)
+
+  return new Promise((resolve, reject) => {
+    const form = new FormData()
+    form.append('file', file, fileName)
+
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${publicConfig.apiBaseUrl}/api/v1/admin/blog/media`)
+    xhr.withCredentials = true
+    xhr.responseType = 'text'
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && options.onProgress !== undefined) {
+        options.onProgress(event.loaded / event.total)
+      }
+    }
+    xhr.onerror = () => {
+      reject(new ApiClientError('NETWORK_ERROR', '网络异常，请稍后重试', 0))
+    }
+    xhr.onload = () => {
+      let payload: unknown = null
+      try {
+        payload = xhr.responseText.length > 0 ? JSON.parse(xhr.responseText) : null
+      } catch {
+        payload = null
+      }
+      const failure = payload as {
+        success?: boolean
+        error?: { code?: string; message?: string; details?: unknown }
+      } | null
+      if (xhr.status < 200 || xhr.status >= 300 || failure?.success === false) {
+        reject(
+          new ApiClientError(
+            failure?.error?.code ?? 'HTTP_ERROR',
+            failure?.error?.message ?? `上传失败（HTTP ${xhr.status}）`,
+            xhr.status,
+            failure?.error?.details,
+          ),
+        )
+        return
+      }
+      resolve((payload as { data: BlogMediaUploadResult }).data)
+    }
+    xhr.send(form)
+  })
+}
+
+/* ---------------- URL 导入 + AI 状态（Phase G/H） ---------------- */
+
+export interface BlogUrlImportResult {
+  title: string
+  html: string
+  warnings: string[]
+}
+
+export function importBlogPostFromUrl(url: string): Promise<BlogUrlImportResult> {
+  return api.post<BlogUrlImportResult>('/api/v1/admin/blog/import/url', { url })
+}
+
+export interface BlogAiStatus {
+  enabled: false
+  note: string
+  capabilities: string[]
+}
+
+export function getBlogAiStatus(): Promise<BlogAiStatus> {
+  return api.get<BlogAiStatus>('/api/v1/admin/blog/ai/status')
+}
+
+/* ---------------- Taxonomy 扩展（Phase H） ---------------- */
+
+export function createBlogTag(input: {
+  name: string
+  description?: string | null
+}): Promise<{ categories: BlogCategoryItem[]; tags: BlogTagItem[] }> {
+  return api.post<{ categories: BlogCategoryItem[]; tags: BlogTagItem[] }>(
+    '/api/v1/admin/blog/taxonomy/tags',
+    input,
+  )
+}
+
+export function mergeBlogTags(input: { fromId: string; toId: string }): Promise<{
+  movedPosts: number
+  taxonomy: { categories: BlogCategoryItem[]; tags: BlogTagItem[] }
+}> {
+  return api.post('/api/v1/admin/blog/taxonomy/tags/merge', input)
+}
+
+/** 系列章节（列表接口已内联返回 chapters；此别名便于页面引用） */
+export type BlogChapter = BlogSeriesChapterItem

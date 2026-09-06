@@ -1,28 +1,37 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { ApiClientError } from '@digitalscopelab/api-client'
 import type { BlogPostKind } from '@digitalscopelab/types'
 
 import { createBlogPost, getBlogDashboard, type SeriesProgressItem } from '@/api/blog'
+import { registerCommands } from '@/composables/command-palette'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 
+import type { TemplateId } from '../authoring/templates'
+import { renderTemplate, templatesForKind } from '../authoring/templates'
 import { formatRelativeTime, formatShortDate, greeting } from '../authoring/time'
+import { useBlogCommands } from '../composables/useBlogCommands'
 import '../styles/authoring.css'
 
 /**
- * Writing Dashboard（Authoring v1 Phase B）：写作工作台首页。
- * 不是 BI 大屏：Continue Writing 第一屏 + Quick Create + Series Progress
- * + Recent Published + Draft Health，全部来自 GET /dashboard 聚合。
+ * Writing Dashboard（Authoring v1 Phase B + Phase H 模板 + Phase J 命令注册）：
+ * 不是 BI 大屏：Continue Writing 第一屏 + Quick Create（含模板选择）+
+ * Series Progress + Recent Published + Draft Health，全部来自 GET /dashboard 聚合。
  */
 
 const router = useRouter()
+
+useBlogCommands()
 
 const dashboard = ref<Awaited<ReturnType<typeof getBlogDashboard>> | null>(null)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 const creating = ref<BlogPostKind | 'SERIES' | null>(null)
+
+/** 模板选择菜单：点击 Quick Create 卡片后展开（kind + 模板列表） */
+const templateMenu = ref<null | BlogPostKind>(null)
 
 const QUICK_CARDS: Array<{ kind: BlogPostKind | 'SERIES'; name: string; desc: string }> = [
   { kind: 'ARTICLE', name: 'Article', desc: '体系化长文，进入系列' },
@@ -45,16 +54,26 @@ async function load(): Promise<void> {
   }
 }
 
-/** Quick Create：post 立即建草稿并进入编辑器；series 跳系列页创建 */
-async function quickCreate(kind: BlogPostKind | 'SERIES'): Promise<void> {
+/** Quick Create：SERIES 跳系列页；文章类先展开模板菜单（含空白） */
+function quickCreate(kind: BlogPostKind | 'SERIES'): void {
   if (kind === 'SERIES') {
     void router.push('/blog/series')
     return
   }
+  templateMenu.value = templateMenu.value === kind ? null : kind
+}
+
+/** 按模板创建草稿并进入编辑器（模板仅预填初始内容，编辑器内可全改） */
+async function createWithTemplate(kind: BlogPostKind, templateId: TemplateId): Promise<void> {
   creating.value = kind
+  templateMenu.value = null
   loadError.value = null
   try {
-    const created = await createBlogPost({ title: '无标题草稿', kind })
+    const created = await createBlogPost({
+      title: '无标题草稿',
+      kind,
+      content: renderTemplate(templateId),
+    })
     void router.push(`/blog/posts/${created.id}`)
   } catch (thrown) {
     loadError.value = thrown instanceof ApiClientError ? thrown.message : '创建失败'
@@ -63,7 +82,7 @@ async function quickCreate(kind: BlogPostKind | 'SERIES'): Promise<void> {
   }
 }
 
-/** 「写下一篇」：创建预填 series + order 的草稿 */
+/** 「写下一篇」：创建预填 series + order 的草稿（Series Entry 骨架） */
 async function writeNext(series: SeriesProgressItem): Promise<void> {
   creating.value = 'ARTICLE'
   loadError.value = null
@@ -73,6 +92,10 @@ async function writeNext(series: SeriesProgressItem): Promise<void> {
       kind: 'ARTICLE',
       seriesSlug: series.slug,
       seriesOrder: series.nextOrder,
+      content: renderTemplate('series-entry', {
+        seriesTitle: series.title,
+        seriesOrder: series.nextOrder,
+      }),
     })
     void router.push(`/blog/posts/${created.id}`)
   } catch (thrown) {
@@ -92,6 +115,21 @@ function formatWordCount(count: number): string {
 }
 
 onMounted(() => void load())
+
+/* 命令面板：把「继续写作」注册为可搜索的打开文章命令（Phase J） */
+watch(dashboard, (data) => {
+  if (data === null) return
+  registerCommands(
+    'blog-overview-posts',
+    data.continueWriting.map((item) => ({
+      id: `blog-open-${item.id}`,
+      label: `打开文章：${item.title}`,
+      group: '文章',
+      keywords: `open post ${item.kind} ${item.locale}`,
+      run: () => void router.push(`/blog/posts/${item.id}`),
+    })),
+  )
+})
 </script>
 
 <template>
@@ -110,7 +148,8 @@ onMounted(() => void load())
             type="button"
             class="au-mini-btn au-mini-btn--primary"
             :disabled="creating !== null"
-            @click="quickCreate('ARTICLE')"
+            title="直接创建空白 Article（模板选择在 Quick Create）"
+            @click="createWithTemplate('ARTICLE', 'blank')"
           >
             + 新文章
           </button>
@@ -175,11 +214,29 @@ onMounted(() => void load())
                 :key="card.kind"
                 type="button"
                 class="au-quick__card"
+                :class="{ 'au-quick__card--active': templateMenu === card.kind }"
                 :disabled="creating !== null"
                 @click="quickCreate(card.kind)"
               >
                 <span class="au-quick__name">{{ card.name }}</span>
-                <span class="au-quick__desc">{{ card.desc }}</span>
+                <span class="au-quick__desc">
+                  {{ templateMenu === card.kind ? '选择模板 ↓' : card.desc }}
+                </span>
+              </button>
+            </div>
+
+            <!-- 模板菜单（点击文章类卡片展开；空白 = 不预填） -->
+            <div v-if="templateMenu !== null" class="tpl-menu" role="menu">
+              <button
+                v-for="template in templatesForKind(templateMenu)"
+                :key="template.id"
+                type="button"
+                class="tpl-menu__item"
+                :disabled="creating !== null"
+                @click="createWithTemplate(templateMenu, template.id)"
+              >
+                <span class="tpl-menu__label">{{ template.label }}</span>
+                <span class="tpl-menu__desc">{{ template.description }}</span>
               </button>
             </div>
           </section>

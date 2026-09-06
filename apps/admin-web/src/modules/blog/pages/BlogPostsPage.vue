@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { ApiClientError } from '@digitalscopelab/api-client'
@@ -7,12 +7,17 @@ import type { BlogPostKind, BlogPostListItem, BlogPostStatus } from '@digitalsco
 import { DsButton, DsTag } from '@digitalscopelab/ui'
 
 import { createBlogPost, listBlogPosts, publishBlogPost, unpublishBlogPost } from '@/api/blog'
+import { registerCommands } from '@/composables/command-palette'
 import AdminLayout from '@/layouts/AdminLayout.vue'
+
+import { useBlogCommands } from '../composables/useBlogCommands'
 
 /** Blog 文章管理：筛选、分页、快速发布/下线、新建草稿 */
 
 const route = useRoute()
 const router = useRouter()
+
+useBlogCommands()
 
 const posts = ref<BlogPostListItem[]>([])
 const total = ref(0)
@@ -115,6 +120,20 @@ function formatDate(iso: string | null): string {
 onMounted(() => {
   applyQueryStatus()
   void load()
+})
+
+/* 命令面板：当前页文章注册为「打开文章」可搜索命令（Phase J） */
+watch(posts, (items) => {
+  registerCommands(
+    'blog-posts-page',
+    items.map((post) => ({
+      id: `blog-open-${post.id}`,
+      label: `打开文章：${post.title}`,
+      group: '文章',
+      keywords: `open post ${post.kind} ${post.status} ${post.slug}`,
+      run: () => void router.push(`/blog/posts/${post.id}`),
+    })),
+  )
 })
 </script>
 

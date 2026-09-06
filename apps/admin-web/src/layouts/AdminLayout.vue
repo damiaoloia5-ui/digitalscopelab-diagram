@@ -6,6 +6,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { APP_VERSION } from '@digitalscopelab/config'
 import { DsLogo, DsTag } from '@digitalscopelab/ui'
 
+import CommandPalette from '@/components/CommandPalette.vue'
+import { provideCommandPalette } from '@/composables/command-palette'
 import { useAdminUserStore } from '@/stores/admin-user'
 import { buildNavGroups } from '@/registry/navigation'
 
@@ -16,6 +18,13 @@ const router = useRouter()
 const adminStore = useAdminUserStore()
 
 const navGroups = buildNavGroups()
+
+/**
+ * Command Palette 宿主（Blog Authoring v1 Phase J）：
+ * 在布局层 provide 注册表，页面（Blog 模块等）经 registerCommands 注入上下文命令；
+ * Ctrl/Cmd+K 全局唤起（组件内部监听，编辑器内 Mod-K 已被链接动作消费时不抢键）。
+ */
+const palette = provideCommandPalette()
 
 /**
  * 全屏变体（Blog 写作编辑器等）：route.meta.hideShell = true 时隐藏侧栏/顶栏，
@@ -89,6 +98,7 @@ async function handleLogout(): Promise<void> {
       </main>
     </div>
   </div>
+  <CommandPalette :state="palette" />
 </template>
 
 <style scoped>

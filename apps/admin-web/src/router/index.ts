@@ -73,6 +73,18 @@ const router = createRouter({
       meta: { title: 'Blog 系列 · DigitalScope Admin' },
     },
     {
+      path: '/blog/media',
+      name: 'blog-media',
+      component: () => import('@/modules/blog/pages/BlogMediaPage.vue'),
+      meta: { title: 'Blog 媒体库 · DigitalScope Admin' },
+    },
+    {
+      path: '/blog/import',
+      name: 'blog-import',
+      component: () => import('@/modules/blog/pages/BlogImportPage.vue'),
+      meta: { title: 'Blog 导入中心 · DigitalScope Admin' },
+    },
+    {
       path: '/blog/taxonomy',
       name: 'blog-taxonomy',
       component: () => import('@/modules/blog/pages/BlogTaxonomyPage.vue'),

@@ -4,6 +4,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import { computePosition, flip, offset, shift } from '@floating-ui/dom'
 import { Editor } from '@tiptap/vue-3'
 
+import { uploadBlogMedia } from '@/api/blog'
+
 import type { RichActionId, RichActionPayload } from '../authoring/rich-actions'
 import { DS_BG_PALETTE, DS_COLOR_PALETTE } from '../authoring/rich-actions'
 import type { RichSelectionState } from '../authoring/rich-selection'
@@ -11,12 +13,13 @@ import { buildRichExtensions, getMarkdownStorage } from '../authoring/rich-exten
 import { cleanPastedHtml, looksLikeCodeText, tsvToMarkdownTable } from '../authoring/richtext-paste'
 
 /**
- * Rich Text 模式编辑器（Authoring v1 Phase F）：
+ * Rich Text 模式编辑器（Authoring v1 Phase F + Phase G 图片体验）：
  * - 统一文档模型：进入时 markdown → tiptap-markdown 解析为 Tiptap 文档；
  *   编辑 onUpdate 300ms 防抖 → 序列化回 markdown → emit 回 usePostEditor.content
  *   （与 Markdown 模式共享同一状态，两模式可无损互切）；
  * - 自绘 Bubble Menu（floating-ui 定位）+ Slash Command（行首 "/"）；
  * - 粘贴清洗：富文本 HTML 白名单清洗 / Excel TSV→表格 / 代码样文本→代码块；
+ * - 图片：粘贴/拖入图片文件 → 先插 objectURL 预览图 → 上传完成原位替换为媒体 URL；
  * - 中文 IME：composition 期间不触发序列化，compositionend 后统一序列化。
  *
  * 本组件经 defineAsyncComponent 动态加载（Tiptap 体积独立成 chunk），
@@ -329,8 +332,92 @@ function insertPlainText(text: string): void {
   editor.chain().focus().insertContentAt(editor.state.selection.from, { type: 'text', text }).run()
 }
 
+/* ---------------- 图片上传（paste / drop，Phase G） ---------------- */
+
+const IMAGE_MIME_RE = /^image\/(png|jpe?g|gif|webp|avif)$/i
+
+function imageFilesOf(files: File[]): File[] {
+  return files.filter((file) => IMAGE_MIME_RE.test(file.type))
+}
+
+function altFromFileName(name: string): string {
+  return name
+    .replace(/\.[^.]+$/, '')
+    .replace(/[-_]+/g, ' ')
+    .trim()
+}
+
+/** 上传完成后把 objectURL 预览节点原位替换为媒体 URL */
+function swapImageSrc(objectUrl: string, url: string, alt: string): void {
+  if (editor === null) return
+  editor.state.doc.descendants((node, pos) => {
+    if (node.type.name !== 'image' || node.attrs.src !== objectUrl) return false
+    editor?.view.dispatch(
+      editor.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, src: url, alt }),
+    )
+    return true
+  })
+  URL.revokeObjectURL(objectUrl)
+}
+
+/** 上传失败：移除 objectURL 预览节点（blob: 地址不能进 markdown），留失败说明 */
+function removeImageAt(objectUrl: string, note: string): void {
+  if (editor === null) return
+  editor.state.doc.descendants((node, pos) => {
+    if (node.type.name !== 'image' || node.attrs.src !== objectUrl) return false
+    editor
+      ?.chain()
+      .insertContentAt({ from: pos, to: pos + node.nodeSize }, { type: 'text', text: `[${note}]` })
+      .run()
+    return true
+  })
+  URL.revokeObjectURL(objectUrl)
+}
+
+function uploadImages(files: File[]): void {
+  for (const file of files) {
+    const objectUrl = URL.createObjectURL(file)
+    editor
+      ?.chain()
+      .focus()
+      .insertContent({ type: 'image', attrs: { src: objectUrl, alt: '上传中…' } })
+      .run()
+    void uploadBlogMedia(file)
+      .then((result) => {
+        swapImageSrc(objectUrl, result.url, result.alt ?? altFromFileName(file.name))
+      })
+      .catch(() => {
+        removeImageAt(objectUrl, `图片上传失败：${file.name}`)
+      })
+  }
+}
+
+function handleDrop(_view: unknown, event: DragEvent): boolean {
+  const files = [...(event.dataTransfer?.files ?? [])]
+  if (imageFilesOf(files).length === 0) return false
+  event.preventDefault()
+  uploadImages(imageFilesOf(files))
+  return true
+}
+
+/** 插入媒体库图片（媒体选择器「插入」用） */
+function insertImage(url: string, alt: string): void {
+  editor
+    ?.chain()
+    .focus()
+    .insertContent({ type: 'image', attrs: { src: url, alt } })
+    .run()
+}
+
 function handlePaste(_view: unknown, event: ClipboardEvent): boolean {
   if (editor === null || event.clipboardData === null) return false
+  // 图片文件粘贴 → 上传（优先于富文本/纯文本路径）
+  const files = [...event.clipboardData.files]
+  if (imageFilesOf(files).length > 0) {
+    event.preventDefault()
+    uploadImages(imageFilesOf(files))
+    return true
+  }
   // 代码块内保持原生粘贴（保留缩进）
   if (editor.isActive('codeBlock')) return false
 
@@ -530,6 +617,7 @@ onMounted(() => {
     editorProps: {
       attributes: { class: 'rt-prose' },
       handlePaste,
+      handleDrop,
       handleTextInput: (_view, from, to, text) => handleTextInput(from, to, text),
       handleKeyDown: (_view, event) => handleKeyDown(event),
       handleDOMEvents: {
@@ -567,6 +655,7 @@ onBeforeUnmount(() => {
 
 defineExpose({
   runAction,
+  insertImage,
   focus: () => editor?.commands.focus(),
   /** Rich 模式不做 markdown offset 映射，本地草稿 cursor 记 0 */
   getCursor: (): number => 0,
