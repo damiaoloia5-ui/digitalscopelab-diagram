@@ -7,7 +7,7 @@ import type { AdminSystemData } from '@digitalscopelab/types'
 import { APP_VERSION } from '@digitalscopelab/config'
 import { DsTag } from '@digitalscopelab/ui'
 
-import { api } from '@/api'
+import { getSystemStatus } from '@/api/platform'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 
 /** 系统监控：服务版本/运行环境/数据库/内存/运行时长（GET /admin/system） */
@@ -22,7 +22,7 @@ async function load(): Promise<void> {
   loading.value = true
   loadError.value = null
   try {
-    system.value = await api.get<AdminSystemData>('/api/v1/admin/system')
+    system.value = await getSystemStatus()
   } catch (thrown) {
     if (thrown instanceof ApiClientError && thrown.status === 403) {
       void router.replace('/login')

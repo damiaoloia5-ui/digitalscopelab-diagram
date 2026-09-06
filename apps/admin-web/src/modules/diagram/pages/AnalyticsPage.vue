@@ -4,15 +4,10 @@ import { computed, onMounted, ref } from 'vue'
 import { ApiClientError } from '@digitalscopelab/api-client'
 import { DsTag } from '@digitalscopelab/ui'
 
-import { api } from '@/api'
+import { getAnalytics, type DiagramAnalyticsData } from '@/api/diagram'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 
-/** 使用统计：按日事件计数（轻量 SVG 柱状图，无图表库依赖） */
-
-interface AnalyticsData {
-  days: Array<{ date: string; counts: Record<string, number> }>
-  totals: Record<string, number>
-}
+/** Diagram 使用统计：按日事件计数（轻量 SVG 柱状图，无图表库依赖） */
 
 const EVENT_LABEL: Record<string, string> = {
   page_view: '页面访问',
@@ -26,7 +21,7 @@ const EVENT_LABEL: Record<string, string> = {
   login_success: '登录成功',
 }
 
-const data = ref<AnalyticsData | null>(null)
+const data = ref<DiagramAnalyticsData | null>(null)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 const focus = ref('page_view')
@@ -35,7 +30,7 @@ async function load(): Promise<void> {
   loading.value = true
   loadError.value = null
   try {
-    data.value = await api.get<AnalyticsData>('/api/v1/admin/analytics?days=14')
+    data.value = await getAnalytics(14)
   } catch (thrown) {
     loadError.value = thrown instanceof ApiClientError ? thrown.message : '加载失败'
   } finally {

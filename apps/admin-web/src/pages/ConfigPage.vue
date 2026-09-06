@@ -4,7 +4,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { ApiClientError } from '@digitalscopelab/api-client'
 import { DsButton, DsInput } from '@digitalscopelab/ui'
 
-import { api } from '@/api'
+import { getSiteConfig, putSiteConfig } from '@/api/platform'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 
 /** 平台设置：站点级 KV（维护模式开关 + 站点公告；维护拦截由 runtimeGuard 生效） */
@@ -19,7 +19,7 @@ async function load(): Promise<void> {
   loading.value = true
   error.value = null
   try {
-    const data = await api.get<Record<string, string>>('/api/v1/admin/config')
+    const data = await getSiteConfig()
     config.maintenanceMode = data.maintenanceMode ?? 'false'
     config.siteNotice = data.siteNotice ?? ''
   } catch (thrown) {
@@ -34,7 +34,7 @@ async function save(): Promise<void> {
   error.value = null
   message.value = null
   try {
-    await api.put('/api/v1/admin/config', {
+    await putSiteConfig({
       maintenanceMode: config.maintenanceMode,
       siteNotice: config.siteNotice,
     })

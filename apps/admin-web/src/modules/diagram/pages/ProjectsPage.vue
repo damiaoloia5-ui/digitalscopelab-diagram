@@ -3,10 +3,10 @@ import { onMounted, ref } from 'vue'
 
 import { ApiClientError } from '@digitalscopelab/api-client'
 import type { AdminProjectItem } from '@digitalscopelab/types'
-import { api } from '@/api'
+import { listProjects } from '@/api/diagram'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 
-/** 项目列表（只读运营视图） */
+/** Diagram 项目列表（只读运营视图） */
 
 const projects = ref<AdminProjectItem[]>([])
 const total = ref(0)
@@ -18,9 +18,7 @@ async function load(): Promise<void> {
   loading.value = true
   loadError.value = null
   try {
-    const data = await api.get<{ items: AdminProjectItem[]; total: number }>(
-      `/api/v1/admin/projects?page=${page.value}&pageSize=20`,
-    )
+    const data = await listProjects({ page: page.value, pageSize: 20 })
     projects.value = data.items
     total.value = data.total
   } catch (thrown) {

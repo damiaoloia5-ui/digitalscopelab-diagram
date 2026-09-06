@@ -5,7 +5,7 @@ import { ApiClientError } from '@digitalscopelab/api-client'
 import type { AdminUserItem } from '@digitalscopelab/types'
 import { DsTag } from '@digitalscopelab/ui'
 
-import { api } from '@/api'
+import { listUsers, setUserStatus } from '@/api/platform'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 
 /** 用户管理：搜索、列表（脱敏）、封禁/解封 */
@@ -23,11 +23,11 @@ async function load(): Promise<void> {
   loading.value = true
   actionError.value = null
   try {
-    const params = new URLSearchParams({ page: String(page.value), pageSize: '20' })
-    if (search.value.length > 0) params.set('search', search.value)
-    const data = await api.get<{ items: AdminUserItem[]; total: number }>(
-      `/api/v1/admin/users?${params.toString()}`,
-    )
+    const data = await listUsers({
+      page: page.value,
+      pageSize: 20,
+      search: search.value.length > 0 ? search.value : undefined,
+    })
     users.value = data.items
     total.value = data.total
   } catch (thrown) {
@@ -46,7 +46,7 @@ async function toggleStatus(user: AdminUserItem): Promise<void> {
     return
   }
   try {
-    await api.patch(`/api/v1/admin/users/${user.id}/status`, { status: next })
+    await setUserStatus(user.id, next)
     await load()
   } catch (thrown) {
     actionError.value = thrown instanceof ApiClientError ? thrown.message : '操作失败'

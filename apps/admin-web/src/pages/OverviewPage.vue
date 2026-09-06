@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 import { ApiClientError } from '@digitalscopelab/api-client'
 import type { AdminOverviewData } from '@digitalscopelab/types'
 
-import { api } from '@/api'
+import { getOverview } from '@/api/platform'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 import { diagramTypeLabel } from '@/modules/diagram/labels'
 
@@ -21,7 +21,7 @@ async function load(): Promise<void> {
   loading.value = true
   loadError.value = null
   try {
-    overview.value = await api.get<AdminOverviewData>('/api/v1/admin/overview')
+    overview.value = await getOverview()
   } catch (thrown) {
     if (thrown instanceof ApiClientError && thrown.status === 403) {
       void router.replace('/login')

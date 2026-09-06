@@ -3,10 +3,10 @@ import { onMounted, ref } from 'vue'
 
 import { ApiClientError } from '@digitalscopelab/api-client'
 import type { AdminActionLogItem } from '@digitalscopelab/types'
-import { api } from '@/api'
+import { listAuditLogs } from '@/api/platform'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 
-/** 管理员操作审计（最近 50 条） */
+/** 管理员操作审计（最近 50 条，含 product 维度） */
 
 const logs = ref<AdminActionLogItem[]>([])
 const loading = ref(false)
@@ -16,7 +16,7 @@ async function load(): Promise<void> {
   loading.value = true
   loadError.value = null
   try {
-    const data = await api.get<{ items: AdminActionLogItem[] }>('/api/v1/admin/logs')
+    const data = await listAuditLogs()
     logs.value = data.items
   } catch (thrown) {
     loadError.value = thrown instanceof ApiClientError ? thrown.message : '加载失败'
@@ -35,6 +35,17 @@ const ACTION_LABEL: Record<string, string> = {
   'config.update': '更新配置',
 }
 
+const PRODUCT_LABEL: Record<string, string> = {
+  platform: '平台',
+  diagram: 'Diagram',
+  blog: 'Blog',
+  main: 'Main',
+}
+
+function productLabel(product: string): string {
+  return PRODUCT_LABEL[product] ?? product
+}
+
 onMounted(() => void load())
 </script>
 
@@ -50,6 +61,9 @@ onMounted(() => void load())
       <ol v-else class="logs__list">
         <li v-for="log in logs" :key="log.id" class="logs__item">
           <span class="logs__time">{{ formatDate(log.createdAt) }}</span>
+          <span class="logs__product" :data-product="log.product">{{
+            productLabel(log.product)
+          }}</span>
           <span class="logs__action">{{ ACTION_LABEL[log.action] ?? log.action }}</span>
           <span class="logs__operator">{{ log.adminName ?? log.adminId }}</span>
           <code v-if="log.targetId !== null" class="logs__target">{{ log.targetId }}</code>
@@ -105,6 +119,20 @@ onMounted(() => void load())
   font-size: 12px;
   color: var(--ds-color-text-muted);
   min-width: 150px;
+}
+
+.logs__product {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--ds-color-line);
+  color: var(--ds-color-text-secondary);
+  white-space: nowrap;
+}
+
+.logs__product[data-product='diagram'] {
+  color: var(--ds-color-primary-strong);
+  border-color: color-mix(in srgb, var(--ds-color-primary) 36%, var(--ds-color-line));
 }
 
 .logs__action {
