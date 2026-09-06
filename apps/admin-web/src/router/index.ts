@@ -46,6 +46,38 @@ const router = createRouter({
       meta: { title: 'Diagram 使用统计 · DigitalScope Admin' },
     },
 
+    // ---- 产品模块：DigitalScope Blog（CMS） ----
+    {
+      path: '/blog',
+      name: 'blog-overview',
+      component: () => import('@/modules/blog/pages/BlogOverviewPage.vue'),
+      meta: { title: 'Blog 总览 · DigitalScope Admin' },
+    },
+    {
+      path: '/blog/posts',
+      name: 'blog-posts',
+      component: () => import('@/modules/blog/pages/BlogPostsPage.vue'),
+      meta: { title: 'Blog 文章 · DigitalScope Admin' },
+    },
+    {
+      path: '/blog/posts/:id',
+      name: 'blog-post-edit',
+      component: () => import('@/modules/blog/pages/BlogPostEditPage.vue'),
+      meta: { title: '编辑文章 · DigitalScope Admin' },
+    },
+    {
+      path: '/blog/series',
+      name: 'blog-series',
+      component: () => import('@/modules/blog/pages/BlogSeriesPage.vue'),
+      meta: { title: 'Blog 系列 · DigitalScope Admin' },
+    },
+    {
+      path: '/blog/taxonomy',
+      name: 'blog-taxonomy',
+      component: () => import('@/modules/blog/pages/BlogTaxonomyPage.vue'),
+      meta: { title: 'Blog 分类与标签 · DigitalScope Admin' },
+    },
+
     // ---- 平台公共能力 ----
     {
       path: '/users',

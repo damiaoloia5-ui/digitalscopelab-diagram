@@ -25,7 +25,7 @@ export interface ProductDefinition {
   nav: ProductNavItem[]
 }
 
-/** 当前真实存在的产品模块（blog / main 等在各自阶段接入时注册） */
+/** 当前真实存在的产品模块（main 等在各自阶段接入时注册） */
 export const products: ProductDefinition[] = [
   {
     id: 'diagram',
@@ -36,6 +36,19 @@ export const products: ProductDefinition[] = [
     nav: [
       { label: '项目', to: '/diagram/projects' },
       { label: '使用统计', to: '/diagram/analytics' },
+    ],
+  },
+  {
+    id: 'blog',
+    name: 'DigitalScope Blog',
+    routeBase: '/blog',
+    order: 20,
+    permissions: ['blog.manage'],
+    nav: [
+      { label: '总览', to: '/blog' },
+      { label: '文章', to: '/blog/posts' },
+      { label: '系列', to: '/blog/series' },
+      { label: '分类与标签', to: '/blog/taxonomy' },
     ],
   },
 ]
