@@ -253,10 +253,18 @@ export const useEditorStore = defineStore('editor', () => {
     syncStackFlags()
   }
 
-  /** 切换表示法：语义不变，坐标/视口按 notation 各自保留 */
+  /**
+   * 切换表示法：语义不变，坐标/视口按 notation 各自保留。
+   * 首次切到 Chen 且无任何坐标时自动执行陈氏布局——否则全部形状堆在
+   * 原点，用户观感即「切换失败」（人工复看确认的真实缺陷）。
+   */
   function setNotation(next: NotationId): void {
-    if (document.value === null || next === notation.value) return
+    const current = document.value
+    if (current === null || next === notation.value) return
     applyCommand(setNotationCommand(notation.value, next))
+    if (next === 'chen' && Object.keys(current.views.chen.positions).length === 0) {
+      void applyChenLayout()
+    }
   }
 
   /* ---------------- 拖拽 ---------------- */

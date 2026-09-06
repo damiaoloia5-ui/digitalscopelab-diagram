@@ -39,6 +39,20 @@ provideGraphEditor(editor)
 const userStore = useUserStore()
 const route = useRoute()
 const config = computed(() => graphTypeConfig(props.diagramType))
+
+/** 工作台副标题统一口径：生成型图种引导输入源；手绘型引导调色板/示例 */
+const MANUAL_TYPES = new Set([
+  'UML_USE_CASE',
+  'UML_ACTIVITY',
+  'DFD',
+  'ARCHITECTURE',
+  'FUNCTIONAL_MODULE',
+])
+const workbenchSubtitle = computed(() =>
+  MANUAL_TYPES.has(props.diagramType)
+    ? '从调色板添加元素并连线，或打开示例模板开始'
+    : `粘贴${config.value.sourceLabel}生成，或从空白画布开始`,
+)
 const loginOpen = ref(false)
 const saveCloudOpen = ref(false)
 const cloudSavedTip = ref<string | null>(null)
@@ -309,7 +323,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
         <header class="workbench__panel-head">
           <div>
             <h1 class="workbench__title">{{ config.title }}工作台</h1>
-            <p class="workbench__subtitle">粘贴{{ config.sourceLabel }}生成，或从空白画布开始</p>
+            <p class="workbench__subtitle">{{ workbenchSubtitle }}</p>
           </div>
           <button
             type="button"

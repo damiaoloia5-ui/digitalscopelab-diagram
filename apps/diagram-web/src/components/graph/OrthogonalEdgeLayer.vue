@@ -180,7 +180,10 @@ function markerRef(marker: string): string {
         :y="edge.labelPoint.y"
         text-anchor="middle"
         :font="`12px system-ui, sans-serif`"
-        fill="#475569"
+        fill="#334155"
+        stroke="#ffffff"
+        stroke-width="3.5"
+        paint-order="stroke"
       >
         {{ edge.label }}
       </text>
@@ -189,7 +192,10 @@ function markerRef(marker: string): string {
         :x="edge.sourceLabelPoint.x"
         :y="edge.sourceLabelPoint.y"
         :font="`12px system-ui, sans-serif`"
-        fill="#475569"
+        fill="#334155"
+        stroke="#ffffff"
+        stroke-width="3.5"
+        paint-order="stroke"
       >
         {{ edge.sourceMultiplicity }}
       </text>
@@ -199,7 +205,10 @@ function markerRef(marker: string): string {
         :y="edge.targetLabelPoint.y"
         text-anchor="end"
         :font="`12px system-ui, sans-serif`"
-        fill="#475569"
+        fill="#334155"
+        stroke="#ffffff"
+        stroke-width="3.5"
+        paint-order="stroke"
       >
         {{ edge.targetMultiplicity }}
       </text>

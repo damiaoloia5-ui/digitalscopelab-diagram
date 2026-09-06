@@ -433,7 +433,7 @@ export const useSequenceEditorStore = defineStore('sequence-editor', () => {
     )
     const minX = Math.min(...xs, 0)
     const maxX = Math.max(...xs.map((x) => x + 160), 800)
-    const maxY = 160 + (maxOrder.value + 1) * 64 + 80
+    const maxY = 150 + (maxOrder.value + 1) * 64 + 80
     const padding = 60
     const zoom = Math.min(
       1.2,

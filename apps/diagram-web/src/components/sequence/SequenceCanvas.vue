@@ -65,8 +65,9 @@ const renderedFragments = computed<RenderedFragment[]>(() => {
     const xs = span.map((id) => centerXOf(id)).filter((x) => x > 0)
     const minX = xs.length > 0 ? Math.min(...xs) - 70 : 40
     const maxX = xs.length > 0 ? Math.max(...xs) + 70 : 300
-    const y = yOf(fragment.fromOrder) - 26
-    const height = Math.max(40, yOf(fragment.toOrder) - y + 42)
+    // 顶部 44px 留给标签页签（P3：此前 26px 导致标签与首条消息文字重叠）
+    const y = yOf(fragment.fromOrder) - 44
+    const height = Math.max(64, yOf(fragment.toOrder) - y + 48)
     const typeLabel = fragment.type === 'alt' ? 'alt' : fragment.type === 'opt' ? 'opt' : 'loop'
     const label = fragment.condition.length > 0 ? `${typeLabel}｜${fragment.condition}` : typeLabel
     return { fragment, x: minX, width: maxX - minX, y, height, label }
@@ -86,9 +87,9 @@ const renderedActivations = computed<RenderedActivation[]>(() => {
   return editor.activations.map((activation) => ({
     id: activation.id,
     participantId: activation.participantId,
-    x: centerXOf(activation.participantId) - 5,
-    y: yOf(activation.fromOrder) - 10,
-    height: Math.max(24, yOf(activation.toOrder) - yOf(activation.fromOrder) + 20),
+    x: centerXOf(activation.participantId) - 6,
+    y: yOf(activation.fromOrder) - 8,
+    height: Math.max(28, yOf(activation.toOrder) - yOf(activation.fromOrder) + 16),
   }))
 })
 
@@ -310,7 +311,21 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
             fill="#64748b"
             opacity="0.55"
           />
-          <text :x="rendered.x + 20" :y="rendered.y + 18" :font="FONT" fill="#475569">
+          <!-- 标准框架页签：左上角标签块 -->
+          <rect
+            :x="rendered.x + 14"
+            :y="rendered.y"
+            :width="Math.min(30 + rendered.label.length * 12, rendered.width - 10)"
+            height="24"
+            fill="#64748b"
+            opacity="0.14"
+          />
+          <text
+            :x="rendered.x + 22"
+            :y="rendered.y + 16.5"
+            :font="`600 12px system-ui, sans-serif`"
+            fill="#475569"
+          >
             {{ rendered.label }}
           </text>
         </g>
@@ -340,7 +355,7 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
           <rect
             :x="activation.x"
             :y="activation.y"
-            width="10"
+            width="12"
             :height="activation.height"
             fill="#dbeafe"
             stroke="#3b82f6"
@@ -363,7 +378,7 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
         >
           <template v-if="message.kind === 'self-message'">
             <path
-              :d="`M${centerXOf(message.sourceParticipantId)},${yOf(message.order)} h30 v22 h-38`"
+              :d="`M${centerXOf(message.sourceParticipantId)},${yOf(message.order)} h34 v26 h-42`"
               fill="none"
               stroke="#334155"
               :stroke-width="editor.selectedMessageId === message.id ? 2.2 : 1.4"
@@ -371,8 +386,8 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
               style="cursor: pointer"
             />
             <text
-              :x="centerXOf(message.sourceParticipantId) + 36"
-              :y="yOf(message.order) + 10"
+              :x="centerXOf(message.sourceParticipantId) + 42"
+              :y="yOf(message.order) + 12"
               :font="FONT"
               fill="#1e293b"
             >
@@ -404,7 +419,7 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
                 (centerXOf(message.sourceParticipantId) + centerXOf(message.targetParticipantId)) /
                 2
               "
-              :y="yOf(message.order) - 6"
+              :y="yOf(message.order) - 10"
               text-anchor="middle"
               :font="FONT"
               fill="#1e293b"

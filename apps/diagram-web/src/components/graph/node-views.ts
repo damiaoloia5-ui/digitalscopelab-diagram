@@ -136,34 +136,34 @@ export const ActivityNodeView: FunctionalComponent<ViewProps> = (props) => {
         label(name, width / 2, height / 2 + 4.5),
       ])
     case 'lane':
+      // 标准 UML 泳道：中性底 + 顶部标题栏（不用蓝色淡填充，避免与选中高亮混淆）
       return h('g', [
         h('rect', {
           x: 1,
           y: 1,
           width: width - 2,
           height: height - 2,
-          fill: 'rgba(37,99,235,0.04)',
-          stroke: '#93c5fd',
-          'stroke-width': 1.2,
+          fill: 'rgba(100,116,139,0.05)',
+          stroke: '#94a3b8',
+          'stroke-width': 1.3,
         }),
         h('rect', {
           x: 1,
           y: 1,
-          width: 34,
-          height: height - 2,
-          fill: '#dbeafe',
-          stroke: '#93c5fd',
-          'stroke-width': 1.2,
+          width: width - 2,
+          height: 30,
+          fill: '#e2e8f0',
+          stroke: '#94a3b8',
+          'stroke-width': 1.3,
         }),
         h(
           'text',
           {
-            x: 18,
-            y: height / 2 + 4,
-            'text-anchor': 'middle',
-            font: FONT,
-            fill: '#1d4ed8',
-            transform: `rotate(-90 18 ${height / 2})`,
+            x: 16,
+            y: 21,
+            'text-anchor': 'start',
+            font: `600 ${FONT}`,
+            fill: '#334155',
           },
           name,
         ),

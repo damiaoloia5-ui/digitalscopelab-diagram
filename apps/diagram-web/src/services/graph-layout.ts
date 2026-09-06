@@ -35,14 +35,22 @@ export async function computeGraphLayout(
 async function layoutLayered(document: GraphDocumentV2): Promise<GraphLayoutResult> {
   const semantic = graphSemanticOf(document)
   const { default: ELK } = await import('elkjs/lib/elk.bundled.js')
+  // 分图种间距：DFD 元素大（过程圆/存储双线）且标签多，需要更大呼吸空间
+  const typeSpacing =
+    document.type === 'DFD'
+      ? { nodeNode: 110, betweenLayers: 150 }
+      : document.type === 'ARCHITECTURE'
+        ? { nodeNode: 70, betweenLayers: 120 }
+        : { nodeNode: NODE_SPACING, betweenLayers: BETWEEN_LAYER_SPACING }
+
   const elk = new ELK({
     defaultLayoutOptions: {
       'elk.algorithm': 'layered',
       'elk.direction': document.settings.direction === 'LR' ? 'RIGHT' : 'DOWN',
-      'elk.spacing.nodeNode': String(NODE_SPACING),
+      'elk.spacing.nodeNode': String(typeSpacing.nodeNode),
       'elk.spacing.edgeEdge': `[${EDGE_SPACING}]`,
       'elk.spacing.edgeNode': `[${EDGE_SPACING}]`,
-      'elk.layered.spacing.nodeNodeBetweenLayers': String(BETWEEN_LAYER_SPACING),
+      'elk.layered.spacing.nodeNodeBetweenLayers': String(typeSpacing.betweenLayers),
       'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
     },
   })
@@ -80,9 +88,61 @@ async function layoutLayered(document: GraphDocumentV2): Promise<GraphLayoutResu
     positions[child.id] = { x: child.x, y: child.y }
   }
 
+  // 架构图：同组成员聚合成水平层带（一眼可读的分层结构）
+  if (document.type === 'ARCHITECTURE') applyArchitectureBands(semantic, positions)
+
   // 容器包络：boundary=全部用例；lane=laneId 成员；group=groupId 成员
   applyContainerEnvelopes(document, semantic, positions)
   return { positions }
+}
+
+/**
+ * 架构图分层重排（P5）：按 groupId 把组件归入水平带（声明顺序自上而下），
+ * 带内保持 ELK 相对布局。这让「客户端层/应用层/数据层/外部系统」成为
+ * 真实的水平分层，而不是散点 + 事后画框。
+ */
+function applyArchitectureBands(
+  semantic: ReturnType<typeof graphSemanticOf>,
+  positions: Record<string, { x: number; y: number }>,
+): void {
+  const groups = semantic.elements.filter((element) => element.kind === 'group')
+  if (groups.length === 0) return
+  const bandHeight = 260
+  const ungrouped: string[] = []
+  const grouped = new Map<string, string[]>()
+
+  for (const element of semantic.elements) {
+    if (CONTAINER_KINDS.has(element.kind)) continue
+    const groupId = element.data.groupId
+    if (typeof groupId === 'string' && groupId.length > 0 && groups.some((g) => g.id === groupId)) {
+      const list = grouped.get(groupId) ?? []
+      list.push(element.id)
+      grouped.set(groupId, list)
+    } else {
+      ungrouped.push(element.id)
+    }
+  }
+
+  let bandY = PADDING
+  const maxWidth = 900
+  for (const group of groups) {
+    const members = grouped.get(group.id) ?? []
+    for (const memberId of members) {
+      const position = positions[memberId]
+      if (position === undefined) continue
+      positions[memberId] = {
+        x: position.x % maxWidth,
+        y: bandY + (position.y % (bandHeight - 60)),
+      }
+    }
+    bandY += bandHeight
+  }
+  // 未分组组件放最后一带
+  for (const memberId of ungrouped) {
+    const position = positions[memberId]
+    if (position === undefined) continue
+    positions[memberId] = { x: position.x % maxWidth, y: bandY + (position.y % (bandHeight - 60)) }
+  }
 }
 
 const CONTAINER_PADDING = 28
@@ -135,7 +195,7 @@ function applyContainerEnvelopes(
 
 /* ---------------- 时序图专用布局 ---------------- */
 
-const SEQUENCE_HEADER_HEIGHT = 110
+const SEQUENCE_HEADER_HEIGHT = 150
 const SEQUENCE_PARTICIPANT_GAP = 190
 const MESSAGE_ROW_HEIGHT = 64
 const MESSAGE_START_Y = SEQUENCE_HEADER_HEIGHT

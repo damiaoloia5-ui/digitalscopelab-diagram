@@ -117,7 +117,7 @@ function currentSvgText(): string | null {
   const document = editor.document
   if (svg === null || document === null) return null
   const bounds = computeGraphBounds('UML_SEQUENCE', [], editor.positions, {
-    maxY: 160 + (editor.maxOrder + 1) * 64 + 60,
+    maxY: 150 + (editor.maxOrder + 1) * 64 + 60,
   })
   return buildExportSvg(svg, bounds, document.metadata.name)
 }

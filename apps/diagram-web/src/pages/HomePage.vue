@@ -2,321 +2,457 @@
 import { onMounted } from 'vue'
 
 import { tracker } from '@digitalscopelab/analytics'
-import { DIAGRAM_CORE_PACKAGE } from '@digitalscopelab/diagram-core'
-import { DsButton, DsCard, DsTag } from '@digitalscopelab/ui'
+import { DsButton } from '@digitalscopelab/ui'
 
 import DiagramLayout from '@/layouts/DiagramLayout.vue'
 
-const mainUrl =
-  import.meta.env.VITE_MAIN_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5173' : '/')
+/**
+ * DigitalScope Diagram 产品首页（落地页）。
+ * 信息架构：Hero（产品定位 + CTA）→ 图种矩阵（三组十图）→ 生成方式说明 → 能力说明。
+ * 原则：像正式产品页，不像开发汇报页——不放技术栈、不放 API 状态、不放阶段标签。
+ */
 
-/** 任务导向入口（产品方向：先选择“我要生成什么”） */
-interface TaskDefinition {
+interface ToolEntry {
   id: string
   title: string
   description: string
-  status: 'available' | 'planned'
-  to?: string
-  keywords: string[]
+  to: string
+  /** 生成方式：generate = 确定性解析生成；manual = 手工编辑 + 示例模板 */
+  mode: 'generate' | 'manual'
+  modeLabel: string
 }
 
-interface TaskGroup {
+interface ToolGroup {
   id: string
   title: string
-  tasks: TaskDefinition[]
+  subtitle: string
+  tools: ToolEntry[]
 }
 
 onMounted(() => {
   tracker().track({ type: 'page_view', props: { page: 'home' } })
 })
 
-const taskGroups: TaskGroup[] = [
+const toolGroups: ToolGroup[] = [
   {
     id: 'database',
     title: '数据库设计',
-    tasks: [
+    subtitle: '从建表语句到实体关系模型',
+    tools: [
       {
         id: 'sql-to-er',
-        title: 'SQL → ER 图',
+        title: 'ER 实体关系图',
         description:
-          '粘贴 MySQL 建表语句，自动生成实体关系图：外键关系、主键标识、中文注释全保留；支持鸦脚（关系型）与陈氏双表示法切换、可缩放浏览与导出。',
-        status: 'available',
+          '粘贴 MySQL 建表语句，自动生成实体关系图。外键、主键、中文注释全保留；支持鸦脚与陈氏双表示法。',
         to: '/sql-to-er-diagram',
-        keywords: ['CREATE TABLE', '外键', '鸦脚标记', '陈氏表示法'],
+        mode: 'generate',
+        modeLabel: 'SQL 生成',
       },
     ],
   },
   {
     id: 'uml',
     title: 'UML 建模',
-    tasks: [
+    subtitle: '面向对象分析与设计的标准图',
+    tools: [
       {
-        id: 'code-to-uml',
-        title: 'Java → UML 类图',
+        id: 'uml-class',
+        title: 'UML 类图',
         description:
-          '粘贴 Java 源码，自动生成标准 UML 类图：类/接口/枚举/抽象类、字段与方法可见性、继承/实现/关联/依赖关系完整识别，可编辑与导出。',
-        status: 'available',
+          '粘贴 Java 源码，自动生成类图：类/接口/枚举、可见性、继承/实现/关联/依赖关系完整识别。',
         to: '/diagram/uml-class',
-        keywords: ['Java', '继承', 'UML'],
+        mode: 'generate',
+        modeLabel: 'Java 生成',
       },
       {
         id: 'uml-use-case',
         title: 'UML 用例图',
         description:
-          '在线绘制标准用例图：角色、用例、系统边界，关联/«include»/«extend»/泛化关系与专业箭头标记，边界自动包络内部用例。',
-        status: 'available',
+          '角色、用例、系统边界与 «include»/«extend»/泛化关系，边界自动包络，附选课系统示例模板。',
         to: '/diagram/uml-use-case',
-        keywords: ['用例', 'Actor', 'include', 'extend'],
+        mode: 'manual',
+        modeLabel: '编辑器',
       },
       {
-        id: 'req-to-sequence',
-        title: '交互脚本 → 时序图',
+        id: 'uml-sequence',
+        title: 'UML 时序图',
         description:
-          '用简洁的交互脚本描述业务流程（participant 用户 / 用户 -> 页面: 提交），生成标准 UML 时序图：生命线、消息顺序、激活条与 alt/opt/loop 片段完整可编辑。',
-        status: 'available',
+          '书写简洁的交互脚本生成时序图：参与者生命线、消息顺序、激活条与 alt/opt/loop 片段。',
         to: '/diagram/uml-sequence',
-        keywords: ['时序图', '交互脚本', 'UML', '激活条', '组合片段'],
+        mode: 'generate',
+        modeLabel: '脚本生成',
       },
       {
         id: 'uml-activity',
         title: 'UML 活动图',
-        description:
-          '在线绘制标准活动图：初始/动作/决策/汇合/分叉/汇接/终点符号、守卫条件与泳道（按角色分带），自动布局分支清晰。',
-        status: 'available',
+        description: '初始/决策/分叉/汇合/终点与守卫条件，支持泳道分带，附用户注册流程示例模板。',
         to: '/diagram/uml-activity',
-        keywords: ['活动图', '泳道', '分叉', '守卫'],
+        mode: 'manual',
+        modeLabel: '编辑器',
       },
     ],
   },
   {
     id: 'software-design',
     title: '软件设计',
-    tasks: [
+    subtitle: '流程、数据与架构的表达',
+    tools: [
       {
-        id: 'code-to-flowchart',
-        title: '流程脚本 → 流程图',
-        description:
-          '用流程脚本描述步骤与分支（decision 审核通过？/ 审核通过？ --> 修正 [否]），生成标准流程图：起止/过程/决策/输入输出/文档符号与分支标签。',
-        status: 'available',
+        id: 'flowchart',
+        title: '流程图',
+        description: '书写流程脚本生成标准流程图：起止/过程/决策/输入输出符号与分支标签清晰规整。',
         to: '/diagram/flowchart',
-        keywords: ['流程图', '流程脚本', '分支'],
+        mode: 'generate',
+        modeLabel: '脚本生成',
       },
       {
         id: 'dfd',
         title: '数据流图（DFD）',
-        description:
-          '在线绘制 Yourdon/DeMarco 标准数据流图：外部实体、过程、数据存储与数据流；内置非法直连校验（如外部实体直连数据存储）。',
-        status: 'available',
+        description: 'Yourdon/DeMarco 标准：外部实体、过程、数据存储与数据流，内置非法直连校验。',
         to: '/diagram/dfd',
-        keywords: ['DFD', '数据流', 'Yourdon', '过程'],
+        mode: 'manual',
+        modeLabel: '编辑器',
       },
       {
         id: 'architecture',
         title: '架构图',
         description:
-          '在线绘制软件架构图：20 种预置组件（浏览器/网关/数据库/缓存/消息队列…）与自定义组件、分组分层边界、协议标注（HTTPS/REST/SQL）。',
-        status: 'available',
+          '20 种预置组件与自定义组件、分组分层边界、协议标注（HTTPS/REST/SQL），附三层示例模板。',
         to: '/diagram/architecture',
-        keywords: ['架构', '组件', '分层', '协议'],
+        mode: 'manual',
+        modeLabel: '编辑器',
       },
       {
         id: 'functional-module',
         title: '功能结构图',
         description:
-          '在线绘制软件工程功能结构图：系统-模块-子模块-功能层级树（课设/毕设/报告常用），树形自动布局、层级环预防校验。',
-        status: 'available',
+          '系统-模块-子模块-功能层级树（课设/毕设常用），树形布局、环预防校验，附学生管理系统示例。',
         to: '/diagram/functional-module',
-        keywords: ['功能结构', '模块', '层级', '课设'],
+        mode: 'manual',
+        modeLabel: '编辑器',
       },
     ],
   },
+]
+
+const capabilities = [
+  { title: '在线编辑', description: '拖拽、缩放、选中、检查器编辑，全部操作可撤销重做' },
+  { title: '自动布局', description: '一键整理：层级/树形/泳道专用算法，连线避障不穿节点' },
+  { title: '导出', description: '矢量 SVG、高清 PNG（2x）、JSON 文档格式互换' },
+  { title: '云端保存', description: '无需登录即可开始绘图，登录后可保存到云端项目' },
 ]
 </script>
 
 <template>
   <DiagramLayout>
-    <section class="tasks">
-      <header class="tasks__head">
-        <span class="tasks__eyebrow">DigitalScope Diagram</span>
-        <h1 class="tasks__title">选择你要绘制的专业图</h1>
-        <p class="tasks__desc">
-          不用从空白画布开始。输入 SQL、代码或需求描述，DigitalScope Diagram
-          负责理解结构、生成图形、自动整理布局——你只需要确认与微调。
+    <!-- Hero：产品定位 + 主行动 -->
+    <section class="hero">
+      <div class="hero__inner">
+        <h1 class="hero__title">DigitalScope Diagram</h1>
+        <p class="hero__tagline">面向软件工程的在线专业制图工具</p>
+        <p class="hero__subtitle">
+          覆盖数据库设计、UML 建模与软件设计场景的 9 类 10 种专业图：输入 SQL、Java
+          源码或图表脚本自动生成，或从示例模板开始手工绘制。
         </p>
-      </header>
+        <div class="hero__actions">
+          <DsButton :to="toolGroups[0]?.tools[0]?.to" class="hero__cta">开始绘图</DsButton>
+          <DsButton variant="ghost" to="#tools" class="hero__cta-secondary">查看全部图种</DsButton>
+        </div>
+        <p class="hero__hint">无需登录即可开始 · 登录后可保存到云端</p>
+      </div>
+    </section>
 
-      <section v-for="group in taskGroups" :key="group.id" class="tasks__group">
-        <h2 class="tasks__group-title">{{ group.title }}</h2>
-        <div class="tasks__grid">
-          <RouterLink
-            v-for="task in group.tasks"
-            :key="task.id"
-            :to="task.to ?? '/'"
-            class="tasks__card"
-            :class="{ 'tasks__card--planned': task.status === 'planned' }"
-            :aria-disabled="task.status === 'planned' || undefined"
-            :tabindex="task.status === 'planned' ? -1 : undefined"
-          >
-            <div class="tasks__card-head">
-              <h3 class="tasks__card-title">{{ task.title }}</h3>
-              <DsTag :tone="task.status === 'available' ? 'success' : 'neutral'" dot>
-                {{ task.status === 'available' ? '可使用' : '规划中' }}
-              </DsTag>
+    <!-- 图种矩阵 -->
+    <section id="tools" class="tools">
+      <header class="tools__head">
+        <h2 class="tools__title">支持的图种</h2>
+        <p class="tools__subtitle">每张图都是完整的编辑器：生成或手绘后可继续编辑、校验与导出</p>
+      </header>
+      <div v-for="group in toolGroups" :key="group.id" class="tools__group">
+        <div class="tools__group-head">
+          <h3 class="tools__group-title">{{ group.title }}</h3>
+          <span class="tools__group-subtitle">{{ group.subtitle }}</span>
+        </div>
+        <div class="tools__grid">
+          <RouterLink v-for="tool in group.tools" :key="tool.id" :to="tool.to" class="tool-card">
+            <div class="tool-card__head">
+              <h4 class="tool-card__title">{{ tool.title }}</h4>
+              <span class="tool-card__mode" :class="`tool-card__mode--${tool.mode}`">
+                {{ tool.modeLabel }}
+              </span>
             </div>
-            <p class="tasks__card-desc">{{ task.description }}</p>
-            <span class="tasks__card-foot">进入工作台 →</span>
+            <p class="tool-card__desc">{{ tool.description }}</p>
+            <span class="tool-card__cta">进入工作台 →</span>
           </RouterLink>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <div class="tasks__strip">
-        <DsCard class="tasks__note">
-          <p class="tasks__note-title">游客即可使用</p>
-          <p class="tasks__note-text">
-            生成、浏览与编辑无需注册；登录后可保存云端项目。领域核心已就位：
-            <code>{{ DIAGRAM_CORE_PACKAGE }}</code
-            >。
+    <!-- 生成方式说明 -->
+    <section class="modes">
+      <h2 class="modes__title">两种创建方式</h2>
+      <div class="modes__grid">
+        <div class="modes__item">
+          <h3 class="modes__item-title">确定性解析生成</h3>
+          <p class="modes__item-desc">
+            粘贴源文本一键生成：MySQL 建表语句 → ER 图；Java 源码 → UML 类图；交互脚本 →
+            时序图；流程脚本 → 流程图。同输入同输出，结果确定可复现。
           </p>
-          <DsButton variant="secondary" size="sm" :href="mainUrl" external>返回主站</DsButton>
-        </DsCard>
+        </div>
+        <div class="modes__item">
+          <h3 class="modes__item-title">专业手工编辑</h3>
+          <p class="modes__item-desc">
+            用例图、活动图、DFD、架构图、功能结构图从空白画布或示例模板开始：调色板添加元素、
+            连线工具建立关系，检查器编辑属性，实时校验提示。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 能力说明 -->
+    <section class="caps">
+      <h2 class="caps__title">编辑器能力</h2>
+      <div class="caps__grid">
+        <div v-for="cap in capabilities" :key="cap.title" class="caps__item">
+          <h3 class="caps__item-title">{{ cap.title }}</h3>
+          <p class="caps__item-desc">{{ cap.description }}</p>
+        </div>
       </div>
     </section>
   </DiagramLayout>
 </template>
 
 <style scoped>
-.tasks {
-  max-width: 880px;
+.hero {
+  padding: 72px 24px 56px;
+  text-align: center;
+  background: linear-gradient(180deg, var(--ds-bg-subtle, #f8fafc) 0%, var(--ds-bg, #fff) 100%);
+  border-bottom: 1px solid var(--ds-border, #e2e8f0);
+}
+.hero__inner {
+  max-width: 720px;
   margin: 0 auto;
-  padding: clamp(36px, 7vh, 64px) 0 72px;
 }
-
-.tasks__head {
-  max-width: 620px;
-  margin-bottom: 36px;
+.hero__title {
+  margin: 0;
+  font-size: clamp(30px, 5vw, 42px);
+  font-weight: 750;
+  letter-spacing: -0.5px;
+  color: var(--ds-text, #0f172a);
 }
-
-.tasks__eyebrow {
-  font-family: var(--ds-font-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ds-color-teal);
+.hero__tagline {
+  margin: 10px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ds-primary, #2563eb);
 }
-
-.tasks__title {
-  margin-top: 10px;
-  font-size: clamp(26px, 4vw, 36px);
-}
-
-.tasks__desc {
-  margin-top: 12px;
-  font-size: 14.5px;
-  line-height: 1.8;
-  color: var(--ds-color-text-secondary);
-}
-
-.tasks__group {
-  margin-bottom: 28px;
-}
-.tasks__group-title {
+.hero__subtitle {
+  margin: 14px 0 0;
   font-size: 15px;
-  font-weight: 650;
-  color: var(--ds-text-muted, #64748b);
-  margin: 0 0 12px;
+  line-height: 1.75;
+  color: var(--ds-text-muted, #475569);
 }
-.tasks__grid {
+.hero__actions {
+  margin-top: 26px;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.hero__cta,
+.hero__cta-secondary {
+  font-size: 15px;
+  padding: 10px 26px;
+}
+.hero__hint {
+  margin: 18px 0 0;
+  font-size: 13px;
+  color: var(--ds-text-muted, #94a3b8);
+}
+
+.tools {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 48px 24px 24px;
+}
+.tools__head {
+  text-align: center;
+  margin-bottom: 32px;
+}
+.tools__title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ds-text, #0f172a);
+}
+.tools__subtitle {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--ds-text-muted, #64748b);
+}
+.tools__group {
+  margin-bottom: 32px;
+}
+.tools__group-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.tools__group-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--ds-text, #0f172a);
+}
+.tools__group-subtitle {
+  font-size: 13px;
+  color: var(--ds-text-muted, #94a3b8);
+}
+.tools__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 14px;
 }
-
-.tasks__card {
+.tool-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 20px;
-  background-color: var(--ds-color-surface);
-  border: 1px solid var(--ds-color-line);
-  border-radius: var(--ds-radius-lg);
-  box-shadow: var(--ds-shadow-sm);
+  gap: 8px;
+  padding: 18px 20px 14px;
+  border: 1px solid var(--ds-border, #e2e8f0);
+  border-radius: 12px;
+  background: var(--ds-bg, #fff);
+  text-decoration: none;
+  color: inherit;
   transition:
-    transform 0.18s ease,
-    box-shadow 0.18s ease,
-    border-color 0.18s ease;
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
-
-.tasks__card:not(.tasks__card--planned):hover {
-  transform: translateY(-2px);
-  box-shadow: var(--ds-shadow-md);
-  border-color: color-mix(in srgb, var(--ds-color-primary) 28%, var(--ds-color-line));
+.tool-card:hover {
+  border-color: var(--ds-primary, #2563eb);
+  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.08);
 }
-
-.tasks__card--planned {
-  opacity: 0.62;
-  cursor: default;
-}
-
-.tasks__card-head {
+.tool-card__head {
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
   gap: 8px;
 }
-
-.tasks__card-title {
-  font-size: 15.5px;
+.tool-card__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--ds-text, #0f172a);
 }
-
-.tasks__card-desc {
+.tool-card__mode {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+.tool-card__mode--generate {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.tool-card__mode--manual {
+  background: #f0fdf4;
+  color: #15803d;
+}
+.tool-card__desc {
+  margin: 0;
   font-size: 13px;
   line-height: 1.7;
-  color: var(--ds-color-text-secondary);
+  color: var(--ds-text-muted, #64748b);
   flex: 1;
 }
-
-.tasks__card-foot {
-  min-height: 22px;
-}
-
-.tasks__card-cta {
+.tool-card__cta {
   font-size: 13px;
   font-weight: 600;
-  color: var(--ds-color-primary);
+  color: var(--ds-primary, #2563eb);
 }
 
-.tasks__card-keywords {
-  font-size: 12px;
-  color: var(--ds-color-text-muted);
+.modes {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 24px;
 }
-
-.tasks__strip {
-  margin-top: 28px;
+.modes__title {
+  margin: 0 0 20px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ds-text, #0f172a);
 }
-
-.tasks__note {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-start;
+.modes__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
 }
-
-.tasks__note-title {
-  font-size: 13.5px;
+.modes__item {
+  padding: 20px 22px;
+  border: 1px solid var(--ds-border, #e2e8f0);
+  border-radius: 12px;
+  background: var(--ds-bg-subtle, #f8fafc);
+}
+.modes__item-title {
+  margin: 0 0 8px;
+  font-size: 15px;
   font-weight: 650;
+  color: var(--ds-text, #0f172a);
+}
+.modes__item-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--ds-text-muted, #475569);
 }
 
-.tasks__note-text {
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--ds-color-text-secondary);
+.caps {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 24px 64px;
+}
+.caps__title {
+  margin: 0 0 18px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ds-text, #0f172a);
+}
+.caps__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+.caps__item {
+  padding: 16px 18px;
+  border: 1px solid var(--ds-border, #e2e8f0);
+  border-radius: 10px;
+}
+.caps__item-title {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ds-text, #1e293b);
+}
+.caps__item-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ds-text-muted, #64748b);
 }
 
-.tasks__note-text code {
-  font-size: 12px;
-  background-color: var(--ds-color-canvas);
-  border: 1px solid var(--ds-color-line);
-  border-radius: 5px;
-  padding: 1px 5px;
+@media (max-width: 640px) {
+  .hero {
+    padding: 48px 16px 40px;
+  }
+  .hero__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .tools__grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

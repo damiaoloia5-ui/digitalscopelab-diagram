@@ -266,6 +266,23 @@ function routeOrthogonal(
   obstacles: Rect[],
   lane: number,
 ): Array<{ x: number; y: number }> {
+  // 对齐优先（P6）：源目标垂直/水平对齐时先试直线——主干链呈现纯横/竖线，
+  // 这是流程图与功能树“规整感”的主要来源
+  const sourceCx = source.x + source.width / 2
+  const targetCx = target.x + target.width / 2
+  const sourceCy = source.y + source.height / 2
+  const targetCy = target.y + target.height / 2
+  const straightVertical = Math.abs(sourceCx - targetCx) < 8 && targetCy > sourceCy
+  const straightHorizontal = Math.abs(sourceCy - targetCy) < 8 && targetCx > sourceCx
+  if (straightVertical || straightHorizontal) {
+    const from = straightVertical
+      ? { x: sourceCx, y: source.y + source.height }
+      : { x: source.x + source.width, y: sourceCy }
+    const to = straightVertical ? { x: targetCx, y: target.y } : { x: target.x, y: targetCy }
+    const straight = [from, to]
+    if (!routeIntersects(straight, obstacles)) return applyLane(straight, lane)
+  }
+
   let best: Array<{ x: number; y: number }> | null = null
   let bestLength = Number.POSITIVE_INFINITY
   for (const from of SIDES) {
@@ -289,7 +306,17 @@ function applyLane(
   points: Array<{ x: number; y: number }>,
   lane: number,
 ): Array<{ x: number; y: number }> {
-  if (lane === 0 || points.length < 3) return points
+  if (lane === 0) return points
+  // 两点直线（对齐优先路由）：整体垂直于连线方向平移——平行边仍可分辨
+  if (points.length === 2) {
+    const [a, b] = [points[0]!, points[1]!]
+    const vertical = Math.abs(a.x - b.x) < Math.abs(a.y - b.y)
+    const offset = lane * LANE_OFFSET
+    return points.map((point) =>
+      vertical ? { x: point.x + offset, y: point.y } : { x: point.x, y: point.y + offset },
+    )
+  }
+  if (points.length < 3) return points
   // 以最长线段方向决定偏移轴
   let longestIndex = 1
   let longest = 0

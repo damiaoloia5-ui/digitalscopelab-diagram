@@ -201,7 +201,7 @@ onBeforeUnmount(() => {
         <header class="workbench__panel-head">
           <div>
             <h1 class="workbench__title">SQL → ER 图</h1>
-            <p class="workbench__subtitle">粘贴 MySQL 建表语句，生成可交互的实体关系图</p>
+            <p class="workbench__subtitle">粘贴 MySQL 建表语句生成，或从空白画布开始</p>
           </div>
           <button
             type="button"
