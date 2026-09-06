@@ -7,7 +7,7 @@ import { DsButton, DsInput } from '@digitalscopelab/ui'
 import { api } from '@/api'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 
-/** 站点配置（维护模式等 KV；拦截逻辑在 P12 接入并生效） */
+/** 平台设置：站点级 KV（维护模式开关 + 站点公告；维护拦截由 runtimeGuard 生效） */
 
 const config = reactive({ maintenanceMode: 'false', siteNotice: '' })
 const loading = ref(true)
@@ -51,7 +51,7 @@ onMounted(() => void load())
 
 <template>
   <AdminLayout>
-    <template #heading>站点配置</template>
+    <template #heading>平台设置</template>
 
     <div class="config">
       <div v-if="loading" class="config__state">加载中…</div>
@@ -61,7 +61,7 @@ onMounted(() => void load())
           <div class="config__row">
             <div>
               <p class="config__label">维护模式</p>
-              <p class="config__desc">开启后非管理请求将返回 503（拦截中间件在 P12 接入）</p>
+              <p class="config__desc">开启后非管理请求将返回 503（维护页面）</p>
             </div>
             <label class="config__switch">
               <input

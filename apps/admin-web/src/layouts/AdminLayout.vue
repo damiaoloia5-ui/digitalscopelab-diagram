@@ -6,44 +6,14 @@ import { APP_VERSION } from '@digitalscopelab/config'
 import { DsLogo, DsTag } from '@digitalscopelab/ui'
 
 import { useAdminUserStore } from '@/stores/admin-user'
+import { buildNavGroups } from '@/registry/navigation'
 
 const viteMode = import.meta.env.MODE
-
-interface NavItem {
-  label: string
-  to?: string
-  planned?: boolean
-}
-
-interface NavGroup {
-  title: string
-  items: NavItem[]
-}
 
 const router = useRouter()
 const adminStore = useAdminUserStore()
 
-const navGroups: NavGroup[] = [
-  {
-    title: '总览',
-    items: [{ label: '概览', to: '/' }],
-  },
-  {
-    title: '运营',
-    items: [
-      { label: '用户', to: '/users' },
-      { label: '项目', to: '/projects' },
-      { label: '使用统计', to: '/analytics' },
-    ],
-  },
-  {
-    title: '系统',
-    items: [
-      { label: '审计日志', to: '/logs' },
-      { label: '站点配置', to: '/config' },
-    ],
-  },
-]
+const navGroups = buildNavGroups()
 
 async function handleLogout(): Promise<void> {
   await adminStore.logout()
@@ -56,7 +26,7 @@ async function handleLogout(): Promise<void> {
     <aside class="admin__sidebar">
       <div class="admin__brand">
         <DsLogo :show-text="false" :size="24" inverted />
-        <span class="admin__brand-name">DigitalScopeLab</span>
+        <span class="admin__brand-name">DigitalScope</span>
         <span class="admin__brand-suffix">Admin</span>
       </div>
 

@@ -33,9 +33,7 @@ async function handleSend(): Promise<void> {
     const data = await adminStore.sendCode(phone.value)
     // devCode 提示仅存在于开发构建（生产构建经 DCE 剔除，服务端生产也不返回该字段）
     devHint.value =
-      import.meta.env.DEV && data.devCode !== undefined
-        ? `开发环境验证码：${data.devCode}`
-        : null
+      import.meta.env.DEV && data.devCode !== undefined ? `开发环境验证码：${data.devCode}` : null
     countdown.value = data.resendAfterSeconds
     timer = setInterval(() => {
       countdown.value -= 1
@@ -79,10 +77,10 @@ onBeforeUnmount(() => {
     <div class="login__card">
       <div class="login__brand">
         <DsLogo :show-text="false" :size="26" />
-        <span class="login__title">DigitalScopeLab Admin</span>
+        <span class="login__title">DigitalScope Admin</span>
       </div>
       <h1 class="login__heading">管理后台登录</h1>
-      <p class="login__desc">仅限管理员账户（手机验证码登录）</p>
+      <p class="login__desc">DigitalScopeLab 生态统一管理 · 仅限管理员账户（手机验证码登录）</p>
 
       <form class="login__form" @submit.prevent="handleLogin">
         <DsInput v-model="phone" label="手机号" type="tel" :maxlength="11" />

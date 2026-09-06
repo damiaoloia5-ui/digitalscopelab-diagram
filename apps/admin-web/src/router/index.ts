@@ -4,6 +4,14 @@ import { installRouteProgress } from '@digitalscopelab/ui'
 
 import { useAdminUserStore } from '@/stores/admin-user'
 
+/**
+ * DigitalScope Admin 路由：
+ * - `/` 总览（生态级计数）
+ * - `/diagram/*` 产品模块（Product Registry 中的 diagram）
+ * - `/users` `/audit` `/settings` 平台公共能力
+ * - `/system/*` 系统能力
+ * - 历史 URL（/projects /analytics /logs /config）全部兼容重定向，不静默失效
+ */
 const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -11,49 +19,72 @@ const router = createRouter({
       path: '/login',
       name: 'login',
       component: () => import('@/pages/LoginPage.vue'),
-      meta: { title: '登录 · DigitalScopeLab Admin', public: true },
+      meta: { title: '登录 · DigitalScope Admin', public: true },
     },
     {
       path: '/',
       name: 'overview',
       component: () => import('@/pages/OverviewPage.vue'),
-      meta: { title: '概览 · DigitalScopeLab Admin' },
+      meta: { title: '概览 · DigitalScope Admin' },
     },
+
+    // ---- 产品模块：DigitalScope Diagram ----
+    {
+      path: '/diagram',
+      redirect: '/diagram/projects',
+    },
+    {
+      path: '/diagram/projects',
+      name: 'diagram-projects',
+      component: () => import('@/modules/diagram/pages/ProjectsPage.vue'),
+      meta: { title: 'Diagram 项目 · DigitalScope Admin' },
+    },
+    {
+      path: '/diagram/analytics',
+      name: 'diagram-analytics',
+      component: () => import('@/modules/diagram/pages/AnalyticsPage.vue'),
+      meta: { title: 'Diagram 使用统计 · DigitalScope Admin' },
+    },
+
+    // ---- 平台公共能力 ----
     {
       path: '/users',
       name: 'users',
       component: () => import('@/pages/UsersPage.vue'),
-      meta: { title: '用户 · DigitalScopeLab Admin' },
+      meta: { title: '用户 · DigitalScope Admin' },
     },
     {
-      path: '/projects',
-      name: 'projects',
-      component: () => import('@/pages/ProjectsPage.vue'),
-      meta: { title: '项目 · DigitalScopeLab Admin' },
-    },
-    {
-      path: '/analytics',
-      name: 'analytics',
-      component: () => import('@/pages/AnalyticsPage.vue'),
-      meta: { title: '使用统计 · DigitalScopeLab Admin' },
-    },
-    {
-      path: '/logs',
-      name: 'logs',
+      path: '/audit',
+      name: 'audit',
       component: () => import('@/pages/LogsPage.vue'),
-      meta: { title: '审计日志 · DigitalScopeLab Admin' },
+      meta: { title: '审计日志 · DigitalScope Admin' },
     },
     {
-      path: '/config',
-      name: 'config',
+      path: '/settings',
+      name: 'settings',
       component: () => import('@/pages/ConfigPage.vue'),
-      meta: { title: '站点配置 · DigitalScopeLab Admin' },
+      meta: { title: '平台设置 · DigitalScope Admin' },
     },
+
+    // ---- 系统 ----
+    {
+      path: '/system/monitoring',
+      name: 'system-monitoring',
+      component: () => import('@/pages/system/MonitoringPage.vue'),
+      meta: { title: '系统监控 · DigitalScope Admin' },
+    },
+
+    // ---- 历史路径兼容（重定向，不静默失效） ----
+    { path: '/projects', redirect: '/diagram/projects' },
+    { path: '/analytics', redirect: '/diagram/analytics' },
+    { path: '/logs', redirect: '/audit' },
+    { path: '/config', redirect: '/settings' },
+
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/pages/NotFoundPage.vue'),
-      meta: { title: '页面未找到 · DigitalScopeLab Admin' },
+      meta: { title: '页面未找到 · DigitalScope Admin' },
     },
   ],
   scrollBehavior() {
