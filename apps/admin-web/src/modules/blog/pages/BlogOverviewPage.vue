@@ -1,30 +1,43 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 import { ApiClientError } from '@digitalscopelab/api-client'
-import type { BlogOverviewData, BlogPostKind } from '@digitalscopelab/types'
-import { DsTag } from '@digitalscopelab/ui'
+import type { BlogPostKind } from '@digitalscopelab/types'
 
-import { getBlogOverview } from '@/api/blog'
+import { createBlogPost, getBlogDashboard, type SeriesProgressItem } from '@/api/blog'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 
-/** Blog CMS 总览：内容计数与语言分布 */
+import { formatRelativeTime, formatShortDate, greeting } from '../authoring/time'
+import '../styles/authoring.css'
 
-const overview = ref<BlogOverviewData | null>(null)
+/**
+ * Writing Dashboard（Authoring v1 Phase B）：写作工作台首页。
+ * 不是 BI 大屏：Continue Writing 第一屏 + Quick Create + Series Progress
+ * + Recent Published + Draft Health，全部来自 GET /dashboard 聚合。
+ */
+
+const router = useRouter()
+
+const dashboard = ref<Awaited<ReturnType<typeof getBlogDashboard>> | null>(null)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
+const creating = ref<BlogPostKind | 'SERIES' | null>(null)
 
-const KIND_LABEL: Record<BlogPostKind, string> = {
-  ARTICLE: '文章',
-  NOTE: '笔记',
-  DEVLOG: '开发日志',
-}
+const QUICK_CARDS: Array<{ kind: BlogPostKind | 'SERIES'; name: string; desc: string }> = [
+  { kind: 'ARTICLE', name: 'Article', desc: '体系化长文，进入系列' },
+  { kind: 'NOTE', name: 'Note', desc: '轻量短记，快速发布' },
+  { kind: 'DEVLOG', name: 'Devlog', desc: '开发日志，关联版本' },
+  { kind: 'SERIES', name: 'Series', desc: '新系列规划章节' },
+]
+
+const hello = computed(() => greeting())
 
 async function load(): Promise<void> {
   loading.value = true
   loadError.value = null
   try {
-    overview.value = await getBlogOverview()
+    dashboard.value = await getBlogDashboard()
   } catch (thrown) {
     loadError.value = thrown instanceof ApiClientError ? thrown.message : '加载失败'
   } finally {
@@ -32,137 +45,241 @@ async function load(): Promise<void> {
   }
 }
 
+/** Quick Create：post 立即建草稿并进入编辑器；series 跳系列页创建 */
+async function quickCreate(kind: BlogPostKind | 'SERIES'): Promise<void> {
+  if (kind === 'SERIES') {
+    void router.push('/blog/series')
+    return
+  }
+  creating.value = kind
+  loadError.value = null
+  try {
+    const created = await createBlogPost({ title: '无标题草稿', kind })
+    void router.push(`/blog/posts/${created.id}`)
+  } catch (thrown) {
+    loadError.value = thrown instanceof ApiClientError ? thrown.message : '创建失败'
+  } finally {
+    creating.value = null
+  }
+}
+
+/** 「写下一篇」：创建预填 series + order 的草稿 */
+async function writeNext(series: SeriesProgressItem): Promise<void> {
+  creating.value = 'ARTICLE'
+  loadError.value = null
+  try {
+    const created = await createBlogPost({
+      title: `无标题草稿（${series.title} #${series.nextOrder}）`,
+      kind: 'ARTICLE',
+      seriesSlug: series.slug,
+      seriesOrder: series.nextOrder,
+    })
+    void router.push(`/blog/posts/${created.id}`)
+  } catch (thrown) {
+    loadError.value = thrown instanceof ApiClientError ? thrown.message : '创建失败'
+  } finally {
+    creating.value = null
+  }
+}
+
+function seriesPercent(series: SeriesProgressItem): number {
+  if (series.total <= 0) return 0
+  return Math.min(100, Math.round((series.publishedCount / series.total) * 100))
+}
+
+function formatWordCount(count: number): string {
+  return count >= 10000 ? `${(count / 10000).toFixed(1)} 万字` : `${count.toLocaleString()} 字`
+}
+
 onMounted(() => void load())
 </script>
 
 <template>
   <AdminLayout>
-    <template #heading>Blog 总览</template>
+    <template #heading>Blog</template>
 
-    <div class="boverview">
-      <div v-if="loading" class="boverview__state">加载中…</div>
-      <p v-else-if="loadError !== null" class="boverview__error">{{ loadError }}</p>
+    <div class="authoring">
+      <div class="au-page">
+        <!-- 问候 + 主 CTA（常驻右上角） -->
+        <div class="au-head">
+          <div>
+            <h2 class="au-head__title">{{ hello }}。今天写点什么？</h2>
+            <p class="au-head__sub">写作工作台 · Continue where you left off</p>
+          </div>
+          <button
+            type="button"
+            class="au-mini-btn au-mini-btn--primary"
+            :disabled="creating !== null"
+            @click="quickCreate('ARTICLE')"
+          >
+            + 新文章
+          </button>
+        </div>
 
-      <template v-else-if="overview !== null">
-        <div class="boverview__grid">
-          <div class="boverview__stat">
-            <span class="boverview__stat-label">文章总数</span>
-            <span class="boverview__stat-value">{{ overview.posts.total }}</span>
-            <span class="boverview__stat-sub">
-              已发布 {{ overview.posts.published }} · 草稿 {{ overview.posts.draft }} · 归档
-              {{ overview.posts.archived }}
-            </span>
-          </div>
-          <div class="boverview__stat">
-            <span class="boverview__stat-label">系列</span>
-            <span class="boverview__stat-value">{{ overview.series }}</span>
-            <span class="boverview__stat-sub">内容专题</span>
-          </div>
-          <div class="boverview__stat">
-            <span class="boverview__stat-label">分类 / 标签</span>
-            <span class="boverview__stat-value"
-              >{{ overview.categories }} / {{ overview.tags }}</span
+        <p v-if="loadError !== null" class="pe-error" role="alert">{{ loadError }}</p>
+        <div v-if="loading" class="au-cw-empty">加载中…</div>
+
+        <template v-else-if="dashboard !== null">
+          <!-- CONTINUE WRITING -->
+          <section class="au-section">
+            <p class="au-section-label">continue writing</p>
+
+            <div v-if="dashboard.continueWriting.length === 0" class="au-cw-empty">
+              <span>开始写第一篇文章 —— 从一个标题开始。</span>
+              <button
+                type="button"
+                class="au-mini-btn au-mini-btn--primary"
+                :disabled="creating !== null"
+                @click="quickCreate('ARTICLE')"
+              >
+                创建第一篇
+              </button>
+            </div>
+
+            <div v-else class="au-cw">
+              <div v-for="item in dashboard.continueWriting" :key="item.id" class="au-cw-card">
+                <span class="au-dot au-dot--draft"></span>
+                <div class="au-cw-card__main">
+                  <div class="au-cw-card__title-row">
+                    <RouterLink
+                      :to="`/blog/posts/${item.id}`"
+                      class="au-cw-card__title"
+                      :class="{ 'au-cw-card__title--empty': item.title === '无标题草稿' }"
+                      >{{ item.title }}</RouterLink
+                    >
+                    <span class="au-kind">{{ item.kind }}</span>
+                  </div>
+                  <div class="au-cw-card__meta">
+                    <span class="au-meta">Draft</span>
+                    <span class="au-meta">{{ formatRelativeTime(item.updatedAt) }}</span>
+                    <span class="au-meta">{{ formatWordCount(item.wordCount) }}</span>
+                    <span class="au-meta">{{ item.locale }}</span>
+                  </div>
+                </div>
+                <RouterLink
+                  :to="`/blog/posts/${item.id}`"
+                  class="au-mini-btn au-mini-btn--primary au-cw-card__continue"
+                >
+                  继续写 →
+                </RouterLink>
+              </div>
+            </div>
+          </section>
+
+          <!-- QUICK CREATE -->
+          <section class="au-section">
+            <p class="au-section-label">quick create</p>
+            <div class="au-quick">
+              <button
+                v-for="card in QUICK_CARDS"
+                :key="card.kind"
+                type="button"
+                class="au-quick__card"
+                :disabled="creating !== null"
+                @click="quickCreate(card.kind)"
+              >
+                <span class="au-quick__name">{{ card.name }}</span>
+                <span class="au-quick__desc">{{ card.desc }}</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- SERIES PROGRESS -->
+          <section v-if="dashboard.seriesProgress.length > 0" class="au-section">
+            <p class="au-section-label">series progress</p>
+            <div class="au-series">
+              <div
+                v-for="series in dashboard.seriesProgress"
+                :key="series.slug"
+                class="au-series__row"
+              >
+                <div class="au-series__head">
+                  <span class="au-series__title">{{ series.title }}</span>
+                  <span class="au-series__count">
+                    {{ series.publishedCount }}/{{ series.total > 0 ? series.total : '∞' }}
+                  </span>
+                  <span style="flex: 1"></span>
+                  <button
+                    type="button"
+                    class="au-mini-btn"
+                    :disabled="creating !== null"
+                    @click="writeNext(series)"
+                  >
+                    写下一篇（#{{ series.nextOrder }}）
+                  </button>
+                </div>
+                <div class="au-series__bar">
+                  <div
+                    class="au-series__fill"
+                    :style="{ width: `${seriesPercent(series)}%` }"
+                  ></div>
+                </div>
+                <div class="au-series__orders">
+                  <span
+                    v-for="order in series.publishedOrders"
+                    :key="`done-${order}`"
+                    class="au-chip au-chip--done"
+                    >#{{ order }} 已发布</span
+                  >
+                  <RouterLink
+                    v-for="writing in series.writingOrders"
+                    :key="`writing-${writing.id}`"
+                    :to="`/blog/posts/${writing.id}`"
+                    class="au-chip au-chip--writing"
+                    style="text-decoration: none"
+                    >#{{ writing.order }} {{ writing.title }}</RouterLink
+                  >
+                  <span class="au-chip au-chip--next">下一篇 #{{ series.nextOrder }}</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- RECENT PUBLISHED + DRAFT HEALTH -->
+          <div class="au-section" style="flex-direction: row; gap: 16px; align-items: stretch">
+            <section
+              v-if="dashboard.recentPublished.length > 0"
+              class="au-section"
+              style="flex: 1.4"
             >
-            <span class="boverview__stat-sub">分类体系</span>
-          </div>
-          <div class="boverview__stat">
-            <span class="boverview__stat-label">语言分布</span>
-            <span class="boverview__stat-value">{{ overview.byLocale['zh-CN'] ?? 0 }}</span>
-            <span class="boverview__stat-sub">
-              <DsTag v-for="(count, locale) in overview.byLocale" :key="locale">
-                {{ locale }} {{ count }}
-              </DsTag>
-            </span>
-          </div>
-        </div>
+              <p class="au-section-label">recent published</p>
+              <div class="au-recent">
+                <div
+                  v-for="item in dashboard.recentPublished"
+                  :key="item.id"
+                  class="au-recent__row"
+                >
+                  <span class="au-dot au-dot--published"></span>
+                  <span class="au-recent__date">{{ formatShortDate(item.publishedAt) }}</span>
+                  <RouterLink :to="`/blog/posts/${item.id}`" class="au-recent__title">
+                    {{ item.title }}
+                  </RouterLink>
+                </div>
+              </div>
+            </section>
 
-        <div class="boverview__kinds">
-          <span v-for="(label, kind) in KIND_LABEL" :key="kind" class="boverview__kind">
-            {{ label }}
-            <code>{{ overview.byKind[kind as BlogPostKind] ?? 0 }}</code>
-          </span>
-        </div>
-      </template>
+            <section class="au-section" style="flex: 1">
+              <p class="au-section-label">draft health</p>
+              <div class="au-health">
+                <RouterLink class="au-health__cell" to="/blog/posts?status=DRAFT">
+                  <span class="au-health__value au-health__value--warn">{{
+                    dashboard.draftHealth.stale
+                  }}</span>
+                  <span class="au-health__label">停滞草稿（14 天未更新）</span>
+                </RouterLink>
+                <RouterLink class="au-health__cell" to="/blog/posts?status=DRAFT">
+                  <span class="au-health__value">{{ dashboard.draftHealth.missingSeo }}</span>
+                  <span class="au-health__label">草稿缺 SEO</span>
+                </RouterLink>
+                <RouterLink class="au-health__cell" to="/blog/posts?status=DRAFT">
+                  <span class="au-health__value">{{ dashboard.draftHealth.unpublished }}</span>
+                  <span class="au-health__label">未发布草稿</span>
+                </RouterLink>
+              </div>
+            </section>
+          </div>
+        </template>
+      </div>
     </div>
   </AdminLayout>
 </template>
-
-<style scoped>
-.boverview {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.boverview__state {
-  padding: 60px 0;
-  text-align: center;
-  color: var(--ds-color-text-muted);
-}
-
-.boverview__error {
-  padding: 14px;
-  border: 1px solid #fecdca;
-  background-color: #fef3f2;
-  color: #b42318;
-  border-radius: var(--ds-radius-sm);
-  font-size: 13px;
-}
-
-.boverview__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 14px;
-}
-
-.boverview__stat {
-  background-color: var(--ds-color-surface);
-  border: 1px solid var(--ds-color-line);
-  border-radius: var(--ds-radius-lg);
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.boverview__stat-label {
-  font-size: 12px;
-  color: var(--ds-color-text-muted);
-}
-
-.boverview__stat-value {
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.boverview__stat-sub {
-  font-size: 12px;
-  color: var(--ds-color-teal);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.boverview__kinds {
-  display: flex;
-  gap: 10px;
-}
-
-.boverview__kind {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border: 1px solid var(--ds-color-line);
-  border-radius: 9px;
-  background-color: var(--ds-color-surface);
-  font-size: 12.5px;
-  color: var(--ds-color-text-secondary);
-}
-
-.boverview__kind code {
-  font-family: var(--ds-font-mono);
-  font-size: 11.5px;
-}
-</style>

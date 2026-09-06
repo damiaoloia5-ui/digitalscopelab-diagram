@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import { ApiClientError } from '@digitalscopelab/api-client'
 import type { BlogPostKind, BlogPostListItem, BlogPostStatus } from '@digitalscopelab/types'
@@ -11,6 +11,7 @@ import AdminLayout from '@/layouts/AdminLayout.vue'
 
 /** Blog 文章管理：筛选、分页、快速发布/下线、新建草稿 */
 
+const route = useRoute()
 const router = useRouter()
 
 const posts = ref<BlogPostListItem[]>([])
@@ -36,6 +37,20 @@ const KIND_LABEL: Record<BlogPostKind, string> = {
   DEVLOG: '开发日志',
 }
 
+/** 写作工作台跳转入口（Draft Health）支持 ?status= 预置筛选 */
+function applyQueryStatus(): void {
+  const queryStatus = route.query.status
+  if (typeof queryStatus === 'string' && queryStatus in STATUS_LABEL) {
+    status.value = queryStatus as BlogPostStatus
+  }
+}
+
+function syncQuery(): void {
+  void router.replace({
+    query: status.value === '' ? {} : { status: status.value },
+  })
+}
+
 async function load(): Promise<void> {
   loading.value = true
   actionError.value = null
@@ -58,6 +73,7 @@ async function load(): Promise<void> {
 
 function search(): void {
   page.value = 1
+  syncQuery()
   void load()
 }
 
@@ -96,7 +112,10 @@ function formatDate(iso: string | null): string {
   return new Date(iso).toLocaleString('zh-CN', { dateStyle: 'short', timeStyle: 'short' })
 }
 
-onMounted(() => void load())
+onMounted(() => {
+  applyQueryStatus()
+  void load()
+})
 </script>
 
 <template>

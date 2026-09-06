@@ -63,7 +63,8 @@ const router = createRouter({
       path: '/blog/posts/:id',
       name: 'blog-post-edit',
       component: () => import('@/modules/blog/pages/BlogPostEditPage.vue'),
-      meta: { title: '编辑文章 · DigitalScope Admin' },
+      // 写作编辑器自带完整外壳（Topbar/状态栏），隐藏 AdminLayout 侧栏与顶栏
+      meta: { title: '写作 · DigitalScope Admin', hideShell: true },
     },
     {
       path: '/blog/series',

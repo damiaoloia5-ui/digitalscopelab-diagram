@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { publicConfig } from '@/config'
-import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import { APP_VERSION } from '@digitalscopelab/config'
 import { DsLogo, DsTag } from '@digitalscopelab/ui'
@@ -10,10 +11,17 @@ import { buildNavGroups } from '@/registry/navigation'
 
 const viteMode = import.meta.env.MODE
 
+const route = useRoute()
 const router = useRouter()
 const adminStore = useAdminUserStore()
 
 const navGroups = buildNavGroups()
+
+/**
+ * 全屏变体（Blog 写作编辑器等）：route.meta.hideShell = true 时隐藏侧栏/顶栏，
+ * 页面自带完整外壳（Topbar/状态栏）。默认 false，不影响其他页面。
+ */
+const hideShell = computed(() => route.meta.hideShell === true)
 
 async function handleLogout(): Promise<void> {
   await adminStore.logout()
@@ -22,7 +30,8 @@ async function handleLogout(): Promise<void> {
 </script>
 
 <template>
-  <div class="admin">
+  <slot v-if="hideShell" />
+  <div v-else class="admin">
     <aside class="admin__sidebar">
       <div class="admin__brand">
         <DsLogo :show-text="false" :size="24" inverted />
