@@ -83,11 +83,18 @@ export function buildSvg(view: RelationalProjection, semantics?: SvgSemanticsInp
     `<rect x="${bounds.minX}" y="${bounds.minY}" width="${Math.ceil(bounds.width)}" height="${Math.ceil(bounds.height)}" fill="#ffffff"/>`,
   )
 
-  // 边（laneIndex 与画布一致，导出不丢 parallel 错峰）
+  // 边（laneIndex 与画布一致，导出不丢 parallel 错峰；扇出排序与中点基数标签同画布）
   const laneById = laneIndexByEdgePair(view)
   const semanticsById = new Map((semantics?.relations ?? []).map((item) => [item.id, item]))
+  const fanOutOrders = fanOutOrderByEdge(view)
   for (const edge of view.edges) {
-    const route = routeEdge(view, edge, laneById.get(edge.id) ?? 0)
+    const route = routeEdge(
+      view,
+      edge,
+      laneById.get(edge.id) ?? 0,
+      undefined,
+      fanOutOrders.get(edge.id),
+    )
     if (route === null) continue
     parts.push(
       `<path d="${route.path}" fill="none" stroke="#6f7b90" stroke-width="1.6"/>`,
@@ -101,6 +108,13 @@ export function buildSvg(view: RelationalProjection, semantics?: SvgSemanticsInp
         `<text x="${route.source.x + route.source.direction * 34}" y="${route.source.y - 8}" font-size="10.5" fill="#6f7b90" text-anchor="${route.source.direction === 1 ? 'start' : 'end'}" font-family="ui-monospace, Consolas, monospace">${labels.source}</text>`,
         `<text x="${route.target.x + route.target.direction * 34}" y="${route.target.y - 8}" font-size="10.5" fill="#6f7b90" text-anchor="${route.target.direction === 1 ? 'start' : 'end'}" font-family="ui-monospace, Consolas, monospace">${labels.target}</text>`,
       )
+      // 中点基数标签（与画布一致：1:1 / 1:N / M:N）
+      const mid = midpointOfPath(route.path)
+      if (mid !== null) {
+        parts.push(
+          `<text x="${mid.x}" y="${mid.y - 10}" font-size="11" font-weight="600" fill="#475569" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" stroke="#fbfcfe" stroke-width="3.5" paint-order="stroke">${relation.cardinality}</text>`,
+        )
+      }
     }
   }
 
@@ -232,4 +246,59 @@ function laneIndexByEdgePair(view: RelationalProjection): Map<string, number> {
 
 function safeFileName(name: string): string {
   return name.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80) || 'diagram'
+}
+
+/** 与画布 fanOutOrders 相同的排序逻辑（导出与屏幕一致） */
+function fanOutOrderByEdge(
+  view: RelationalProjection,
+): Map<string, { sourceRank: number; sourceCount: number }> {
+  const orders = new Map<string, { sourceRank: number; sourceCount: number }>()
+  const bySource = new Map<string, Array<(typeof view.edges)[number]>>()
+  for (const edge of view.edges) {
+    const list = bySource.get(edge.source.nodeId) ?? []
+    list.push(edge)
+    bySource.set(edge.source.nodeId, list)
+  }
+  const centerOf = (nodeId: string): number =>
+    view.nodes.find((node) => node.id === nodeId)?.position.y ?? 0
+  for (const [, list] of bySource) {
+    if (list.length < 2) continue
+    const sorted = [...list].sort((a, b) => centerOf(a.target.nodeId) - centerOf(b.target.nodeId))
+    sorted.forEach((edge, index) => {
+      orders.set(edge.id, { sourceRank: index, sourceCount: sorted.length })
+    })
+  }
+  return orders
+}
+
+/** 折线中点（按长度参数化） */
+function midpointOfPath(path: string): { x: number; y: number } | null {
+  const points: Array<{ x: number; y: number }> = []
+  const commands = path.match(/(?:M|L) (-?[\d.]+) (-?[\d.]+)/g) ?? []
+  for (const command of commands) {
+    const parts = command.split(' ')
+    const x = Number(parts[1])
+    const y = Number(parts[2])
+    if (Number.isFinite(x) && Number.isFinite(y)) points.push({ x, y })
+  }
+  if (points.length < 2) return null
+  const totalLen = points
+    .slice(1)
+    .reduce(
+      (sum, point, index) =>
+        sum + Math.abs(point.x - points[index]!.x) + Math.abs(point.y - points[index]!.y),
+      0,
+    )
+  let walked = 0
+  for (let index = 1; index < points.length; index += 1) {
+    const a = points[index - 1]!
+    const b = points[index]!
+    const segLen = Math.abs(b.x - a.x) + Math.abs(b.y - a.y)
+    if (walked + segLen >= totalLen / 2) {
+      const t = (totalLen / 2 - walked) / segLen
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+    }
+    walked += segLen
+  }
+  return points[Math.floor(points.length / 2)] ?? null
 }

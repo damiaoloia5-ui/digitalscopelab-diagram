@@ -235,3 +235,130 @@ describe('性能（50/100/200 实体）', () => {
     expect(result.routeMs).toBeLessThan(4000)
   }, 180000)
 })
+
+describe('ER 质量修复（Q1/Q2/Q3）', () => {
+  const obstructed = {
+    nodes: [
+      {
+        id: 'left',
+        kind: 'er-entity' as const,
+        position: { x: 0, y: 0 },
+        data: {
+          name: 'left',
+          fields: [
+            {
+              id: 'f1',
+              name: 'id',
+              type: 'INT',
+              nullable: false,
+              primaryKey: true,
+              unique: true,
+              autoIncrement: true,
+            },
+          ],
+        },
+      },
+      {
+        id: 'blocker',
+        kind: 'er-entity' as const,
+        position: { x: 160, y: -60 },
+        data: {
+          name: 'blocker',
+          fields: [
+            {
+              id: 'b1',
+              name: 'id',
+              type: 'INT',
+              nullable: false,
+              primaryKey: true,
+              unique: true,
+              autoIncrement: true,
+            },
+          ],
+        },
+      },
+      {
+        id: 'right',
+        kind: 'er-entity' as const,
+        position: { x: 340, y: 0 },
+        data: {
+          name: 'right',
+          fields: [
+            {
+              id: 'r1',
+              name: 'lid',
+              type: 'INT',
+              nullable: false,
+              primaryKey: false,
+              unique: false,
+              autoIncrement: false,
+            },
+          ],
+        },
+      },
+    ],
+    edges: [
+      {
+        id: 'e1',
+        source: { nodeId: 'left', fieldIds: ['f1'] },
+        target: { nodeId: 'right', fieldIds: ['r1'] },
+      },
+    ],
+  }
+
+  it('Q1：水平段被障碍阻挡时绕行，全段不穿无关节点', () => {
+    const route = routeEdge(obstructed as never, obstructed.edges[0] as never)
+    expect(route).not.toBeNull()
+    const points = parsePathPoints(route!.path)
+    expect(points.length).toBeGreaterThanOrEqual(2)
+    const blocker = { x: 160, y: -60, width: 140, height: 90 }
+    for (let i = 1; i < points.length; i += 1) {
+      expect(segmentIntersectsRect(points[i - 1]!, points[i]!, blocker)).toBe(false)
+    }
+  })
+
+  it('Q2：同源扇出按目标 y 排序，锚点纵向错开', () => {
+    const fanOut = {
+      nodes: [
+        ...obstructed.nodes,
+        {
+          id: 'right2',
+          kind: 'er-entity' as const,
+          position: { x: 340, y: 180 },
+          data: {
+            name: 'right2',
+            fields: [
+              {
+                id: 'r2',
+                name: 'lid',
+                type: 'INT',
+                nullable: false,
+                primaryKey: false,
+                unique: false,
+                autoIncrement: false,
+              },
+            ],
+          },
+        },
+      ],
+      edges: [
+        obstructed.edges[0]!,
+        {
+          id: 'e2',
+          source: { nodeId: 'left', fieldIds: ['f1'] },
+          target: { nodeId: 'right2', fieldIds: ['r2'] },
+        },
+      ],
+    }
+    const upper = routeEdge(fanOut as never, fanOut.edges[0] as never, 0, undefined, {
+      sourceRank: 0,
+      sourceCount: 2,
+    })
+    const lower = routeEdge(fanOut as never, fanOut.edges[1] as never, 0, undefined, {
+      sourceRank: 1,
+      sourceCount: 2,
+    })
+    // 锚点纵向错开（rank 0 在上、rank 1 在下）
+    expect(lower!.source.y).toBeGreaterThan(upper!.source.y)
+  })
+})

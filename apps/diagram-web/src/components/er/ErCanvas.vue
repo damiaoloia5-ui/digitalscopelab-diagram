@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { removeEntitySnapshotCommand } from '@digitalscopelab/diagram-core'
+import type { ErRelationEdge } from '@digitalscopelab/diagram-core'
 
 import { groupEdgesByPair } from './edge-routing'
 import ChenCanvas from './ChenCanvas.vue'
@@ -59,6 +60,32 @@ const edgeLanes = computed(() => {
     list.forEach((edge, index) => lanes.set(edge.id, index))
   }
   return lanes
+})
+
+/**
+ * 同源扇出排序（Q2）：同一节点作为 source 的多条边，
+ * 按对端节点中心 y 排序分配 rank —— 锚点纵向错开，消除同侧扇出交叉。
+ */
+const fanOutOrders = computed(() => {
+  const orders = new Map<string, { sourceRank: number; sourceCount: number }>()
+  const view = projection.value
+  if (view === null) return orders
+  const bySource = new Map<string, ErRelationEdge[]>()
+  for (const edge of view.edges) {
+    const list = bySource.get(edge.source.nodeId) ?? []
+    list.push(edge)
+    bySource.set(edge.source.nodeId, list)
+  }
+  const centerOf = (nodeId: string): number =>
+    view.nodes.find((node) => node.id === nodeId)?.position.y ?? 0
+  for (const [, list] of bySource) {
+    if (list.length < 2) continue
+    const sorted = [...list].sort((a, b) => centerOf(a.target.nodeId) - centerOf(b.target.nodeId))
+    sorted.forEach((edge, index) => {
+      orders.set(edge.id, { sourceRank: index, sourceCount: sorted.length })
+    })
+  }
+  return orders
 })
 
 /* ---------------- 尺寸与 fit ---------------- */
@@ -261,6 +288,7 @@ function zoomCenter(factor: number): void {
           :view="projection"
           :edge="edge"
           :lane-index="edgeLanes.get(edge.id) ?? 0"
+          :order="fanOutOrders.get(edge.id) ?? null"
           :active="activeEdgeIds.has(edge.id)"
           :document="editor.document"
         />

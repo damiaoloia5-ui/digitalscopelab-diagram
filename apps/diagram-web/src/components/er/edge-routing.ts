@@ -84,6 +84,10 @@ export class NodeGeometryIndex {
 const EDGE_STUB = 18
 const LANE_GAP = 12
 const DETOUR_MARGIN = 24
+/** 同一节点同侧扇出边的锚点纵向间隔 */
+const MULTI_ANCHOR_GAP = 22
+/** 目标通道方向偏好惩罚（避免竖直过渡越过其它边水平带） */
+const CROSS_PENALTY = 40
 
 export interface RouteContext {
   index: NodeGeometryIndex
@@ -93,11 +97,18 @@ export function createRouteContext(view: RelationalProjection): RouteContext {
   return { index: new NodeGeometryIndex(view) }
 }
 
+export interface EdgeAnchorOrder {
+  /** 同一节点同一侧的多条边：按对端目标位置排序，消除同侧交叉 */
+  sourceRank?: number
+  sourceCount?: number
+}
+
 export function routeEdge(
   view: RelationalProjection,
   edge: ErRelationEdge,
   laneIndex = 0,
   context?: RouteContext,
+  order?: EdgeAnchorOrder,
 ): EdgeRoute | null {
   const ctx = context ?? createRouteContext(view)
   const source = ctx.index.get(edge.source.nodeId)
@@ -107,8 +118,14 @@ export function routeEdge(
   const targetYRel = target.fieldAnchorY(edge.target.fieldIds[0] ?? '')
   if (sourceYRel === null || targetYRel === null) return null
 
+  // 同侧多边：source 锚点纵向按目标 y 排序错开（消除扇出交叉）
+  let sourceRankOffset = 0
+  if (order?.sourceRank !== undefined && (order.sourceCount ?? 1) > 1) {
+    sourceRankOffset = (order.sourceRank - ((order.sourceCount ?? 1) - 1) / 2) * MULTI_ANCHOR_GAP
+  }
+
   const laneOffset = laneIndex * LANE_GAP
-  const sourceY = source.rect.y + sourceYRel + laneOffset
+  const sourceY = source.rect.y + sourceYRel + laneOffset + sourceRankOffset
   const targetY = target.rect.y + targetYRel
 
   const sourceGoesRight =
@@ -144,7 +161,11 @@ function selfLoopPath(rect: Rect, anchorY: number, direction: 1 | -1, laneIndex:
   ].join(' ')
 }
 
-/** 两侧相连：H-V-H 折线；中间竖直段避障 */
+/**
+ * 两侧相连：H-V-H 折线；**全段避障**（Q1）——
+ * 水平段与竖直段都不穿无关节点。竖直段候选位置不变；
+ * 当水平起/终段被阻挡时改为「绕上/绕下」四段路由。
+ */
 function twoSidePath(
   source: AnchorPoint,
   target: AnchorPoint,
@@ -153,6 +174,7 @@ function twoSidePath(
 ): string {
   const x1 = source.x + source.direction * EDGE_STUB
   const x2 = target.x + target.direction * EDGE_STUB
+  const obstacles = ctx.index.obstacles(involvedIds)
 
   if (Math.abs(x1 - x2) < DETOUR_MARGIN / 2) {
     return [`M ${source.x} ${source.y}`, `L ${x2} ${source.y}`, `L ${target.x} ${target.y}`].join(
@@ -161,7 +183,6 @@ function twoSidePath(
   }
 
   let midX = (x1 + x2) / 2
-  const obstacles = ctx.index.obstacles(involvedIds)
   const vertical = {
     x: midX,
     from: Math.min(source.y, target.y),
@@ -184,12 +205,125 @@ function twoSidePath(
       (source.direction === 1 ? Math.max(x1, x2) + DETOUR_MARGIN : Math.min(x1, x2) - DETOUR_MARGIN)
   }
 
+  // Q1：起/终水平段被无关节点阻挡时走绕行路由（先出侧边、再上/下、再水平进中段）
+  const sourceBlocked = horizontalBlocked(
+    { x: source.x, y: source.y },
+    { x: midX, y: source.y },
+    obstacles,
+  )
+  const targetBlocked = horizontalBlocked(
+    { x: midX, y: target.y },
+    { x: target.x, y: target.y },
+    obstacles,
+  )
+  if (sourceBlocked || targetBlocked) {
+    return detourAroundRects(source, target, midX, x1, x2, obstacles)
+  }
+
   return [
     `M ${source.x} ${source.y}`,
     `L ${midX} ${source.y}`,
     `L ${midX} ${target.y}`,
     `L ${target.x} ${target.y}`,
   ].join(' ')
+}
+
+/** 轴对齐水平段是否穿过任一障碍（留 4px 余量） */
+function horizontalBlocked(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  obstacles: Rect[],
+): boolean {
+  for (const rect of obstacles) {
+    if (
+      from.y > rect.y + 4 &&
+      from.y < rect.y + rect.height - 4 &&
+      Math.max(from.x, to.x) > rect.x + 2 &&
+      Math.min(from.x, to.x) < rect.x + rect.width - 2
+    ) {
+      return true
+    }
+  }
+  return false
+}
+
+/**
+ * 绕行路由（Q1）：起/终水平段被障碍阻挡时的四段/六段绕行。
+ * 关键不变量：**每一段水平段都必须通过 horizontalBlocked 校验**。
+ * 策略：源端走源通道 yS，目标端走目标通道 yT（可不同），中间竖直过渡。
+ */
+function detourAroundRects(
+  source: AnchorPoint,
+  target: AnchorPoint,
+  midX: number,
+  x1: number,
+  x2: number,
+  obstacles: Rect[],
+): string {
+  // 候选通道：所有障碍的上/下外侧 + 源/目标自身 y
+  const yCandidates = new Set<number>([source.y, target.y])
+  for (const rect of obstacles) {
+    yCandidates.add(rect.y - DETOUR_MARGIN)
+    yCandidates.add(rect.y + rect.height + DETOUR_MARGIN)
+  }
+
+  // 源通道：源 y → midX 的水平不穿障碍
+  let sourceChannelY = source.y
+  let bestSourceCost = Number.POSITIVE_INFINITY
+  for (const y of yCandidates) {
+    const cost = Math.abs(y - source.y)
+    if (cost >= bestSourceCost) continue
+    const hClear = !horizontalBlocked({ x: source.x, y }, { x: midX, y }, obstacles)
+    const vClear = !verticalIntersectsAny(
+      { x: midX, from: Math.min(source.y, y), to: Math.max(source.y, y) },
+      obstacles,
+    )
+    if (hClear && vClear) {
+      sourceChannelY = y
+      bestSourceCost = cost
+    }
+  }
+
+  // 目标通道：midX → 目标 x 的水平不穿障碍。
+  // 偏好修正：与源通道同侧（源在障碍下 → 选下方通道；源在障碍上 → 选上方）——
+  // 避免竖直过渡段越过其它扇出边的水平带造成线线交叉。
+  let targetChannelY = target.y
+  let bestTargetCost = Number.POSITIVE_INFINITY
+  const preferBelow = sourceChannelY > (source.y + target.y) / 2
+  for (const y of yCandidates) {
+    const cost = Math.abs(y - target.y) + (preferBelow === y > target.y ? 0 : CROSS_PENALTY)
+    if (cost >= bestTargetCost) continue
+    const hClear = !horizontalBlocked({ x: midX, y }, { x: target.x, y }, obstacles)
+    const vClear = !verticalIntersectsAny(
+      { x: midX, from: Math.min(y, target.y), to: Math.max(y, target.y) },
+      obstacles,
+    )
+    if (hClear && vClear) {
+      targetChannelY = y
+      bestTargetCost = cost
+    }
+  }
+
+  const points: Array<{ x: number; y: number }> = [{ x: source.x, y: source.y }]
+
+  // 源端：出侧边 → 上/下到源通道 → 水平到 midX
+  if (sourceChannelY !== source.y) {
+    points.push({ x: x1, y: source.y }, { x: x1, y: sourceChannelY })
+  }
+  points.push({ x: midX, y: sourceChannelY })
+
+  // 中段：源通道 → 目标通道（竖直过渡在 midX）
+  if (targetChannelY !== sourceChannelY) {
+    points.push({ x: midX, y: targetChannelY })
+  }
+
+  // 目标端：水平到目标侧边 → 上/下到目标 y → 进锚点
+  if (targetChannelY !== target.y) {
+    points.push({ x: x2, y: targetChannelY }, { x: x2, y: target.y })
+  }
+  points.push({ x: target.x, y: target.y })
+
+  return points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ')
 }
 
 function verticalIntersectsAny(
