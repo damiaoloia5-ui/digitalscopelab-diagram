@@ -33,6 +33,11 @@ onMounted(() => {
   tracker().track({ type: 'page_view', props: { page: 'home' } })
 })
 
+/** 滚动到图种矩阵（scrollIntoView 在常规浏览器与内嵌 webview 下都可靠） */
+function scrollToTools(): void {
+  document.querySelector('#tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
 const toolGroups: ToolGroup[] = [
   {
     id: 'database',
@@ -156,7 +161,9 @@ const capabilities = [
         </p>
         <div class="hero__actions">
           <DsButton :to="toolGroups[0]?.tools[0]?.to" class="hero__cta">开始绘图</DsButton>
-          <DsButton variant="ghost" to="#tools" class="hero__cta-secondary">查看全部图种</DsButton>
+          <DsButton variant="ghost" class="hero__cta-secondary" @click="scrollToTools"
+            >查看全部图种</DsButton
+          >
         </div>
         <p class="hero__hint">无需登录即可开始 · 登录后可保存到云端</p>
       </div>
@@ -274,6 +281,8 @@ const capabilities = [
   max-width: 1080px;
   margin: 0 auto;
   padding: 48px 24px 24px;
+  /* scrollIntoView 到本区时预留顶栏 */
+  scroll-margin-top: 88px;
 }
 .tools__head {
   text-align: center;

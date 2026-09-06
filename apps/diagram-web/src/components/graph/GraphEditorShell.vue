@@ -57,6 +57,8 @@ const loginOpen = ref(false)
 const saveCloudOpen = ref(false)
 const cloudSavedTip = ref<string | null>(null)
 const importError = ref<string | null>(null)
+const exportError = ref<string | null>(null)
+let exportErrorTimer = 0
 const fileInput = ref<HTMLInputElement | null>(null)
 const canvasRef = ref<InstanceType<typeof GraphCanvas> | null>(null)
 
@@ -153,6 +155,14 @@ function eventChecked(event: Event): boolean {
   return (event.target as HTMLInputElement).checked
 }
 
+function showExportError(message: string): void {
+  exportError.value = message
+  window.clearTimeout(exportErrorTimer)
+  exportErrorTimer = window.setTimeout(() => {
+    exportError.value = null
+  }, 6000)
+}
+
 function currentSvgText(): string | null {
   const svg = canvasRef.value?.root ?? null
   const document_ = editor.document
@@ -185,7 +195,12 @@ async function handleExportPng(): Promise<void> {
   const svgText = currentSvgText()
   const document_ = editor.document
   if (svgText === null || document_ === null) return
-  await downloadPng(svgText, exportFilename(document_.metadata.name, 'png'))
+  try {
+    await downloadPng(svgText, exportFilename(document_.metadata.name, 'png'))
+  } catch (error) {
+    showExportError(error instanceof Error ? error.message : 'PNG 导出失败')
+    return
+  }
   tracker().track({ type: 'export_png', props: { diagramType: props.diagramType } })
   tracker().track({
     type: 'diagram_exported',
@@ -434,6 +449,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
             <button type="button" @click="handleExportPng">导出 PNG</button>
             <button type="button" @click="handleExportSvg">导出 SVG</button>
             <button type="button" @click="handleExportJson">导出 JSON</button>
+            <span v-if="exportError !== null" class="toolbar__export-error" role="alert">{{
+              exportError
+            }}</span>
           </div>
           <div class="toolbar__meta">
             <span v-if="editor.document !== null" class="toolbar__name" title="点击重命名">
@@ -718,6 +736,11 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
   border-color: var(--ds-border, #cbd5e1);
   background: var(--ds-bg, #fff);
   outline: none;
+}
+.toolbar__export-error {
+  font-size: 12px;
+  color: #b91c1c;
+  max-width: 260px;
 }
 
 .connection-prompt {

@@ -121,7 +121,9 @@ const router = createRouter({
       meta: { title: '页面未找到 · DigitalScope Diagram' },
     },
   ],
-  scrollBehavior() {
+  scrollBehavior(to) {
+    // 锚点路由（如首页「查看全部图种」）滚动到目标区块，预留顶栏高度
+    if (to.hash.length > 0) return { el: to.hash, top: 96 }
     return { top: 0 }
   },
 })

@@ -33,6 +33,8 @@ const loginOpen = ref(false)
 const saveCloudOpen = ref(false)
 const cloudSavedTip = ref<string | null>(null)
 const importError = ref<string | null>(null)
+const exportError = ref<string | null>(null)
+let exportErrorTimer = 0
 const fileInput = ref<HTMLInputElement | null>(null)
 const canvasRef = ref<InstanceType<typeof SequenceCanvas> | null>(null)
 const panelCollapsed = ref(false)
@@ -143,7 +145,16 @@ async function handleExportPng(): Promise<void> {
   const svgText = currentSvgText()
   const document = editor.document
   if (svgText === null || document === null) return
-  await downloadPng(svgText, exportFilename(document.metadata.name, 'png'))
+  try {
+    await downloadPng(svgText, exportFilename(document.metadata.name, 'png'))
+  } catch (error) {
+    exportError.value = error instanceof Error ? error.message : 'PNG 导出失败'
+    window.clearTimeout(exportErrorTimer)
+    exportErrorTimer = window.setTimeout(() => {
+      exportError.value = null
+    }, 6000)
+    return
+  }
   tracker().track({ type: 'export_png', props: { diagramType: 'UML_SEQUENCE' } })
   tracker().track({
     type: 'diagram_exported',
@@ -402,6 +413,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
             <button type="button" @click="handleExportPng">导出 PNG</button>
             <button type="button" @click="handleExportSvg">导出 SVG</button>
             <button type="button" @click="handleExportJson">导出 JSON</button>
+            <span v-if="exportError !== null" class="toolbar__export-error" role="alert">{{
+              exportError
+            }}</span>
           </div>
           <div class="toolbar__meta">
             <input
@@ -631,6 +645,11 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
   border-color: var(--ds-border, #cbd5e1);
   background: var(--ds-bg, #fff);
   outline: none;
+}
+.toolbar__export-error {
+  font-size: 12px;
+  color: #b91c1c;
+  max-width: 260px;
 }
 .toolbar__count {
   color: var(--ds-text-muted, #64748b);

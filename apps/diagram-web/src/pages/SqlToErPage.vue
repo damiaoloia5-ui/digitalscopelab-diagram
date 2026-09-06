@@ -109,10 +109,21 @@ function exportSemantics() {
   }
 }
 
+const exportError = ref<string | null>(null)
+let exportErrorTimer = 0
+
+function showExportError(error: unknown): void {
+  exportError.value = error instanceof Error ? error.message : 'PNG 导出失败'
+  window.clearTimeout(exportErrorTimer)
+  exportErrorTimer = window.setTimeout(() => {
+    exportError.value = null
+  }, 6000)
+}
+
 function handleExportPng(): void {
   const projection = editor.relationalProjection
   if (editor.document === null || projection === null) return
-  void exportPng(projection, editor.document.metadata.name, exportSemantics())
+  exportPng(projection, editor.document.metadata.name, exportSemantics()).catch(showExportError)
   tracker().track({ type: 'export_png', props: { diagramType: 'ER' } })
 }
 
@@ -278,6 +289,9 @@ onBeforeUnmount(() => {
           <button type="button" class="workbench__export" @click="handleExportJson">JSON</button>
           <span class="workbench__exports-label">导入</span>
           <button type="button" class="workbench__export" @click="triggerImport">JSON 文件</button>
+          <span v-if="exportError !== null" class="workbench__export-error" role="alert">{{
+            exportError
+          }}</span>
         </div>
 
         <!-- 解析反馈 -->
@@ -500,6 +514,10 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 0 18px 10px;
   flex-wrap: wrap;
+}
+.workbench__export-error {
+  font-size: 12px;
+  color: #b91c1c;
 }
 
 .workbench__exports-label {

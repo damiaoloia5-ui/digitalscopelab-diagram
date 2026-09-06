@@ -12,6 +12,8 @@ const props = withDefaults(
     href?: string
     external?: boolean
     disabled?: boolean
+    /** 应用内路由跳转（RouterLink）；传入后渲染为可导航按钮 */
+    to?: string
   }>(),
   {
     variant: 'primary',
@@ -20,6 +22,7 @@ const props = withDefaults(
     href: undefined,
     external: false,
     disabled: false,
+    to: undefined,
   },
 )
 
@@ -33,8 +36,21 @@ const linkProps = computed(() => {
 </script>
 
 <template>
+  <RouterLink v-if="to !== undefined" v-slot="{ navigate }" :to="to" custom>
+    <button
+      type="button"
+      class="ds-button"
+      :class="[`ds-button--${variant}`, `ds-button--${size}`]"
+      :disabled="disabled"
+      :aria-disabled="disabled || undefined"
+      @click="navigate"
+    >
+      <slot />
+    </button>
+  </RouterLink>
   <component
     :is="rootElement"
+    v-else
     class="ds-button"
     :class="[`ds-button--${variant}`, `ds-button--${size}`]"
     :type="href === undefined ? type : undefined"

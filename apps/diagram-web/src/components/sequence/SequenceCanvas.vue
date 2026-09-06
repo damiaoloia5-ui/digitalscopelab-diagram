@@ -183,9 +183,16 @@ function onWheel(event: WheelEvent): void {
   editor.zoomAt(event.clientX - rect.left, event.clientY - rect.top, factor)
 }
 
-/** 连线模式：先点源参与者，再点目标参与者 */
+/** 连线模式：先点源参与者（pending 为 ''），再点目标参与者；重复点源取消 */
 function onParticipantClick(participantId: string): void {
-  if (pendingMessageSource.value === null) return
+  if (pendingMessageSource.value === null) {
+    editor.select({ participantId, messageId: null, activationId: null, fragmentId: null })
+    return
+  }
+  if (pendingMessageSource.value === '') {
+    pendingMessageSource.value = participantId
+    return
+  }
   if (pendingMessageSource.value === participantId) {
     pendingMessageSource.value = null
     return
@@ -253,6 +260,14 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
 
 <template>
   <div ref="host" class="seq-canvas-frame">
+    <!-- 连线模式提示（+ 消息）：未选源/已选源两个阶段都给可见反馈 -->
+    <div v-if="pendingMessageSource !== null" class="seq-canvas__connect-hint export-hide">
+      {{
+        pendingMessageSource === ''
+          ? '连线模式：点击消息的源参与者'
+          : '点击目标参与者完成消息（再点源参与者取消）'
+      }}
+    </div>
     <svg
       ref="root"
       class="seq-canvas"
@@ -535,6 +550,7 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
 
 <style scoped>
 .seq-canvas-frame {
+  position: relative;
   width: 100%;
   height: 100%;
   background-color: var(--ds-bg-subtle, #f8fafc);
@@ -542,6 +558,20 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
     linear-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px),
     linear-gradient(90deg, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
   background-size: 24px 24px;
+}
+.seq-canvas__connect-hint {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 12.5px;
+  pointer-events: none;
 }
 .seq-canvas {
   width: 100%;

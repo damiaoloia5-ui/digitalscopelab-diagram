@@ -3,18 +3,18 @@ import type { GraphConnection, GraphDiagramType, GraphElement } from '@digitalsc
 
 import { computeParallelIndexes, routeBounds, routeGraphEdge } from './graph-edge-routing'
 import { measureGraphElement } from './graph-measure'
+import { pngScaleFor } from './png-scale'
 
 /**
  * 图形图种导出（F2 / ADR-013）：从画布 SVG 克隆生成 WYSIWYG 产物。
  *
  * - SVG：克隆 live SVG（节点/连线全部是表现属性内联），剔除 .export-hide 交互装饰，
  *   viewBox 按内容包围盒重设——所见即所得，无需独立渲染器；
- * - PNG：SVG → Image → canvas 2x（纯客户端）；
+ * - PNG：SVG → Image → canvas（常规 2x，超大画布按浏览器上限自动降档）；
  * - JSON：文档本体（非渲染器状态）。
  */
 
 const PADDING = 48
-const PNG_SCALE = 2
 
 export function xmlEscape(value: string): string {
   return value
@@ -132,16 +132,18 @@ export async function downloadPng(svgText: string, filename: string): Promise<vo
   const url = URL.createObjectURL(blob)
   try {
     const image = await loadImage(url)
+    // 常规 2x；超大画布按浏览器画布上限自动降档（16384 边长 / 16384² 面积）
+    const scale = pngScaleFor(image.width, image.height)
     const canvas = document.createElement('canvas')
-    canvas.width = Math.round(image.width * PNG_SCALE)
-    canvas.height = Math.round(image.height * PNG_SCALE)
+    canvas.width = Math.max(1, Math.round(image.width * scale))
+    canvas.height = Math.max(1, Math.round(image.height * scale))
     const context = canvas.getContext('2d')
     if (context === null) throw new Error('画布 2D 上下文不可用')
     context.fillStyle = '#ffffff'
     context.fillRect(0, 0, canvas.width, canvas.height)
     context.drawImage(image, 0, 0, canvas.width, canvas.height)
     const pngBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-    if (pngBlob === null) throw new Error('PNG 编码失败')
+    if (pngBlob === null) throw new Error('PNG 编码失败（画布超出浏览器上限）')
     triggerDownload(pngBlob, filename)
   } finally {
     URL.revokeObjectURL(url)

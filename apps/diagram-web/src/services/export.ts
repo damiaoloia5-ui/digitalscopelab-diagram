@@ -12,17 +12,17 @@ import {
   routeEdge,
 } from '../components/er/edge-routing'
 import { measureEntityNode, truncateText } from '../components/er/measure'
+import { pngScaleFor } from './png-scale'
 
 /**
  * 导出服务（全部在客户端生成，符合"云端只存 JSON"的存储策略）。
  *
  * - SVG：从 relational 投影独立构建（与画布同一路由几何，含 parallel 错峰），文本一律 XML 转义；
- * - PNG：SVG → Image → canvas（2x）；
+ * - PNG：SVG → Image → canvas（常规 2x，超大画布按浏览器上限自动降档）；
  * - JSON：序列化 v2 文档（写回当前 notation 视口）。
  */
 
 const PADDING = 48
-const PNG_SCALE = 2
 
 export function xmlEscape(value: string): string {
   return value
@@ -202,19 +202,20 @@ export async function exportPng(
     })
 
     const canvas = document.createElement('canvas')
-    canvas.width = Math.ceil(bounds.width * PNG_SCALE)
-    canvas.height = Math.ceil(bounds.height * PNG_SCALE)
+    // 常规 2x；超大画布按浏览器画布上限自动降档（16384 边长 / 16384² 面积）
+    const scale = pngScaleFor(bounds.width, bounds.height)
+    canvas.width = Math.max(1, Math.ceil(bounds.width * scale))
+    canvas.height = Math.max(1, Math.ceil(bounds.height * scale))
     const context = canvas.getContext('2d')
     if (context === null) throw new Error('Canvas 不可用')
     context.fillStyle = '#ffffff'
     context.fillRect(0, 0, canvas.width, canvas.height)
-    context.scale(PNG_SCALE, PNG_SCALE)
+    context.scale(scale, scale)
     context.drawImage(image, 0, 0, bounds.width, bounds.height)
 
     const blobPng = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-    if (blobPng !== null) {
-      downloadBlob(blobPng, `${safeFileName(name)}.png`, 'image/png')
-    }
+    if (blobPng === null) throw new Error('PNG 编码失败（画布超出浏览器上限）')
+    downloadBlob(blobPng, `${safeFileName(name)}.png`, 'image/png')
   } finally {
     URL.revokeObjectURL(url)
   }
