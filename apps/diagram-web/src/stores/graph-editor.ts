@@ -17,7 +17,6 @@ import {
   renameDocumentCommand,
   sampleClassDocument,
   sampleFlowchartDocument,
-  sampleSequenceDocument,
   serializeDocument,
   setViewportCommand,
   updateGraphConnectionDataCommand,
@@ -180,12 +179,7 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
     }
 
     function loadSample(): void {
-      const sample =
-        type === 'UML_CLASS'
-          ? sampleClassDocument()
-          : type === 'UML_SEQUENCE'
-            ? sampleSequenceDocument()
-            : sampleFlowchartDocument()
+      const sample = type === 'UML_CLASS' ? sampleClassDocument() : sampleFlowchartDocument()
       document.value = sample
       selectedElementId.value = null
       selectedConnectionId.value = null
@@ -323,9 +317,7 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
       return true
     }
 
-    function defaultConnectionData(kind: string): Record<string, unknown> {
-      if (type === 'UML_SEQUENCE') return { label: '消息', order: connections.value.length }
-      if (kind === 'flow') return {}
+    function defaultConnectionData(_kind: string): Record<string, unknown> {
       return {}
     }
 
@@ -408,14 +400,6 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
         minY = Math.min(minY, position.y)
         maxX = Math.max(maxX, position.x + size.width)
         maxY = Math.max(maxY, position.y + size.height)
-      }
-      if (type === 'UML_SEQUENCE') {
-        const maxOrder = current.semantic.connections.reduce(
-          (max, connection) =>
-            Math.max(max, typeof connection.data.order === 'number' ? connection.data.order : 0),
-          0,
-        )
-        maxY = Math.max(maxY, 160 + (maxOrder + 1) * 64)
       }
 
       const padding = 60
@@ -777,6 +761,5 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
 
 function typeLabel(type: GraphDiagramType): string {
   if (type === 'UML_CLASS') return 'UML 类图'
-  if (type === 'UML_SEQUENCE') return 'UML 时序图'
   return '流程图'
 }

@@ -1,5 +1,9 @@
-import type { GraphDocumentV2 } from '@digitalscopelab/diagram-core'
-import { graphSemanticOf } from '@digitalscopelab/diagram-core'
+import type {
+  GraphDocumentV2,
+  SequenceDocumentV2,
+  SequenceParticipant,
+} from '@digitalscopelab/diagram-core'
+import { graphSemanticOf, isSequenceDocument } from '@digitalscopelab/diagram-core'
 
 import { measureGraphElement } from './graph-measure'
 
@@ -19,10 +23,12 @@ const BETWEEN_LAYER_SPACING = 90
 const EDGE_SPACING = 36
 const PADDING = 40
 
-export async function computeGraphLayout(document: GraphDocumentV2): Promise<GraphLayoutResult> {
+export async function computeGraphLayout(
+  document: GraphDocumentV2 | SequenceDocumentV2,
+): Promise<GraphLayoutResult> {
+  if (isSequenceDocument(document)) return layoutSequenceDocument(document)
   const semantic = graphSemanticOf(document)
   if (semantic.elements.length === 0) return { positions: {} }
-  if (document.type === 'UML_SEQUENCE') return layoutSequence(document)
   return layoutLayered(document)
 }
 
@@ -83,49 +89,6 @@ const SEQUENCE_PARTICIPANT_GAP = 190
 const MESSAGE_ROW_HEIGHT = 64
 const MESSAGE_START_Y = SEQUENCE_HEADER_HEIGHT
 
-export function sequenceParticipantOrder(document: GraphDocumentV2): string[] {
-  const semantic = graphSemanticOf(document)
-  const messages = [...semantic.connections].sort(
-    (a, b) => connectionOrder(a.data) - connectionOrder(b.data),
-  )
-  // 排布目标：消息早涉及的参与者靠前，未出现在消息中的参与者按声明顺序垫底
-  const byFirstUse = new Map<string, number>()
-  messages.forEach((connection, index) => {
-    if (!byFirstUse.has(connection.sourceElementId))
-      byFirstUse.set(connection.sourceElementId, index)
-    if (!byFirstUse.has(connection.targetElementId))
-      byFirstUse.set(connection.targetElementId, index)
-  })
-  const declarationIndex = new Map(semantic.elements.map((element, index) => [element.id, index]))
-  const scoreOf = (id: string): number =>
-    byFirstUse.get(id) ?? 1_000_000 + (declarationIndex.get(id) ?? 0)
-  return semantic.elements.map((element) => element.id).sort((a, b) => scoreOf(a) - scoreOf(b))
-}
-
-function connectionOrder(data: Record<string, unknown>): number {
-  const order = data.order
-  return typeof order === 'number' ? order : Number.MAX_SAFE_INTEGER
-}
-
-function layoutSequence(document: GraphDocumentV2): GraphLayoutResult {
-  const semantic = graphSemanticOf(document)
-  const positions: Record<string, { x: number; y: number }> = {}
-  const order = sequenceParticipantOrder(document)
-
-  // 参与者按列排布（X 在列内居中）；生命线长度由渲染层按消息 order 计算
-  order.forEach((elementId, index) => {
-    const element = semantic.elements.find((item) => item.id === elementId)
-    if (element === undefined) return
-    const size = measureGraphElement('UML_SEQUENCE', element)
-    positions[elementId] = {
-      x: PADDING + index * SEQUENCE_PARTICIPANT_GAP + (SEQUENCE_PARTICIPANT_GAP - size.width) / 2,
-      y: PADDING,
-    }
-  })
-  return { positions }
-}
-
-/** 消息 Y 坐标（渲染与导出共用） */
 export function sequenceMessageY(order: number): number {
   return MESSAGE_START_Y + order * MESSAGE_ROW_HEIGHT
 }
@@ -141,4 +104,58 @@ export function sequenceParticipantSpacing(): number {
 
 export function sequenceHeaderHeight(): number {
   return SEQUENCE_HEADER_HEIGHT
+}
+
+/* ---------------- 时序图专用布局（C3：SequenceSemanticModel） ---------------- */
+
+export function layoutSequenceDocument(document: SequenceDocumentV2): GraphLayoutResult {
+  const positions: Record<string, { x: number; y: number }> = {}
+  const order = sequenceParticipantOrder(document)
+  order.forEach((participantId, index) => {
+    const participant = document.semantic.participants.find((item) => item.id === participantId)
+    if (participant === undefined) return
+    const size = measureSequenceParticipantBox(participant)
+    positions[participantId] = {
+      x: PADDING + index * SEQUENCE_PARTICIPANT_GAP + (SEQUENCE_PARTICIPANT_GAP - size.width) / 2,
+      y: PADDING,
+    }
+  })
+  return { positions }
+}
+
+/** 参与者排布：消息早涉及者靠前，未涉及按声明顺序垫底 */
+export function sequenceParticipantOrder(document: SequenceDocumentV2): string[] {
+  const byFirstUse = new Map<string, number>()
+  const messages = [...document.semantic.messages].sort((a, b) => a.order - b.order)
+  messages.forEach((message, index) => {
+    if (!byFirstUse.has(message.sourceParticipantId))
+      byFirstUse.set(message.sourceParticipantId, index)
+    if (!byFirstUse.has(message.targetParticipantId))
+      byFirstUse.set(message.targetParticipantId, index)
+  })
+  const declarationIndex = new Map(
+    document.semantic.participants.map((participant, index) => [participant.id, index]),
+  )
+  const scoreOf = (id: string): number =>
+    byFirstUse.get(id) ?? 1_000_000 + (declarationIndex.get(id) ?? 0)
+  return document.semantic.participants
+    .map((participant) => participant.id)
+    .sort((a, b) => scoreOf(a) - scoreOf(b))
+}
+
+/** 参与者头盒尺寸（时序专用语义） */
+export function measureSequenceParticipantBox(participant: SequenceParticipant): {
+  width: number
+  height: number
+} {
+  const rows = [
+    participant.stereotype ? `«${participant.stereotype}»` : '',
+    participant.name,
+  ].filter((row) => row.length > 0)
+  let units = 0
+  for (const row of rows) {
+    for (const ch of row) units += /[一-鿿 -〿＀-￯]/.test(ch) ? 2 : 1
+  }
+  const width = Math.max(110, units * 7.6 + 32)
+  return { width, height: participant.kind === 'actor' ? 64 : 52 }
 }

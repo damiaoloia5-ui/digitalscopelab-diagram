@@ -10,6 +10,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { tracker } from '@digitalscopelab/analytics'
+import type { GraphDiagramType } from '@digitalscopelab/diagram-core'
 import { DsButton } from '@digitalscopelab/ui'
 
 import LoginDialog from '@/components/LoginDialog.vue'
@@ -29,7 +30,7 @@ import {
 import { useUserStore } from '@/stores/user'
 import DiagramLayout from '@/layouts/DiagramLayout.vue'
 
-const props = defineProps<{ diagramType: 'UML_CLASS' | 'UML_SEQUENCE' | 'FLOWCHART' }>()
+const props = defineProps<{ diagramType: Exclude<GraphDiagramType, 'UML_SEQUENCE'> }>()
 
 const editor = useGraphEditorContext()
 // 向子组件（画布/检查器）注入同一 store 实例
@@ -142,13 +143,8 @@ function currentSvgText(): string | null {
   const svg = canvasRef.value?.root ?? null
   const document_ = editor.document
   if (svg === null || document_ === null) return null
-  const maxOrder = document_.semantic.connections.reduce(
-    (max, connection) =>
-      Math.max(max, typeof connection.data.order === 'number' ? connection.data.order : 0),
-    0,
-  )
   const bounds = computeGraphBounds(props.diagramType, editor.elements, editor.positions, {
-    maxY: props.diagramType === 'UML_SEQUENCE' ? 160 + (maxOrder + 1) * 64 : undefined,
+    maxY: undefined,
     connections: editor.connections,
   })
   return buildExportSvg(svg, bounds, document_.metadata.name)
@@ -205,6 +201,11 @@ function handleExportJson(): void {
 }
 
 /* ---------------- 云端 ---------------- */
+
+function restoreAndTrack(): void {
+  editor.restoreDraft()
+  trackDraftOpened()
+}
 
 function trackDraftOpened(): void {
   tracker().track({
@@ -309,15 +310,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
         <div v-if="editor.pendingDraft !== null" class="workbench__draft-banner" role="status">
           <span>检测到 {{ draftTime }} 的未完成草稿</span>
           <span class="workbench__draft-actions">
-            <button
-              type="button"
-              @click="
-                editor.restoreDraft()
-                trackDraftOpened()
-              "
-            >
-              恢复
-            </button>
+            <button type="button" @click="restoreAndTrack()">恢复</button>
             <button type="button" @click="editor.discardDraft()">忽略</button>
           </span>
         </div>
@@ -393,7 +386,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
               重置视图
             </button>
             <button
-              v-if="diagramType !== 'UML_SEQUENCE'"
               type="button"
               @click="
                 editor.setDirection(editor.document?.settings.direction === 'LR' ? 'TB' : 'LR')

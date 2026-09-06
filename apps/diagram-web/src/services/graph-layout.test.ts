@@ -7,6 +7,7 @@ import {
   parseDocumentV2,
   sampleClassDocument,
   type GraphDocumentV2,
+  type SequenceDocumentV2,
   type GraphElement,
 } from '@digitalscopelab/diagram-core'
 
@@ -343,34 +344,68 @@ describe('computeGraphLayout', () => {
     expect(() => parseDocumentV2(document)).not.toThrow()
   }, 30000)
 
-  it('时序：100 条消息按 order 严格递增排布，参与者全覆盖', () => {
-    const document: GraphDocumentV2 = {
-      ...createGraphDocument('UML_SEQUENCE'),
-      semantic: { kind: 'graph', elements: [], connections: [] },
+  it('时序（C3 专用语义）：100 条消息 order 严格递增 + 200 消息性能夹具', () => {
+    const build = (count: number) => {
+      const base = createGraphDocument('FLOWCHART')
+      const doc: SequenceDocumentV2 = {
+        ...base,
+        type: 'UML_SEQUENCE',
+        semantic: {
+          kind: 'sequence',
+          participants: Array.from({ length: 6 }, (_, index) => ({
+            id: `p${index}`,
+            kind: 'participant' as const,
+            name: `服务${index}`,
+          })),
+          messages: Array.from({ length: count }, (_, index) => ({
+            id: `msg-${index + 1}`,
+            kind: (index % 3 === 2 ? 'return' : 'message') as 'return' | 'message',
+            sourceParticipantId: `p${index % 6}`,
+            targetParticipantId: `p${(index + 1) % 6}`,
+            label: `消息${index}`,
+            order: index,
+          })),
+          activations: [],
+          fragments: [
+            {
+              id: 'frag-1',
+              type: 'loop',
+              condition: '重试',
+              fromOrder: 1,
+              toOrder: Math.floor(count / 2),
+              participantIds: [],
+            },
+            {
+              id: 'frag-2',
+              type: 'alt',
+              condition: '分支',
+              fromOrder: Math.floor(count / 2),
+              toOrder: count - 1,
+              participantIds: [],
+            },
+          ],
+        },
+      }
+      return doc
     }
-    for (let index = 0; index < 6; index += 1) {
-      document.semantic.elements.push(
-        newGraphElement('participant', { name: `服务${index}` }, `p${index}`),
-      )
-    }
-    for (let index = 0; index < 100; index += 1) {
-      document.semantic.connections.push(
-        newGraphConnection(
-          index % 3 === 2 ? 'return' : 'message',
-          `p${index % 6}`,
-          `p${(index + 1) % 6}`,
-          { label: `消息${index}`, order: index },
-          `rel-${index}`,
-        ),
-      )
-    }
+
+    // 100 条：order 严格递增 + 参与者全覆盖 + 嵌套片段区间合法
+    const document = build(100)
     const order = sequenceParticipantOrder(document)
     expect(order).toHaveLength(6)
-    const ys = document.semantic.connections.map((connection) =>
-      sequenceMessageY(connection.data.order as number),
-    )
+    const ys = document.semantic.messages.map((message) => sequenceMessageY(message.order))
     for (let index = 1; index < ys.length; index += 1) {
       expect(ys[index]).toBeGreaterThan(ys[index - 1]!)
     }
+    for (const fragment of document.semantic.fragments) {
+      expect(fragment.toOrder).toBeGreaterThan(fragment.fromOrder)
+    }
+
+    // 200 条（C2/C3 规模夹具）：排布推导 < 50ms
+    const large = build(200)
+    const started = performance.now()
+    sequenceParticipantOrder(large)
+    const elapsed = performance.now() - started
+    expect(elapsed).toBeLessThan(50)
   })
 })

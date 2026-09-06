@@ -50,7 +50,10 @@ function wrapRequest<T>(request: IDBRequest<T>): Promise<T> {
   })
 }
 
-export async function saveDraft(key: string, draft: WorkbenchDraft | GraphWorkbenchDraft): Promise<void> {
+export async function saveDraft(
+  key: string,
+  draft: WorkbenchDraft | GraphWorkbenchDraft,
+): Promise<void> {
   const db = await openDatabase()
   try {
     const tx = db.transaction(STORE_NAME, 'readwrite')

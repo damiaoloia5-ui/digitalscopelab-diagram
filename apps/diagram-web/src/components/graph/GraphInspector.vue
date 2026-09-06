@@ -160,25 +160,6 @@ function connectionKindLabel(kind: string): string {
   return config.value.connectionKinds.find((entry) => entry.kind === kind)?.label ?? kind
 }
 
-/** 时序消息上移/下移（order 重排） */
-function moveMessage(delta: -1 | 1): void {
-  const current = connection.value
-  if (current === null || editor.diagramType !== 'UML_SEQUENCE') return
-  const order = typeof current.data.order === 'number' ? current.data.order : 0
-  const swapped = editor.connections.find(
-    (candidate) =>
-      candidate.id !== current.id &&
-      (typeof candidate.data.order === 'number' ? candidate.data.order : 0) === order + delta,
-  )
-  if (swapped === undefined) {
-    // 无交换对象时单侧移动（保持非负、去重后的间隙）
-    editor.updateConnectionData(current.id, { order: Math.max(0, order + delta) })
-    return
-  }
-  editor.updateConnectionData(swapped.id, { order })
-  editor.updateConnectionData(current.id, { order: order + delta })
-}
-
 function deleteSelected(): void {
   editor.removeSelected()
 }
@@ -300,11 +281,6 @@ function deleteSelected(): void {
           @change="setConnectionField(field.key, eventValue($event))"
         />
       </label>
-
-      <div v-if="editor.diagramType === 'UML_SEQUENCE'" class="order-controls">
-        <button type="button" @click="moveMessage(-1)">上移</button>
-        <button type="button" @click="moveMessage(1)">下移</button>
-      </div>
 
       <button type="button" class="danger" @click="deleteSelected">删除连线</button>
     </template>

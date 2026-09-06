@@ -50,14 +50,16 @@ describe('graph-export', () => {
     expect(bounds.minY).toBeLessThan(40)
   })
 
-  it('时序图：maxY 扩展到消息时间轴', () => {
+  it('时序图：maxY 扩展到消息时间轴（C3 专用语义）', () => {
     const document = sampleSequenceDocument()
+    // sequence 语义无 elements；以参与者位置 + maxY 验证取景扩展
     const positions = Object.fromEntries(
-      document.semantic.elements.map((element, index) => [element.id, { x: index * 190, y: 40 }]),
+      document.semantic.participants.map((participant, index) => [
+        participant.id,
+        { x: index * 190, y: 40 },
+      ]),
     )
-    const bounds = computeGraphBounds('UML_SEQUENCE', document.semantic.elements, positions, {
-      maxY: 160 + 4 * 64,
-    })
+    const bounds = computeGraphBounds('UML_SEQUENCE', [], positions, { maxY: 160 + 4 * 64 })
     expect(bounds.height).toBeGreaterThan(300)
   })
 

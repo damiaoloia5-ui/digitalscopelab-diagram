@@ -116,11 +116,6 @@ const classFields: ReadonlyArray<InspectorFieldSpec> = [
   },
 ]
 
-const sequenceFields: ReadonlyArray<InspectorFieldSpec> = [
-  { key: 'name', label: '名称', type: 'text' },
-  { key: 'stereotype', label: '构造型（可选）', type: 'text', placeholder: 'control / service' },
-]
-
 const flowchartFields: ReadonlyArray<InspectorFieldSpec> = [
   { key: 'name', label: '文本', type: 'text' },
 ]
@@ -209,44 +204,6 @@ public class Sparrow extends Bird {
 
 /* ---------------- 时序图 ---------------- */
 
-const sequenceTypeConfig: GraphTypeConfig = {
-  type: 'UML_SEQUENCE',
-  title: 'UML 时序图',
-  sourceLabel: '交互脚本',
-  sourcePlaceholder: '书写交互脚本（participant 用户 / 用户 -> 页面: 输入账号密码 …）…',
-  sampleSource: `participant 用户
-participant 登录页
-participant 认证服务
-participant 用户库
-
-用户 -> 登录页: 输入账号密码
-登录页 -> 认证服务: 校验凭据
-认证服务 -> 用户库: 查询用户
-认证服务 --> 登录页: 签发会话`,
-  palette: [
-    { kind: 'actor', label: '角色', glyph: '۩' },
-    { kind: 'participant', label: '参与者', glyph: '▭' },
-  ],
-  elementKinds: [
-    { kind: 'actor', label: '角色', initialData: () => ({ name: '角色' }), fields: sequenceFields },
-    {
-      kind: 'participant',
-      label: '参与者',
-      initialData: () => ({ name: '参与者' }),
-      fields: sequenceFields,
-    },
-  ],
-  connectionKinds: [
-    { kind: 'message', label: '消息（实线箭头）' },
-    { kind: 'return', label: '返回（虚线箭头）' },
-    { kind: 'self-message', label: '自消息' },
-  ],
-  connectionFields: [
-    { key: 'label', label: '消息文本', type: 'text' },
-    { key: 'order', label: '顺序号', type: 'int', min: 0 },
-  ],
-}
-
 /* ---------------- 流程图 ---------------- */
 
 const flowchartTypeConfig: GraphTypeConfig = {
@@ -330,9 +287,8 @@ end 结束
 
 /* ---------------- 注册表 ---------------- */
 
-const REGISTRY: Record<GraphDiagramType, GraphTypeConfig> = {
+const REGISTRY: Record<Exclude<GraphDiagramType, 'UML_SEQUENCE'>, GraphTypeConfig> = {
   UML_CLASS: classTypeConfig,
-  UML_SEQUENCE: sequenceTypeConfig,
   FLOWCHART: flowchartTypeConfig,
 }
 

@@ -16,8 +16,6 @@ import { measureGraphElement } from '@/services/graph-measure'
 import ClassNodeView from './ClassNodeView.vue'
 import FlowchartNodeView from './FlowchartNodeView.vue'
 import OrthogonalEdgeLayer from './OrthogonalEdgeLayer.vue'
-import SequenceEdgeLayer from './SequenceEdgeLayer.vue'
-import SequenceParticipantView from './SequenceParticipantView.vue'
 import { useGraphEditorContext } from '@/composables/graph-editor-context'
 
 const props = defineProps<{ diagramType: GraphDiagramType }>()
@@ -26,14 +24,12 @@ const editor = useGraphEditorContext()
 const root = ref<SVGSVGElement | null>(null)
 const host = ref<HTMLElement | null>(null)
 
-const NODE_VIEWS: Record<GraphDiagramType, Component> = {
+const NODE_VIEWS: Record<Exclude<GraphDiagramType, 'UML_SEQUENCE'>, Component> = {
   UML_CLASS: ClassNodeView,
-  UML_SEQUENCE: SequenceParticipantView,
   FLOWCHART: FlowchartNodeView,
 }
 
 const nodeView = computed(() => NODE_VIEWS[props.diagramType])
-const useSequenceEdges = computed(() => props.diagramType === 'UML_SEQUENCE')
 
 const transform = computed(() => {
   const viewport = editor.viewport
@@ -236,16 +232,7 @@ defineExpose({ root })
     >
       <g :transform="transform">
         <!-- 连线在节点下层 -->
-        <SequenceEdgeLayer
-          v-if="useSequenceEdges"
-          :elements="editor.elements"
-          :connections="editor.connections"
-          :positions="editor.positions"
-          :selected-connection-id="editor.selectedConnectionId"
-          @select="editor.selectConnection"
-        />
         <OrthogonalEdgeLayer
-          v-else
           :diagram-type="diagramType"
           :elements="editor.elements"
           :connections="editor.connections"

@@ -121,6 +121,5 @@ export function measureFlowchartElement(element: GraphElement): NodeSize {
 
 export function measureGraphElement(type: GraphDiagramType, element: GraphElement): NodeSize {
   if (type === 'UML_CLASS') return measureClassElement(element)
-  if (type === 'UML_SEQUENCE') return measureSequenceElement(element)
   return measureFlowchartElement(element)
 }
