@@ -1,5 +1,13 @@
 import type { GraphDiagramType } from '@digitalscopelab/diagram-core'
 
+import {
+  activityTypeConfig,
+  architectureTypeConfig,
+  dfdTypeConfig,
+  functionalModuleTypeConfig,
+  useCaseTypeConfig,
+} from './type-config-extra'
+
 /**
  * 图种编辑配置（F2 / ADR-013）：调色板与属性检查器共用。
  * 检查器由字段规格驱动（schema-driven inspector），新图种只需声明规格。
@@ -16,6 +24,8 @@ export type InspectorFieldSpec =
   | { key: string; label: string; type: 'text'; placeholder?: string }
   | { key: string; label: string; type: 'boolean' }
   | { key: string; label: string; type: 'int'; min?: number }
+  | { key: string; label: string; type: 'lane-select' }
+  | { key: string; label: string; type: 'group-select' }
   | {
       key: string
       label: string
@@ -290,6 +300,11 @@ end 结束
 const REGISTRY: Record<Exclude<GraphDiagramType, 'UML_SEQUENCE'>, GraphTypeConfig> = {
   UML_CLASS: classTypeConfig,
   FLOWCHART: flowchartTypeConfig,
+  UML_USE_CASE: useCaseTypeConfig,
+  UML_ACTIVITY: activityTypeConfig,
+  DFD: dfdTypeConfig,
+  ARCHITECTURE: architectureTypeConfig,
+  FUNCTIONAL_MODULE: functionalModuleTypeConfig,
 }
 
 export function graphTypeConfig(type: GraphDiagramType): GraphTypeConfig {
@@ -306,3 +321,11 @@ export function elementKindConfig(
 export function connectionKindLabel(type: GraphDiagramType, kind: string): string {
   return REGISTRY[type].connectionKinds.find((config) => config.kind === kind)?.label ?? kind
 }
+
+export {
+  activityTypeConfig,
+  architectureTypeConfig,
+  dfdTypeConfig,
+  functionalModuleTypeConfig,
+  useCaseTypeConfig,
+} from './type-config-extra'

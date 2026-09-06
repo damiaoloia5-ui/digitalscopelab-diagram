@@ -5,7 +5,7 @@ import type {
 } from '@digitalscopelab/diagram-core'
 import { graphSemanticOf, isSequenceDocument } from '@digitalscopelab/diagram-core'
 
-import { measureGraphElement } from './graph-measure'
+import { CONTAINER_KINDS, measureGraphElement } from './graph-measure'
 
 /**
  * 统一图形布局接口（F2 / ADR-015）：
@@ -79,7 +79,58 @@ async function layoutLayered(document: GraphDocumentV2): Promise<GraphLayoutResu
     if (child.x === undefined || child.y === undefined) continue
     positions[child.id] = { x: child.x, y: child.y }
   }
+
+  // 容器包络：boundary=全部用例；lane=laneId 成员；group=groupId 成员
+  applyContainerEnvelopes(document, semantic, positions)
   return { positions }
+}
+
+const CONTAINER_PADDING = 28
+const CONTAINER_LABEL = 30
+
+function applyContainerEnvelopes(
+  document: GraphDocumentV2,
+  semantic: ReturnType<typeof graphSemanticOf>,
+  positions: Record<string, { x: number; y: number }>,
+): void {
+  const elementById = new Map(semantic.elements.map((element) => [element.id, element]))
+  for (const container of semantic.elements) {
+    if (!CONTAINER_KINDS.has(container.kind)) continue
+    const memberIds = semantic.elements
+      .filter((element) => {
+        if (CONTAINER_KINDS.has(element.kind)) return false
+        if (container.kind === 'system-boundary') return element.kind === 'use-case'
+        if (container.kind === 'lane') return element.data.laneId === container.id
+        if (container.kind === 'group') return element.data.groupId === container.id
+        return false
+      })
+      .map((element) => element.id)
+
+    if (memberIds.length === 0) {
+      positions[container.id] = { x: PADDING, y: PADDING }
+      continue
+    }
+    let minX = Number.POSITIVE_INFINITY
+    let minY = Number.POSITIVE_INFINITY
+    let maxX = Number.NEGATIVE_INFINITY
+    let maxY = Number.NEGATIVE_INFINITY
+    for (const memberId of memberIds) {
+      const member = elementById.get(memberId)
+      const position = positions[memberId]
+      if (member === undefined || position === undefined) continue
+      const size = measureGraphElement(document.type, member)
+      minX = Math.min(minX, position.x)
+      minY = Math.min(minY, position.y)
+      maxX = Math.max(maxX, position.x + size.width)
+      maxY = Math.max(maxY, position.y + size.height)
+    }
+    if (!Number.isFinite(minX)) continue
+    // 容器位置 = 成员包络左上角；宽高由渲染层按当前成员位置实时计算（拖拽时始终贴合）
+    positions[container.id] = {
+      x: minX - CONTAINER_PADDING,
+      y: minY - CONTAINER_PADDING - CONTAINER_LABEL,
+    }
+  }
 }
 
 /* ---------------- 时序图专用布局 ---------------- */

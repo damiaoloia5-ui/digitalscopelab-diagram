@@ -37,6 +37,56 @@ const router = createRouter({
       },
     },
     {
+      path: '/diagram/uml-use-case',
+      name: 'uml-use-case',
+      component: () => import('@/pages/UseCasePage.vue'),
+      meta: {
+        title: '在线绘制 UML 用例图 · DigitalScope Diagram',
+        description:
+          '在线绘制标准 UML 用例图：角色、用例、系统边界、关联/包含/扩展/泛化关系，支持自动布局、校验与导出 SVG/PNG，游客免费使用。',
+      },
+    },
+    {
+      path: '/diagram/uml-activity',
+      name: 'uml-activity',
+      component: () => import('@/pages/ActivityPage.vue'),
+      meta: {
+        title: '在线绘制 UML 活动图 · DigitalScope Diagram',
+        description:
+          '在线绘制标准 UML 活动图：初始/动作/决策/汇合/分叉/汇接/终点、守卫条件与泳道，支持自动布局与导出，游客免费使用。',
+      },
+    },
+    {
+      path: '/diagram/dfd',
+      name: 'dfd',
+      component: () => import('@/pages/DfdPage.vue'),
+      meta: {
+        title: '在线绘制数据流图（DFD） · DigitalScope Diagram',
+        description:
+          '在线绘制 Yourdon/DeMarco 标准数据流图：外部实体、过程、数据存储与数据流，含非法直连校验，支持导出 SVG/PNG，游客免费使用。',
+      },
+    },
+    {
+      path: '/diagram/functional-module',
+      name: 'functional-module',
+      component: () => import('@/pages/FunctionalModulePage.vue'),
+      meta: {
+        title: '在线绘制功能结构图 · DigitalScope Diagram',
+        description:
+          '在线绘制软件工程功能结构图（系统-模块-子模块-功能层级）：树形自动布局、环预防校验，支持导出，游客免费使用。',
+      },
+    },
+    {
+      path: '/diagram/architecture',
+      name: 'architecture',
+      component: () => import('@/pages/ArchitecturePage.vue'),
+      meta: {
+        title: '在线绘制软件架构图 · DigitalScope Diagram',
+        description:
+          '在线绘制软件架构图：20 种预置组件与自定义组件、分组/分层边界、协议标注连接，支持导出 SVG/PNG，游客免费使用。',
+      },
+    },
+    {
       path: '/diagram/flowchart',
       name: 'flowchart',
       component: () => import('@/pages/FlowchartPage.vue'),

@@ -43,22 +43,38 @@ const edges = computed<RenderedEdge[]>(() => {
     if (geometry === null) continue
     const data = connection.data as {
       label?: string
+      guard?: string
+      protocol?: string
+      bidirectional?: boolean
       sourceMultiplicity?: string
       targetMultiplicity?: string
     }
+    const displayLabel =
+      data.label && data.label.length > 0
+        ? data.label
+        : data.guard && data.guard.length > 0
+          ? data.guard
+          : data.protocol && data.protocol.length > 0
+            ? data.protocol
+            : connection.kind === 'include'
+              ? '«include»'
+              : connection.kind === 'extend'
+                ? '«extend»'
+                : ''
+    const hideTargetMarker = data.bidirectional === true
     result.push({
       connection,
       points: geometry.points.map((point) => `${point.x},${point.y}`).join(' '),
       pointList: geometry.points,
-      label: data.label ?? '',
+      label: displayLabel,
       labelPoint: edgeLabelPoint(geometry.points),
       sourceMultiplicity: data.sourceMultiplicity ?? '',
       targetMultiplicity: data.targetMultiplicity ?? '',
       sourceLabelPoint: edgeEndLabelPoint(geometry.points, 'first'),
       targetLabelPoint: edgeEndLabelPoint(geometry.points, 'last'),
       dashed: geometry.dashed,
-      sourceMarker: markerRef(geometry.sourceMarker),
-      targetMarker: markerRef(geometry.targetMarker),
+      sourceMarker: hideTargetMarker ? '' : markerRef(geometry.sourceMarker),
+      targetMarker: hideTargetMarker ? '' : markerRef(geometry.targetMarker),
     })
   }
   return result

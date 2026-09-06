@@ -25,7 +25,17 @@ export interface GraphWorkbenchDraft {
   revision: number
 }
 
-export function graphDraftKey(type: 'UML_CLASS' | 'UML_SEQUENCE' | 'FLOWCHART'): string {
+export type GraphDraftType =
+  | 'UML_CLASS'
+  | 'UML_SEQUENCE'
+  | 'UML_USE_CASE'
+  | 'UML_ACTIVITY'
+  | 'FLOWCHART'
+  | 'DFD'
+  | 'ARCHITECTURE'
+  | 'FUNCTIONAL_MODULE'
+
+export function graphDraftKey(type: GraphDraftType): string {
   return `workbench-graph-${type}`
 }
 

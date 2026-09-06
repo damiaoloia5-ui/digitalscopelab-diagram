@@ -60,8 +60,13 @@ onMounted(() => void load())
 const DIAGRAM_TYPE_LABELS: Record<string, string> = {
   ER: 'ER 图',
   UML_CLASS: '类图',
+  UML_USE_CASE: '用例图',
   UML_SEQUENCE: '时序图',
+  UML_ACTIVITY: '活动图',
   FLOWCHART: '流程图',
+  DFD: 'DFD',
+  ARCHITECTURE: '架构图',
+  FUNCTIONAL_MODULE: '功能结构图',
 }
 
 function diagramTypeLabel(type: string): string {

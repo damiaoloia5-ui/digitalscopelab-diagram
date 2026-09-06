@@ -207,6 +207,20 @@ function restoreAndTrack(): void {
   trackDraftOpened()
 }
 
+function setDfdLevel(event: Event): void {
+  const level = Number((event.target as HTMLSelectElement).value)
+  const current = editor.document
+  if (current === null) return
+  editor.applyCommand({
+    label: '设置 DFD 层级',
+    apply: (doc) => ({ ...doc, metadata: { ...doc.metadata, dfdLevel: level } }),
+    revert: (doc) => ({
+      ...doc,
+      metadata: { ...doc.metadata, dfdLevel: current.metadata.dfdLevel },
+    }),
+  })
+}
+
 function trackDraftOpened(): void {
   tracker().track({
     type: 'diagram_opened',
@@ -415,6 +429,17 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
                 @change="editor.renameDocument(eventValue($event))"
               />
             </span>
+            <select
+              v-if="diagramType === 'DFD' && editor.document !== null"
+              class="toolbar__dfd-level"
+              title="DFD 层级"
+              :value="editor.document.metadata.dfdLevel ?? 0"
+              @change="setDfdLevel($event)"
+            >
+              <option :value="0">Context / Level 0</option>
+              <option :value="1">Level 1</option>
+              <option :value="2">Level 2</option>
+            </select>
             <span class="toolbar__count"
               >元素 {{ editor.elementCount }} · 连线 {{ editor.connectionCount }}</span
             >

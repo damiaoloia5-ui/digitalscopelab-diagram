@@ -20,46 +20,115 @@ interface TaskDefinition {
   keywords: string[]
 }
 
+interface TaskGroup {
+  id: string
+  title: string
+  tasks: TaskDefinition[]
+}
+
 onMounted(() => {
   tracker().track({ type: 'page_view', props: { page: 'home' } })
 })
 
-const tasks: TaskDefinition[] = [
+const taskGroups: TaskGroup[] = [
   {
-    id: 'sql-to-er',
-    title: 'SQL → ER 图',
-    description:
-      '粘贴 MySQL 建表语句，自动生成实体关系图：外键关系、主键标识、中文注释全保留，可缩放浏览与导出。',
-    status: 'available',
-    to: '/sql-to-er-diagram',
-    keywords: ['CREATE TABLE', '外键', '鸦脚标记'],
+    id: 'database',
+    title: '数据库设计',
+    tasks: [
+      {
+        id: 'sql-to-er',
+        title: 'SQL → ER 图',
+        description:
+          '粘贴 MySQL 建表语句，自动生成实体关系图：外键关系、主键标识、中文注释全保留；支持鸦脚（关系型）与陈氏双表示法切换、可缩放浏览与导出。',
+        status: 'available',
+        to: '/sql-to-er-diagram',
+        keywords: ['CREATE TABLE', '外键', '鸦脚标记', '陈氏表示法'],
+      },
+    ],
   },
   {
-    id: 'code-to-uml',
-    title: 'Java → UML 类图',
-    description:
-      '粘贴 Java 源码，自动生成标准 UML 类图：类/接口/枚举/抽象类、字段与方法可见性、继承/实现/关联/依赖关系完整识别，可编辑与导出。',
-    status: 'available',
-    to: '/diagram/uml-class',
-    keywords: ['Java', '继承', 'UML'],
+    id: 'uml',
+    title: 'UML 建模',
+    tasks: [
+      {
+        id: 'code-to-uml',
+        title: 'Java → UML 类图',
+        description:
+          '粘贴 Java 源码，自动生成标准 UML 类图：类/接口/枚举/抽象类、字段与方法可见性、继承/实现/关联/依赖关系完整识别，可编辑与导出。',
+        status: 'available',
+        to: '/diagram/uml-class',
+        keywords: ['Java', '继承', 'UML'],
+      },
+      {
+        id: 'uml-use-case',
+        title: 'UML 用例图',
+        description:
+          '在线绘制标准用例图：角色、用例、系统边界，关联/«include»/«extend»/泛化关系与专业箭头标记，边界自动包络内部用例。',
+        status: 'available',
+        to: '/diagram/uml-use-case',
+        keywords: ['用例', 'Actor', 'include', 'extend'],
+      },
+      {
+        id: 'req-to-sequence',
+        title: '交互脚本 → 时序图',
+        description:
+          '用简洁的交互脚本描述业务流程（participant 用户 / 用户 -> 页面: 提交），生成标准 UML 时序图：生命线、消息顺序、激活条与 alt/opt/loop 片段完整可编辑。',
+        status: 'available',
+        to: '/diagram/uml-sequence',
+        keywords: ['时序图', '交互脚本', 'UML', '激活条', '组合片段'],
+      },
+      {
+        id: 'uml-activity',
+        title: 'UML 活动图',
+        description:
+          '在线绘制标准活动图：初始/动作/决策/汇合/分叉/汇接/终点符号、守卫条件与泳道（按角色分带），自动布局分支清晰。',
+        status: 'available',
+        to: '/diagram/uml-activity',
+        keywords: ['活动图', '泳道', '分叉', '守卫'],
+      },
+    ],
   },
   {
-    id: 'req-to-sequence',
-    title: '交互脚本 → 时序图',
-    description:
-      '用简洁的交互脚本描述业务流程（participant 用户 / 用户 -> 页面: 提交），生成标准 UML 时序图：参与者生命线、消息顺序、返回与自消息完整可编辑。',
-    status: 'available',
-    to: '/diagram/uml-sequence',
-    keywords: ['时序图', '交互脚本', 'UML'],
-  },
-  {
-    id: 'code-to-flowchart',
-    title: '流程脚本 → 流程图',
-    description:
-      '用流程脚本描述步骤与分支（decision 审核通过？/ 审核通过？ --> 修正 [否]），生成标准流程图：起止/过程/决策/输入输出/文档符号与分支标签。',
-    status: 'available',
-    to: '/diagram/flowchart',
-    keywords: ['流程图', '流程脚本', '分支'],
+    id: 'software-design',
+    title: '软件设计',
+    tasks: [
+      {
+        id: 'code-to-flowchart',
+        title: '流程脚本 → 流程图',
+        description:
+          '用流程脚本描述步骤与分支（decision 审核通过？/ 审核通过？ --> 修正 [否]），生成标准流程图：起止/过程/决策/输入输出/文档符号与分支标签。',
+        status: 'available',
+        to: '/diagram/flowchart',
+        keywords: ['流程图', '流程脚本', '分支'],
+      },
+      {
+        id: 'dfd',
+        title: '数据流图（DFD）',
+        description:
+          '在线绘制 Yourdon/DeMarco 标准数据流图：外部实体、过程、数据存储与数据流；内置非法直连校验（如外部实体直连数据存储）。',
+        status: 'available',
+        to: '/diagram/dfd',
+        keywords: ['DFD', '数据流', 'Yourdon', '过程'],
+      },
+      {
+        id: 'architecture',
+        title: '架构图',
+        description:
+          '在线绘制软件架构图：20 种预置组件（浏览器/网关/数据库/缓存/消息队列…）与自定义组件、分组分层边界、协议标注（HTTPS/REST/SQL）。',
+        status: 'available',
+        to: '/diagram/architecture',
+        keywords: ['架构', '组件', '分层', '协议'],
+      },
+      {
+        id: 'functional-module',
+        title: '功能结构图',
+        description:
+          '在线绘制软件工程功能结构图：系统-模块-子模块-功能层级树（课设/毕设/报告常用），树形自动布局、层级环预防校验。',
+        status: 'available',
+        to: '/diagram/functional-module',
+        keywords: ['功能结构', '模块', '层级', '课设'],
+      },
+    ],
   },
 ]
 </script>
@@ -69,36 +138,36 @@ const tasks: TaskDefinition[] = [
     <section class="tasks">
       <header class="tasks__head">
         <span class="tasks__eyebrow">DigitalScope Diagram</span>
-        <h1 class="tasks__title">选择你要生成的专业图</h1>
+        <h1 class="tasks__title">选择你要绘制的专业图</h1>
         <p class="tasks__desc">
           不用从空白画布开始。输入 SQL、代码或需求描述，DigitalScope Diagram
           负责理解结构、生成图形、自动整理布局——你只需要确认与微调。
         </p>
       </header>
 
-      <div class="tasks__grid">
-        <RouterLink
-          v-for="task in tasks"
-          :key="task.id"
-          :to="task.to ?? '/'"
-          class="tasks__card"
-          :class="{ 'tasks__card--planned': task.status === 'planned' }"
-          :aria-disabled="task.status === 'planned' || undefined"
-          :tabindex="task.status === 'planned' ? -1 : undefined"
-        >
-          <div class="tasks__card-head">
-            <h2 class="tasks__card-title">{{ task.title }}</h2>
-            <DsTag :tone="task.status === 'available' ? 'success' : 'neutral'" dot>
-              {{ task.status === 'available' ? '可使用' : '规划中' }}
-            </DsTag>
-          </div>
-          <p class="tasks__card-desc">{{ task.description }}</p>
-          <div class="tasks__card-foot">
-            <span v-if="task.status === 'available'" class="tasks__card-cta">进入工作台 →</span>
-            <span v-else class="tasks__card-keywords">{{ task.keywords.join(' · ') }}</span>
-          </div>
-        </RouterLink>
-      </div>
+      <section v-for="group in taskGroups" :key="group.id" class="tasks__group">
+        <h2 class="tasks__group-title">{{ group.title }}</h2>
+        <div class="tasks__grid">
+          <RouterLink
+            v-for="task in group.tasks"
+            :key="task.id"
+            :to="task.to ?? '/'"
+            class="tasks__card"
+            :class="{ 'tasks__card--planned': task.status === 'planned' }"
+            :aria-disabled="task.status === 'planned' || undefined"
+            :tabindex="task.status === 'planned' ? -1 : undefined"
+          >
+            <div class="tasks__card-head">
+              <h3 class="tasks__card-title">{{ task.title }}</h3>
+              <DsTag :tone="task.status === 'available' ? 'success' : 'neutral'" dot>
+                {{ task.status === 'available' ? '可使用' : '规划中' }}
+              </DsTag>
+            </div>
+            <p class="tasks__card-desc">{{ task.description }}</p>
+            <span class="tasks__card-foot">进入工作台 →</span>
+          </RouterLink>
+        </div>
+      </section>
 
       <div class="tasks__strip">
         <DsCard class="tasks__note">
@@ -147,6 +216,15 @@ const tasks: TaskDefinition[] = [
   color: var(--ds-color-text-secondary);
 }
 
+.tasks__group {
+  margin-bottom: 28px;
+}
+.tasks__group-title {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ds-text-muted, #64748b);
+  margin: 0 0 12px;
+}
 .tasks__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));

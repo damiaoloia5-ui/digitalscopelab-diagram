@@ -1,4 +1,4 @@
-import type { GraphElement, GraphDiagramType } from '@digitalscopelab/diagram-core'
+import type { GraphElement } from '@digitalscopelab/diagram-core'
 
 /**
  * 图形图种节点尺寸度量（F2 / ADR-013）。
@@ -119,7 +119,107 @@ export function measureFlowchartElement(element: GraphElement): NodeSize {
   }
 }
 
-export function measureGraphElement(type: GraphDiagramType, element: GraphElement): NodeSize {
-  if (type === 'UML_CLASS') return measureClassElement(element)
-  return measureFlowchartElement(element)
+/* ---------------- 五新图种度量（C4–C8） ---------------- */
+
+/** 容器类元素（边界/泳道/分组）：由布局按成员包络计算，这里给最小占位 */
+export const CONTAINER_KINDS = new Set(['system-boundary', 'lane', 'group'])
+
+function textWidthOf(text: string): number {
+  return textWidth(text)
+}
+
+/** 用例图：actor 人形宽、用例椭圆外接盒、系统边界占位 */
+export function measureUseCaseElement(element: GraphElement): NodeSize {
+  const name = String(element.data.name ?? '')
+  if (element.kind === 'actor') return { width: Math.max(90, textWidthOf(name)), height: 78 }
+  if (element.kind === 'system-boundary') return { width: 320, height: 220 }
+  // 椭圆：文字 + 40% 余量
+  return { width: Math.max(120, textWidthOf(name) * 1.35), height: 58 }
+}
+
+/** 活动图：按符号类型 */
+export function measureActivityElement(element: GraphElement): NodeSize {
+  const name = String(element.data.name ?? '')
+  switch (element.kind) {
+    case 'initial':
+      return { width: 30, height: 30 }
+    case 'final':
+      return { width: 34, height: 34 }
+    case 'fork':
+    case 'join':
+      return { width: 12, height: 96 }
+    case 'decision':
+    case 'merge':
+      return {
+        width: Math.max(140, textWidthOf(name) + 60),
+        height: Math.max(76, textWidthOf(name) * 0.55 + 40),
+      }
+    case 'lane':
+      return { width: 160, height: 80 }
+    default:
+      return { width: Math.max(140, textWidthOf(name) + 44), height: 52 }
+  }
+}
+
+/** DFD（Yourdon）：过程圆、外部实体矩形、数据存储双线 */
+export function measureDfdElement(element: GraphElement): NodeSize {
+  const name = String(element.data.name ?? '')
+  const number = typeof element.data.number === 'string' ? element.data.number : ''
+  const label = number.length > 0 ? `${number}. ${name}` : name
+  if (element.kind === 'process') {
+    const width = Math.max(110, textWidthOf(label) * 1.3)
+    return { width, height: Math.max(width * 0.82, 92) }
+  }
+  if (element.kind === 'data-store')
+    return { width: Math.max(130, textWidthOf(label) + 40), height: 46 }
+  return { width: Math.max(120, textWidthOf(label) + 30), height: 56 }
+}
+
+/** 功能结构图：模块矩形（根模块加粗在渲染层） */
+export function measureFunctionalModuleElement(element: GraphElement): NodeSize {
+  const name = String(element.data.name ?? '')
+  return { width: Math.max(130, textWidthOf(name) + 40), height: 44 }
+}
+
+/** 架构图：组件矩形（含技术栈第二行）+ 分组占位 */
+export function measureArchitectureElement(element: GraphElement): NodeSize {
+  const name = String(element.data.name ?? '')
+  const technology =
+    typeof element.data.technology === 'string' && element.data.technology.length > 0
+  if (element.kind === 'group') return { width: 340, height: 240 }
+  const width = Math.max(
+    140,
+    textWidthOf(name) + 36,
+    technology ? textWidthOf(String(element.data.technology)) + 36 : 0,
+  )
+  return { width, height: technology ? 62 : 48 }
+}
+
+export function measureGraphElement(
+  type:
+    | 'UML_CLASS'
+    | 'UML_USE_CASE'
+    | 'UML_ACTIVITY'
+    | 'FLOWCHART'
+    | 'DFD'
+    | 'ARCHITECTURE'
+    | 'FUNCTIONAL_MODULE',
+  element: GraphElement,
+): NodeSize {
+  switch (type) {
+    case 'UML_CLASS':
+      return measureClassElement(element)
+    case 'UML_USE_CASE':
+      return measureUseCaseElement(element)
+    case 'UML_ACTIVITY':
+      return measureActivityElement(element)
+    case 'DFD':
+      return measureDfdElement(element)
+    case 'ARCHITECTURE':
+      return measureArchitectureElement(element)
+    case 'FUNCTIONAL_MODULE':
+      return measureFunctionalModuleElement(element)
+    default:
+      return measureFlowchartElement(element)
+  }
 }

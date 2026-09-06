@@ -11,10 +11,19 @@ import { computed, onBeforeUnmount, onMounted, ref, watch, type Component } from
 
 import type { GraphDiagramType, GraphElement } from '@digitalscopelab/diagram-core'
 
-import { measureGraphElement } from '@/services/graph-measure'
+import { CONTAINER_KINDS, measureGraphElement } from '@/services/graph-measure'
+
+const containerKinds = CONTAINER_KINDS
 
 import ClassNodeView from './ClassNodeView.vue'
 import FlowchartNodeView from './FlowchartNodeView.vue'
+import {
+  ActivityNodeView,
+  ArchitectureNodeView,
+  DfdNodeView,
+  FunctionalModuleNodeView,
+  UseCaseNodeView,
+} from './node-views'
 import OrthogonalEdgeLayer from './OrthogonalEdgeLayer.vue'
 import { useGraphEditorContext } from '@/composables/graph-editor-context'
 
@@ -24,9 +33,15 @@ const editor = useGraphEditorContext()
 const root = ref<SVGSVGElement | null>(null)
 const host = ref<HTMLElement | null>(null)
 
-const NODE_VIEWS: Record<Exclude<GraphDiagramType, 'UML_SEQUENCE'>, Component> = {
+type GraphTypeNoSequence = Exclude<GraphDiagramType, 'UML_SEQUENCE'>
+const NODE_VIEWS: Record<GraphTypeNoSequence, Component> = {
   UML_CLASS: ClassNodeView,
   FLOWCHART: FlowchartNodeView,
+  UML_USE_CASE: UseCaseNodeView as unknown as Component,
+  UML_ACTIVITY: ActivityNodeView as unknown as Component,
+  DFD: DfdNodeView as unknown as Component,
+  ARCHITECTURE: ArchitectureNodeView as unknown as Component,
+  FUNCTIONAL_MODULE: FunctionalModuleNodeView as unknown as Component,
 }
 
 const nodeView = computed(() => NODE_VIEWS[props.diagramType])
@@ -46,13 +61,56 @@ interface PositionedNode {
   isPendingSource: boolean
 }
 
-const nodes = computed<PositionedNode[]>(() =>
-  editor.elements.map((element) => {
+/** 容器（边界/泳道/分组）实时包络：拖动成员时容器始终贴合 */
+function containerEnvelope(element: GraphElement): { width: number; height: number } {
+  const memberIds = new Set(
+    editor.elements
+      .filter((candidate) => {
+        if (CONTAINER_KINDS.has(candidate.kind)) return false
+        if (element.kind === 'system-boundary') return candidate.kind === 'use-case'
+        if (element.kind === 'lane') return candidate.data.laneId === element.id
+        if (element.kind === 'group') return candidate.data.groupId === element.id
+        return false
+      })
+      .map((candidate) => candidate.id),
+  )
+  if (memberIds.size === 0) {
+    const size = measureGraphElement(props.diagramType, element)
+    return { width: size.width, height: size.height }
+  }
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+  for (const memberId of memberIds) {
+    const member = editor.elements.find((candidate) => candidate.id === memberId)
+    const position = editor.positions[memberId]
+    if (member === undefined || position === undefined) continue
+    const size = measureGraphElement(props.diagramType, member)
+    minX = Math.min(minX, position.x)
+    minY = Math.min(minY, position.y)
+    maxX = Math.max(maxX, position.x + size.width)
+    maxY = Math.max(maxY, position.y + size.height)
+  }
+  if (!Number.isFinite(minX)) return { width: 200, height: 120 }
+  return { width: maxX - minX + 56, height: maxY - minY + 86 }
+}
+
+const nodes = computed<PositionedNode[]>(() => {
+  // 功能结构：无父 contains 的模块是根（渲染加粗底色）
+  const hasParent = new Set(editor.connections.map((connection) => connection.targetElementId))
+  return editor.elements.map((element) => {
     const position = editor.positions[element.id] ?? { x: 0, y: 0 }
     const offset = editor.previewOffsetOf(element.id)
-    const size = measureGraphElement(props.diagramType, element)
+    const size = CONTAINER_KINDS.has(element.kind)
+      ? containerEnvelope(element)
+      : measureGraphElement(props.diagramType, element)
+    const enriched =
+      props.diagramType === 'FUNCTIONAL_MODULE'
+        ? { ...element, data: { ...element.data, __isRoot: !hasParent.has(element.id) } }
+        : element
     return {
-      element,
+      element: enriched,
       x: position.x + offset.dx,
       y: position.y + offset.dy,
       width: size.width,
@@ -60,8 +118,8 @@ const nodes = computed<PositionedNode[]>(() =>
       selected: editor.selectedElementId === element.id,
       isPendingSource: editor.pendingConnection?.sourceElementId === element.id,
     }
-  }),
-)
+  })
+})
 
 /* ---------------- 尺寸与 fit ---------------- */
 
@@ -241,16 +299,37 @@ defineExpose({ root })
           @select="editor.selectConnection"
         />
 
-        <!-- 节点 -->
+        <!-- 容器节点（边界/泳道/分组）垫底 -->
         <g
-          v-for="node in nodes"
+          v-for="node in nodes.filter((n) => containerKinds.has(n.element.kind))"
+          :key="node.element.id"
+          class="graph-node graph-container"
+          :data-element-id="node.element.id"
+          :transform="`translate(${node.x} ${node.y})`"
+          style="cursor: grab"
+        >
+          <component
+            :is="nodeView"
+            :element="node.element"
+            :width="node.width"
+            :height="node.height"
+          />
+        </g>
+        <!-- 普通节点 -->
+        <g
+          v-for="node in nodes.filter((n) => !containerKinds.has(n.element.kind))"
           :key="node.element.id"
           class="graph-node"
           :data-element-id="node.element.id"
           :transform="`translate(${node.x} ${node.y})`"
           style="cursor: grab"
         >
-          <component :is="nodeView" :element="node.element" />
+          <component
+            :is="nodeView"
+            :element="node.element"
+            :width="node.width"
+            :height="node.height"
+          />
           <!-- 交互装饰：选中环 / 连线源高亮（导出剔除） -->
           <rect
             v-if="node.selected || node.isPendingSource"

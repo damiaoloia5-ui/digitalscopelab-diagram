@@ -13,6 +13,16 @@ import { useGraphEditorContext } from '@/composables/graph-editor-context'
 const editor = useGraphEditorContext()
 const config = computed(() => graphTypeConfig(editor.diagramType))
 
+/** 泳道/分组引用选项（按 kind 动态解析） */
+const referenceOptions = computed(() => ({
+  'lane-select': editor.elements
+    .filter((element) => element.kind === 'lane')
+    .map((element) => ({ value: element.id, label: String(element.data.name ?? element.id) })),
+  'group-select': editor.elements
+    .filter((element) => element.kind === 'group')
+    .map((element) => ({ value: element.id, label: String(element.data.name ?? element.id) })),
+}))
+
 const element = computed(() => editor.selectedElement)
 const connection = computed(() => editor.selectedConnection)
 
@@ -184,6 +194,20 @@ function deleteSelected(): void {
           @change="setElementField(field.key, eventValue($event))"
         >
           <option v-for="option in field.options" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </option>
+        </select>
+        <select
+          v-else-if="field.type === 'lane-select' || field.type === 'group-select'"
+          :value="String(elementDataValue(field.key) ?? '')"
+          @change="setElementField(field.key, eventValue($event))"
+        >
+          <option value="">（无）</option>
+          <option
+            v-for="option in referenceOptions[field.type]"
+            :key="option.value"
+            :value="option.value"
+          >
             {{ option.label }}
           </option>
         </select>

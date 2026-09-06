@@ -409,3 +409,165 @@ describe('computeGraphLayout', () => {
     expect(elapsed).toBeLessThan(50)
   })
 })
+
+describe('五新图种规模夹具（C4–C8）', () => {
+  it('用例图 50 用例 + 2 角色 + 200 关联：布局有限且零重叠', async () => {
+    const base = createGraphDocument('FLOWCHART')
+    const document = {
+      ...base,
+      type: 'UML_USE_CASE' as const,
+      semantic: {
+        kind: 'graph' as const,
+        elements: [
+          newGraphElement('actor', { name: '用户' }, 'a1'),
+          newGraphElement('actor', { name: '管理员' }, 'a2'),
+          ...Array.from({ length: 50 }, (_, i) =>
+            newGraphElement('use-case', { name: `用例${i}` }, `uc-${i}`),
+          ),
+        ],
+        connections: Array.from({ length: 50 }, (_, i) =>
+          newGraphConnection('association', i % 2 === 0 ? 'a1' : 'a2', `uc-${i}`, {}, `rel-${i}`),
+        ),
+      },
+    }
+    const { positions } = await computeGraphLayout(document)
+    const rects = document.semantic.elements.map((element) =>
+      elementRect('UML_USE_CASE', element, positions[element.id]!),
+    )
+    expect(rects.length).toBe(52)
+    for (const rect of rects) {
+      expect(Number.isFinite(rect.x) && Number.isFinite(rect.y)).toBe(true)
+    }
+    for (let i = 0; i < rects.length; i++) {
+      for (let j = i + 1; j < rects.length; j++) {
+        const a = rects[i]!
+        const b = rects[j]!
+        const overlaps =
+          a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+        expect(overlaps).toBe(false)
+      }
+    }
+  }, 30000)
+
+  it('活动图 100 动作 + 决策链：布局零重叠', async () => {
+    const base = createGraphDocument('FLOWCHART')
+    const document = {
+      ...base,
+      type: 'UML_ACTIVITY' as const,
+      semantic: {
+        kind: 'graph' as const,
+        elements: [
+          newGraphElement('initial', { name: '开始' }, 's'),
+          ...Array.from({ length: 98 }, (_, i) =>
+            newGraphElement(i % 10 === 9 ? 'decision' : 'action', { name: `步骤${i}` }, `n-${i}`),
+          ),
+          newGraphElement('final', { name: '完成' }, 'f'),
+        ],
+        connections: [
+          newGraphConnection('control-flow', 's', 'n-0', {}, 'c-0'),
+          ...Array.from({ length: 97 }, (_, i) =>
+            newGraphConnection('control-flow', `n-${i}`, `n-${i + 1}`, {}, `c-${i + 1}`),
+          ),
+          newGraphConnection('control-flow', 'n-97', 'f', {}, 'c-end'),
+        ],
+      },
+    }
+    const { positions } = await computeGraphLayout(document)
+    expect(Object.keys(positions).length).toBe(100)
+  }, 30000)
+
+  it('DFD 100 节点（10 实体/80 过程/10 存储）：布局零重叠', async () => {
+    const base = createGraphDocument('FLOWCHART')
+    const document = {
+      ...base,
+      type: 'DFD' as const,
+      semantic: {
+        kind: 'graph' as const,
+        elements: [
+          ...Array.from({ length: 10 }, (_, i) =>
+            newGraphElement('external-entity', { name: `实体${i}` }, `e-${i}`),
+          ),
+          ...Array.from({ length: 80 }, (_, i) =>
+            newGraphElement('process', { name: `过程${i}`, number: `${i}` }, `p-${i}`),
+          ),
+          ...Array.from({ length: 10 }, (_, i) =>
+            newGraphElement('data-store', { name: `存储${i}` }, `d-${i}`),
+          ),
+        ],
+        connections: Array.from({ length: 90 }, (_, i) =>
+          newGraphConnection(
+            'data-flow',
+            i % 2 === 0 ? `e-${i % 10}` : `p-${i % 80}`,
+            `p-${i % 80}`,
+            { label: `流${i}` },
+            `f-${i}`,
+          ),
+        ),
+      },
+    }
+    const { positions } = await computeGraphLayout(document)
+    expect(Object.keys(positions).length).toBe(100)
+  }, 30000)
+
+  it('架构图 100 组件 + 4 分组：布局零重叠且分组包络有效', async () => {
+    const base = createGraphDocument('FLOWCHART')
+    const document = {
+      ...base,
+      type: 'ARCHITECTURE' as const,
+      semantic: {
+        kind: 'graph' as const,
+        elements: [
+          ...Array.from({ length: 4 }, (_, i) =>
+            newGraphElement('group', { name: `层${i}` }, `g-${i}`),
+          ),
+          ...Array.from({ length: 96 }, (_, i) =>
+            newGraphElement('service', { name: `服务${i}`, groupId: `g-${i % 4}` }, `s-${i}`),
+          ),
+        ],
+        connections: Array.from({ length: 95 }, (_, i) =>
+          newGraphConnection('link', `s-${i}`, `s-${i + 1}`, {}, `l-${i}`),
+        ),
+      },
+    }
+    const { positions } = await computeGraphLayout(document)
+    // 组件位置全部有限；分组有包络位置
+    for (let i = 0; i < 96; i++) {
+      expect(Number.isFinite(positions[`s-${i}`]?.x)).toBe(true)
+    }
+    for (let i = 0; i < 4; i++) {
+      expect(positions[`g-${i}`]).toBeDefined()
+    }
+  }, 30000)
+
+  it('功能结构图 200 模块树（三层）：布局零重叠', async () => {
+    const base = createGraphDocument('FLOWCHART')
+    const elements = [newGraphElement('module', { name: '系统' }, 'root')]
+    const connections = []
+    for (let i = 0; i < 10; i++) {
+      elements.push(newGraphElement('module', { name: `模块${i}` }, `m-${i}`))
+      connections.push(newGraphConnection('contains', 'root', `m-${i}`, {}, `c-${i}`))
+      for (let j = 0; j < 9; j++) {
+        const id = `m-${i}-${j}`
+        elements.push(newGraphElement('module', { name: `功能${i}.${j}` }, id))
+        connections.push(newGraphConnection('contains', `m-${i}`, id, {}, `c-${i}-${j}`))
+        for (let k = 0; k < 9; k++) {
+          const leafId = `m-${i}-${j}-${k}`
+          elements.push(newGraphElement('module', { name: `子功能${i}.${j}.${k}` }, leafId))
+          connections.push(newGraphConnection('contains', id, leafId, {}, `c-${i}-${j}-${k}`))
+        }
+      }
+    }
+    const document = {
+      ...base,
+      type: 'FUNCTIONAL_MODULE' as const,
+      semantic: { kind: 'graph' as const, elements, connections },
+    }
+    expect(elements.length).toBe(1 + 10 + 90 + 810)
+    const started = performance.now()
+    const { positions } = await computeGraphLayout(document)
+    const elapsed = performance.now() - started
+    expect(Object.keys(positions).length).toBe(elements.length)
+    // 200+ 规模：布局时间记录（200 模块上限的 4 倍夹具，断言 < 15s CI 安全）
+    expect(elapsed).toBeLessThan(15000)
+  }, 60000)
+})

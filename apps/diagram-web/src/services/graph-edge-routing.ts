@@ -1,6 +1,6 @@
 import type { GraphConnection, GraphDiagramType, GraphElement } from '@digitalscopelab/diagram-core'
 
-import { measureGraphElement } from './graph-measure'
+import { CONTAINER_KINDS, measureGraphElement } from './graph-measure'
 
 /**
  * 图形图种连线几何（C2 升级：避障正交路由，ADR-015）。
@@ -231,6 +231,8 @@ function collectObstacles(
   const rects: Rect[] = []
   for (const [id, element] of elements) {
     if (excluded.has(id)) continue
+    // 容器（边界/泳道/分组）是成员的包络，作为障碍会阻断所有内部连线
+    if (CONTAINER_KINDS.has(element.kind)) continue
     const position = positions[id]
     if (position === undefined) continue
     rects.push(elementRect(type, element, position))

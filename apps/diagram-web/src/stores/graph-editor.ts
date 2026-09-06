@@ -2,6 +2,11 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
 import {
+  sampleActivitySemantic,
+  sampleArchitectureSemantic,
+  sampleDfdSemantic,
+  sampleFunctionalModuleSemantic,
+  sampleUseCaseSemantic,
   addGraphConnectionCommand,
   addGraphElementCommand,
   applyLayoutCommand,
@@ -179,6 +184,28 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
     }
 
     function loadSample(): void {
+      const extra =
+        type === 'UML_USE_CASE'
+          ? sampleUseCaseSemantic()
+          : type === 'UML_ACTIVITY'
+            ? sampleActivitySemantic()
+            : type === 'DFD'
+              ? sampleDfdSemantic()
+              : type === 'ARCHITECTURE'
+                ? sampleArchitectureSemantic()
+                : type === 'FUNCTIONAL_MODULE'
+                  ? sampleFunctionalModuleSemantic()
+                  : null
+      if (extra !== null) {
+        const base = createGraphDocument(type, { name: defaultSampleName(type) })
+        document.value = { ...base, type, semantic: extra }
+        selectedElementId.value = null
+        selectedConnectionId.value = null
+        commandStack.clear()
+        syncStackFlags()
+        void applyAutoLayout()
+        return
+      }
       const sample = type === 'UML_CLASS' ? sampleClassDocument() : sampleFlowchartDocument()
       document.value = sample
       selectedElementId.value = null
@@ -757,6 +784,15 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
       detachCloud,
     }
   })
+}
+
+function defaultSampleName(type: GraphDiagramType): string {
+  if (type === 'UML_USE_CASE') return '学生选课系统用例图'
+  if (type === 'UML_ACTIVITY') return '用户注册活动图'
+  if (type === 'DFD') return '订单系统数据流图'
+  if (type === 'ARCHITECTURE') return '三层系统架构图'
+  if (type === 'FUNCTIONAL_MODULE') return '学生管理系统功能结构'
+  return '示例图表'
 }
 
 function typeLabel(type: GraphDiagramType): string {
