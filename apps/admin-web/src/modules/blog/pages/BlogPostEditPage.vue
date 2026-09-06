@@ -293,7 +293,9 @@ onMounted(() => void load())
               :srcdoc="previewDocument"
               title="Blog 文章预览"
             ></iframe>
-            <p v-else class="edit__preview-note">点击「刷新预览」以 Blog 真实渲染管线渲染当前草稿。</p>
+            <p v-else class="edit__preview-note">
+              点击「刷新预览」以 Blog 真实渲染管线渲染当前草稿。
+            </p>
           </aside>
         </div>
 
