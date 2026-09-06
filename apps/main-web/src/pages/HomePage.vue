@@ -13,7 +13,7 @@ const diagramUrl =
 interface PlatformModule {
   name: string
   kind: string
-  phase: 'ready' | 'building' | 'planned'
+  phase: 'ready' | 'planned'
   description: string
   href?: string
 }
@@ -22,9 +22,9 @@ const modules: PlatformModule[] = [
   {
     name: 'DigitalScope Diagram',
     kind: '产品',
-    phase: 'building',
+    phase: 'ready',
     description:
-      '面向软件工程的在线图表编辑器：SQL→ER 图、Java→UML 类图、交互脚本→时序图、流程脚本→流程图的生成与编辑。',
+      '在线专业制图平台（Release Candidate）：9 类 10 图——SQL→ER、Java→UML 类图、脚本→时序/流程图与用例/活动/DFD/架构/功能结构编辑器。',
     href: diagramUrl,
   },
   {
@@ -50,13 +50,11 @@ const modules: PlatformModule[] = [
 
 const phaseLabel: Record<PlatformModule['phase'], string> = {
   ready: '已就绪',
-  building: '构建中',
   planned: '规划中',
 }
 
-const phaseTone: Record<PlatformModule['phase'], 'success' | 'warning' | 'neutral'> = {
+const phaseTone: Record<PlatformModule['phase'], 'success' | 'neutral'> = {
   ready: 'success',
-  building: 'warning',
   planned: 'neutral',
 }
 
