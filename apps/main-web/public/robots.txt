@@ -1,5 +1,2 @@
 User-agent: *
 Allow: /
-Disallow: /account
-
-Sitemap: https://digitalscopelab.com/sitemap.xml

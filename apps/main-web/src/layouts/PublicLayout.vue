@@ -45,7 +45,9 @@ const year = new Date().getFullYear()
             >平台版本 <code>v{{ APP_VERSION }}</code></span
           >
           <span class="site-footer__dot" aria-hidden="true">·</span>
-          <span>当前阶段 <code>P0</code></span>
+          <span
+            >当前版本 <code>v{{ APP_VERSION }}</code> · Release Candidate</span
+          >
         </div>
         <p class="site-footer__note">
           本站不展示任何虚构的用户、订单或运营数据；所有产品状态以实际交付进度为准。

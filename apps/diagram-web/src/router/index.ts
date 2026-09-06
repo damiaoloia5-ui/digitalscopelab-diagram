@@ -9,7 +9,7 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: () => import('@/pages/HomePage.vue'),
-      meta: { title: 'DigitalScope Diagram · 构建中' },
+      meta: { title: 'DigitalScope Diagram · 在线专业制图平台' },
     },
     {
       path: '/sql-to-er-diagram',

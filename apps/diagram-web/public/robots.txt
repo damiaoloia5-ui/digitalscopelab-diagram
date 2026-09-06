@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /account
+# 私有内容不出现在索引（云端图表经 ?diagram= 打开，均为用户私有）
 Disallow: /projects
-
-Sitemap: https://diagram.digitalscopelab.com/sitemap.xml
+Disallow: /account

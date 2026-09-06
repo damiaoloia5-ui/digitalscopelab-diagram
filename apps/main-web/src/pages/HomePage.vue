@@ -23,7 +23,8 @@ const modules: PlatformModule[] = [
     name: 'DigitalScope Diagram',
     kind: '产品',
     phase: 'building',
-    description: '面向软件工程的在线图表编辑器：SQL→ER 图、Java→UML 类图、交互脚本→时序图、流程脚本→流程图的生成与编辑。',
+    description:
+      '面向软件工程的在线图表编辑器：SQL→ER 图、Java→UML 类图、交互脚本→时序图、流程脚本→流程图的生成与编辑。',
     href: diagramUrl,
   },
   {
@@ -88,15 +89,20 @@ const principles = [
     <section class="hero">
       <div class="ds-container hero__inner">
         <div class="hero__content">
-          <p class="hero__eyebrow"><DsTag tone="info" dot>平台奠基 · P0</DsTag></p>
+          <p class="hero__eyebrow">
+            <DsTag tone="success" dot>Release Candidate · 即将公开测试</DsTag>
+          </p>
           <h1 class="hero__title">为软件工程而生的<br />在线图表工作台</h1>
           <p class="hero__subtitle">
-            DigitalScopeLab 正在构建一套面向软件工程师的数字图表工具矩阵。首款产品 DigitalScope
-            Diagram 将支持从数据库结构到 ER 图、UML 等工程图的在线生成与编辑。
+            面向软件工程师的数字图表工具矩阵。首款产品 DigitalScope Diagram 已覆盖 9 类 10
+            种专业图：SQL→ER（双表示法）、Java→UML
+            类图、脚本→时序/流程图，以及用例/活动/DFD/架构/功能结构手绘编辑器——确定性解析生成与专业手工编辑，游客免费。
           </p>
           <div class="hero__actions">
             <DsButton href="#modules">了解平台模块</DsButton>
-            <DsButton variant="glass" :href="diagramUrl" external>访问 Diagram 预备页</DsButton>
+            <DsButton variant="glass" :href="diagramUrl" external
+              >进入 DigitalScope Diagram</DsButton
+            >
           </div>
           <p class="hero__meta">
             <code>v{{ APP_VERSION }}</code>
@@ -153,7 +159,7 @@ const principles = [
               target="_blank"
               rel="noopener noreferrer"
             >
-              查看预备页 <span aria-hidden="true">→</span>
+              查看产品 <span aria-hidden="true">→</span>
             </a>
           </DsCard>
         </div>
