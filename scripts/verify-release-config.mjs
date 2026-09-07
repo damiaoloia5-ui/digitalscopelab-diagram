@@ -19,8 +19,8 @@ const PROD_DOMAINS = [
 
 const target = process.argv[2]
 const roots = target
-  ? ['main-web', 'diagram-web', 'admin-web'].map((app) => ({ app, dir: path.join(target, app) }))
-  : ['main-web', 'diagram-web', 'admin-web'].map((app) => ({
+  ? ['main-web', 'diagram-web'].map((app) => ({ app, dir: path.join(target, app) }))
+  : ['main-web', 'diagram-web'].map((app) => ({
       app,
       dir: path.join('apps', app, 'public'),
     }))

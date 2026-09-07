@@ -1,8 +1,8 @@
 {
-  "name": "digitalscopelab-platform",
+  "name": "digitalscopelab-diagram",
   "version": "0.12.1",
   "private": true,
-  "description": "DigitalScopeLab 平台工程 Monorepo：主站、DigitalScope Diagram、管理后台与统一 API 服务",
+  "description": "DigitalScope Diagram——在线软件工程与专业制图产品（diagram.digitalscopelab.com：根=Landing main-web / /editor/=编辑器 diagram-web），本仓为 platform 原仓演进（ADR-026）",
   "type": "module",
   "engines": {
     "node": ">=20.0.0"
@@ -13,8 +13,6 @@
     "dev": "pnpm -r --parallel dev",
     "dev:main": "pnpm --filter @digitalscopelab/main-web dev",
     "dev:diagram": "pnpm --filter @digitalscopelab/diagram-web dev",
-    "dev:admin": "pnpm --filter @digitalscopelab/admin-web dev",
-    "dev:api": "pnpm --filter @digitalscopelab/api-server dev",
     "build": "pnpm -r build",
     "build:staging": "pnpm -r build:staging",
     "verify:production-build": "node scripts/verify-production-build.mjs",
@@ -25,22 +23,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && pnpm -r typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:generate": "pnpm --filter @digitalscopelab/api-server db:generate",
-    "db:push": "pnpm --filter @digitalscopelab/api-server db:push",
-    "db:migrate": "pnpm --filter @digitalscopelab/api-server db:migrate",
-    "db:migrate:dev": "pnpm --filter @digitalscopelab/api-server db:migrate:dev",
-    "db:studio": "pnpm --filter @digitalscopelab/api-server db:studio",
-    "start:api": "pnpm --filter @digitalscopelab/api-server start",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "version:sync": "node scripts/sync-version.mjs",
-    "backup:db": "node scripts/backup-db.mjs apps/api-server/prisma/data/dev.db backups",
-    "backup:rehearsal": "node scripts/restore-rehearsal.mjs backups apps/api-server/prisma",
-    "health:check": "node scripts/health-check.mjs",
-    "smoke": "node deploy/staging/smoke-test.mjs",
     "package:source": "node scripts/package-source.mjs",
-    "package:release": "pnpm build && node scripts/package-release.mjs",
-    "maintenance:cleanup": "pnpm --filter @digitalscopelab/api-server exec tsx src/scripts/maintenance.ts --dry-run",
-    "maintenance:cleanup:run": "pnpm --filter @digitalscopelab/api-server exec tsx src/scripts/maintenance.ts"
+    "package:release": "pnpm build && node scripts/package-release.mjs"
   },
   "dependencies": {
     "@digitalscopelab/config": "workspace:*"

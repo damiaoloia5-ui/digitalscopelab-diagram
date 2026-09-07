@@ -1,4 +1,0 @@
-{
-  "extends": "@digitalscopelab/config/tsconfig/base.json",
-  "include": ["src/**/*"]
-}
