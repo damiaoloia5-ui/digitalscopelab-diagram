@@ -1,0 +1,6 @@
+$ prettier --check .
+Checking formatting...
+[warn] docs/diagram-audit/evidence/baseline-results.json
+[warn] docs/diagram-audit/evidence/snapshot.mjs
+[warn] Code style issues found in 2 files. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.

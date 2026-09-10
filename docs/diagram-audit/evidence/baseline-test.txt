@@ -1,0 +1,44 @@
+$ vitest run
+
+ RUN  v3.2.7 D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram
+
+ ✓ packages/api-client/src/api-client.test.ts (4 tests) 7ms
+ ✓ apps/diagram-web/src/services/png-scale.test.ts (5 tests) 2ms
+ ✓ packages/analytics/src/index.test.ts (6 tests) 9ms
+ ✓ packages/diagram-core/src/sql/hardening.test.ts (14 tests) 7ms
+ ✓ packages/diagram-core/src/sql/er-model.test.ts (9 tests) 7ms
+ ✓ packages/diagram-core/src/sql/parser.test.ts (20 tests) 8ms
+ ✓ packages/diagram-core/src/document/er-to-document.test.ts (6 tests) 7ms
+ ✓ packages/diagram-core/src/document/schema.test.ts (10 tests) 9ms
+ ✓ packages/diagram-core/src/document/schema-v2.test.ts (11 tests) 13ms
+ ✓ packages/diagram-core/src/document/chen.test.ts (11 tests) 6ms
+ ✓ packages/diagram-core/src/document/commands-v2.test.ts (19 tests) 28ms
+ ✓ packages/diagram-core/src/uml/class-parser.test.ts (9 tests) 10ms
+ ✓ packages/diagram-core/src/uml/script-parsers.test.ts (10 tests) 8ms
+ ✓ packages/diagram-core/src/document/sequence.test.ts (8 tests) 10ms
+ ✓ packages/diagram-core/src/document/graph.test.ts (15 tests) 15ms
+ ✓ packages/diagram-core/src/document/diagram-types-extra.test.ts (17 tests) 15ms
+ ✓ apps/diagram-web/src/config/examples.test.ts (7 tests) 8ms
+ ✓ apps/diagram-web/src/services/export.test.ts (7 tests) 9ms
+ ✓ apps/diagram-web/src/services/layout.test.ts (5 tests) 1143ms
+   ✓ computeLayout > 所有节点获得有限坐标且互不重叠（LR）  1056ms
+stdout | apps/diagram-web/src/components/er/edge-routing.test.ts > 性能（50/100/200 实体） > 50 实体
+50 entities: {"parseMs":1.999300000000403,"layoutMs":39.746999999999844,"routeMs":1.1669999999999163}
+
+stdout | apps/diagram-web/src/components/er/edge-routing.test.ts > 性能（50/100/200 实体） > 100 实体
+100 entities: {"parseMs":3.052099999999882,"layoutMs":38.42150000000038,"routeMs":1.8541000000000167}
+
+stdout | apps/diagram-web/src/components/er/edge-routing.test.ts > 性能（50/100/200 实体） > 200 实体
+200 entities: {"parseMs":7.403600000000097,"layoutMs":59.57690000000002,"routeMs":3.8802999999998065}
+
+ ✓ apps/diagram-web/src/components/er/edge-routing.test.ts (10 tests) 1250ms
+   ✓ edge routing geometry（布局后验收） > LR 布局后：边不穿无关节点  1045ms
+ ✓ apps/diagram-web/src/services/graph-layout.test.ts (21 tests) 1501ms
+   ✓ computeGraphLayout > 规模夹具：50 个类的分层布局返回全部有限且互不重叠的位置  773ms
+   ✓ 五新图种规模夹具（C4–C8） > 功能结构图 200 模块树（三层）：布局零重叠  517ms
+ ✓ apps/diagram-web/src/services/graph-export.test.ts (4 tests) 14ms
+
+ Test Files  22 passed (22)
+      Tests  228 passed (228)
+   Start at  08:50:09
+   Duration  13.78s (transform 5.28s, setup 542ms, collect 13.97s, tests 4.09s, environment 12.21s, prepare 12.13s)

@@ -1,0 +1,38 @@
+[
+  {
+    "step": "lint",
+    "exitCode": 0,
+    "seconds": 32.6989934,
+    "log": "docs/diagram-audit/evidence/baseline-lint.txt"
+  },
+  {
+    "step": "typecheck",
+    "exitCode": 0,
+    "seconds": 11.9296606,
+    "log": "docs/diagram-audit/evidence/baseline-typecheck.txt"
+  },
+  {
+    "step": "test",
+    "exitCode": 0,
+    "seconds": 18.7147598,
+    "log": "docs/diagram-audit/evidence/baseline-test.txt"
+  },
+  {
+    "step": "build",
+    "exitCode": 0,
+    "seconds": 20.5467054,
+    "log": "docs/diagram-audit/evidence/baseline-build.txt"
+  },
+  {
+    "step": "format:check",
+    "exitCode": 1,
+    "seconds": 4.8207349,
+    "log": "docs/diagram-audit/evidence/baseline-format-check.txt"
+  },
+  {
+    "step": "verify:production-build",
+    "exitCode": 0,
+    "seconds": 2.4440021,
+    "log": "docs/diagram-audit/evidence/baseline-verify-production-build.txt"
+  }
+]

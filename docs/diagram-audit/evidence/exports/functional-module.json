@@ -1,0 +1,236 @@
+{
+  "version": 2,
+  "type": "FUNCTIONAL_MODULE",
+  "semantic": {
+    "kind": "graph",
+    "elements": [
+      {
+        "id": "root",
+        "kind": "module",
+        "data": {
+          "name": "学生管理系统"
+        }
+      },
+      {
+        "id": "m1",
+        "kind": "module",
+        "data": {
+          "name": "学籍管理"
+        }
+      },
+      {
+        "id": "m2",
+        "kind": "module",
+        "data": {
+          "name": "成绩管理"
+        }
+      },
+      {
+        "id": "m3",
+        "kind": "module",
+        "data": {
+          "name": "选课管理"
+        }
+      },
+      {
+        "id": "m1-1",
+        "kind": "module",
+        "data": {
+          "name": "学生档案"
+        }
+      },
+      {
+        "id": "m1-2",
+        "kind": "module",
+        "data": {
+          "name": "学籍异动"
+        }
+      },
+      {
+        "id": "m2-1",
+        "kind": "module",
+        "data": {
+          "name": "成绩录入"
+        }
+      },
+      {
+        "id": "m2-2",
+        "kind": "module",
+        "data": {
+          "name": "成绩查询"
+        }
+      },
+      {
+        "id": "m2-3",
+        "kind": "module",
+        "data": {
+          "name": "绩点计算"
+        }
+      },
+      {
+        "id": "m3-1",
+        "kind": "module",
+        "data": {
+          "name": "课表查询"
+        }
+      },
+      {
+        "id": "m3-2",
+        "kind": "module",
+        "data": {
+          "name": "退改选"
+        }
+      }
+    ],
+    "connections": [
+      {
+        "id": "c1",
+        "kind": "contains",
+        "sourceElementId": "root",
+        "targetElementId": "m1",
+        "data": {}
+      },
+      {
+        "id": "c2",
+        "kind": "contains",
+        "sourceElementId": "root",
+        "targetElementId": "m2",
+        "data": {}
+      },
+      {
+        "id": "c3",
+        "kind": "contains",
+        "sourceElementId": "root",
+        "targetElementId": "m3",
+        "data": {}
+      },
+      {
+        "id": "c4",
+        "kind": "contains",
+        "sourceElementId": "m1",
+        "targetElementId": "m1-1",
+        "data": {}
+      },
+      {
+        "id": "c5",
+        "kind": "contains",
+        "sourceElementId": "m1",
+        "targetElementId": "m1-2",
+        "data": {}
+      },
+      {
+        "id": "c6",
+        "kind": "contains",
+        "sourceElementId": "m2",
+        "targetElementId": "m2-1",
+        "data": {}
+      },
+      {
+        "id": "c7",
+        "kind": "contains",
+        "sourceElementId": "m2",
+        "targetElementId": "m2-2",
+        "data": {}
+      },
+      {
+        "id": "c8",
+        "kind": "contains",
+        "sourceElementId": "m2",
+        "targetElementId": "m2-3",
+        "data": {}
+      },
+      {
+        "id": "c9",
+        "kind": "contains",
+        "sourceElementId": "m3",
+        "targetElementId": "m3-1",
+        "data": {}
+      },
+      {
+        "id": "c10",
+        "kind": "contains",
+        "sourceElementId": "m3",
+        "targetElementId": "m3-2",
+        "data": {}
+      }
+    ]
+  },
+  "views": {
+    "relational": {
+      "positions": {
+        "root": {
+          "x": 12,
+          "y": 34
+        },
+        "m1": {
+          "x": 265.2,
+          "y": 539.3333333333334
+        },
+        "m2": {
+          "x": 265.2,
+          "y": 23
+        },
+        "m3": {
+          "x": 265.2,
+          "y": 331.3333333333333
+        },
+        "m1-1": {
+          "x": 488,
+          "y": 532
+        },
+        "m1-2": {
+          "x": 488,
+          "y": 636
+        },
+        "m2-1": {
+          "x": 488,
+          "y": 12
+        },
+        "m2-2": {
+          "x": 488,
+          "y": 116
+        },
+        "m2-3": {
+          "x": 488,
+          "y": 220
+        },
+        "m3-1": {
+          "x": 488,
+          "y": 428
+        },
+        "m3-2": {
+          "x": 488,
+          "y": 324
+        }
+      },
+      "viewport": {
+        "zoom": 0.6392449476047904,
+        "x": 112.74289857784433,
+        "y": 52.329060628742496
+      }
+    },
+    "chen": {
+      "positions": {},
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    }
+  },
+  "settings": {
+    "direction": "LR",
+    "snapToGrid": true,
+    "notation": "relational",
+    "chen": {
+      "direction": "LR",
+      "attributeSpread": 1
+    }
+  },
+  "metadata": {
+    "name": "学生管理系统功能结构",
+    "createdAt": "2026-09-10T01:04:37.055Z",
+    "updatedAt": "2026-09-10T01:04:37.097Z",
+    "source": "manual"
+  }
+}

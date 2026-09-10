@@ -1,0 +1,16 @@
+{
+  "investigationOnly": true,
+  "reportCount": 11,
+  "taskCount": 18,
+  "taskFieldCount": 15,
+  "linksValid": true,
+  "regressionStats": {
+    "startTime": "2026-09-10T06:27:45.510Z",
+    "duration": 18581.303,
+    "expected": 2,
+    "skipped": 0,
+    "unexpected": 7,
+    "flaky": 0
+  },
+  "errors": []
+}

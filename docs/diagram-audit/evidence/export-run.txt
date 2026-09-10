@@ -1,0 +1,393 @@
+{
+  "exports": [
+    {
+      "slug": "sql-to-er-diagram",
+      "downloads": [
+        {
+          "extension": "SVG",
+          "bytes": 8434,
+          "totalDownloadMs": 350,
+          "file": "exports/sql-to-er-diagram.svg",
+          "viewBox": "32 32 1429 267"
+        },
+        {
+          "extension": "PNG",
+          "bytes": 109594,
+          "totalDownloadMs": 124,
+          "file": "exports/sql-to-er-diagram.png",
+          "width": 2858,
+          "height": 534
+        },
+        {
+          "extension": "JSON",
+          "bytes": 8328,
+          "totalDownloadMs": 84,
+          "file": "exports/sql-to-er-diagram.json",
+          "type": "ER",
+          "version": 2
+        }
+      ]
+    },
+    {
+      "slug": "uml-sequence",
+      "downloads": [
+        {
+          "extension": "SVG",
+          "bytes": 5853,
+          "totalDownloadMs": 85,
+          "file": "exports/uml-sequence.svg",
+          "viewBox": "0 0 96 562"
+        },
+        {
+          "extension": "PNG",
+          "bytes": 31215,
+          "totalDownloadMs": 92,
+          "file": "exports/uml-sequence.png",
+          "width": 192,
+          "height": 1124
+        },
+        {
+          "extension": "JSON",
+          "bytes": 2299,
+          "totalDownloadMs": 87,
+          "file": "exports/uml-sequence.json",
+          "type": "UML_SEQUENCE",
+          "version": 2
+        }
+      ]
+    },
+    {
+      "slug": "uml-class",
+      "downloads": [
+        {
+          "extension": "SVG",
+          "bytes": 5188,
+          "totalDownloadMs": 87,
+          "file": "exports/uml-class.svg",
+          "viewBox": "0 0 96 96"
+        },
+        {
+          "extension": "PNG",
+          "bytes": 84129,
+          "totalDownloadMs": 99,
+          "file": "exports/uml-class.png",
+          "width": 972,
+          "height": 1060
+        },
+        {
+          "extension": "JSON",
+          "bytes": 3822,
+          "totalDownloadMs": 82,
+          "file": "exports/uml-class.json",
+          "type": "UML_CLASS",
+          "version": 2
+        }
+      ]
+    },
+    {
+      "slug": "uml-use-case",
+      "downloads": [
+        {
+          "extension": "SVG",
+          "bytes": 9072,
+          "totalDownloadMs": 92,
+          "file": "exports/uml-use-case.svg",
+          "viewBox": "95.22 106 485.78 786"
+        },
+        {
+          "extension": "PNG",
+          "bytes": 162714,
+          "totalDownloadMs": 125,
+          "file": "exports/uml-use-case.png",
+          "width": 972,
+          "height": 1572
+        },
+        {
+          "extension": "JSON",
+          "bytes": 3586,
+          "totalDownloadMs": 84,
+          "file": "exports/uml-use-case.json",
+          "type": "UML_USE_CASE",
+          "version": 2
+        }
+      ]
+    },
+    {
+      "slug": "uml-activity",
+      "downloads": [
+        {
+          "extension": "SVG",
+          "bytes": 13941,
+          "totalDownloadMs": 86,
+          "file": "exports/uml-activity.svg",
+          "viewBox": "-64 -94 853 1041.76"
+        },
+        {
+          "extension": "PNG",
+          "bytes": 176437,
+          "totalDownloadMs": 114,
+          "file": "exports/uml-activity.png",
+          "width": 1706,
+          "height": 2084
+        },
+        {
+          "extension": "JSON",
+          "bytes": 5910,
+          "totalDownloadMs": 86,
+          "file": "exports/uml-activity.json",
+          "type": "UML_ACTIVITY",
+          "version": 2
+        }
+      ]
+    },
+    {
+      "slug": "flowchart",
+      "downloads": [
+        {
+          "extension": "SVG",
+          "bytes": 9133,
+          "totalDownloadMs": 87,
+          "file": "exports/flowchart.svg",
+          "viewBox": "-36 -36 494.4 916.8"
+        },
+        {
+          "extension": "PNG",
+          "bytes": 121646,
+          "totalDownloadMs": 104,
+          "file": "exports/flowchart.png",
+          "width": 988,
+          "height": 1834
+        },
+        {
+          "extension": "JSON",
+          "bytes": 3412,
+          "totalDownloadMs": 79,
+          "file": "exports/flowchart.json",
+          "type": "FLOWCHART",
+          "version": 2
+        }
+      ]
+    },
+    {
+      "slug": "dfd",
+      "downloads": [
+        {
+          "extension": "SVG",
+          "bytes": 9966,
+          "totalDownloadMs": 125,
+          "file": "exports/dfd.svg",
+          "viewBox": "-36 -36 836.3199999999999 547.4328"
+        },
+        {
+          "extension": "PNG",
+          "bytes": 129441,
+          "totalDownloadMs": 215,
+          "file": "exports/dfd.png",
+          "width": 1672,
+          "height": 1094
+        },
+        {
+          "extension": "JSON",
+          "bytes": 3570,
+          "totalDownloadMs": 81,
+          "file": "exports/dfd.json",
+          "type": "DFD",
+          "version": 2
+        }
+      ]
+    },
+    {
+      "slug": "architecture",
+      "downloads": [
+        {
+          "extension": "SVG",
+          "bytes": 13267,
+          "totalDownloadMs": 93,
+          "file": "exports/architecture.svg",
+          "viewBox": "16 56 904 1164.7333333333333"
+        },
+        {
+          "extension": "PNG",
+          "bytes": 231229,
+          "totalDownloadMs": 141,
+          "file": "exports/architecture.png",
+          "width": 1808,
+          "height": 2330
+        },
+        {
+          "extension": "JSON",
+          "bytes": 5184,
+          "totalDownloadMs": 77,
+          "file": "exports/architecture.json",
+          "type": "ARCHITECTURE",
+          "version": 2
+        }
+      ]
+    },
+    {
+      "slug": "functional-module",
+      "downloads": [
+        {
+          "extension": "SVG",
+          "bytes": 11148,
+          "totalDownloadMs": 87,
+          "file": "exports/functional-module.svg",
+          "viewBox": "-36 -36 704.8 764"
+        },
+        {
+          "extension": "PNG",
+          "bytes": 146766,
+          "totalDownloadMs": 111,
+          "file": "exports/functional-module.png",
+          "width": 1410,
+          "height": 1528
+        },
+        {
+          "extension": "JSON",
+          "bytes": 4491,
+          "totalDownloadMs": 82,
+          "file": "exports/functional-module.json",
+          "type": "FUNCTIONAL_MODULE",
+          "version": 2
+        }
+      ]
+    }
+  ],
+  "sequencePerf": [
+    {
+      "n": 20,
+      "participants": 6,
+      "parseMs": 0.39999999944120646,
+      "layoutMs": 0.09999999962747097,
+      "renderMs": 4.5,
+      "exportSvgMs": 0.20000000018626451,
+      "bytes": 13457,
+      "heapUsed": 84324548,
+      "bounds": {
+        "minX": 0,
+        "minY": 0,
+        "width": 96,
+        "height": 1650
+      }
+    },
+    {
+      "n": 50,
+      "participants": 6,
+      "parseMs": 0,
+      "layoutMs": 0.09999999962747097,
+      "renderMs": 5.099999999627471,
+      "exportSvgMs": 0.5,
+      "bytes": 28177,
+      "heapUsed": 84324548,
+      "bounds": {
+        "minX": 0,
+        "minY": 0,
+        "width": 96,
+        "height": 3570
+      }
+    },
+    {
+      "n": 100,
+      "participants": 6,
+      "parseMs": 0.10000000055879354,
+      "layoutMs": 0,
+      "renderMs": 6.5,
+      "exportSvgMs": 0.8999999994412065,
+      "bytes": 52710,
+      "heapUsed": 84324548,
+      "bounds": {
+        "minX": 0,
+        "minY": 0,
+        "width": 96,
+        "height": 6770
+      }
+    },
+    {
+      "n": 200,
+      "participants": 6,
+      "parseMs": 0.2999999998137355,
+      "layoutMs": 0,
+      "renderMs": 8.799999999813735,
+      "exportSvgMs": 1.400000000372529,
+      "bytes": 102215,
+      "heapUsed": 84324548,
+      "bounds": {
+        "minX": 0,
+        "minY": 0,
+        "width": 96,
+        "height": 13170
+      }
+    }
+  ],
+  "network": [
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/capabilities",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/capabilities",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/capabilities",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/me",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/capabilities",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/me",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/capabilities",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/me",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/capabilities",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/me",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/capabilities",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/capabilities",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/capabilities",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/me",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/capabilities",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/capabilities",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://api.digitalscopelab.com/api/v1/auth/capabilities",
+      "error": "net::ERR_FAILED"
+    }
+  ],
+  "errors": []
+}

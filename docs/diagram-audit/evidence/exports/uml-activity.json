@@ -1,0 +1,286 @@
+{
+  "version": 2,
+  "type": "UML_ACTIVITY",
+  "semantic": {
+    "kind": "graph",
+    "elements": [
+      {
+        "id": "lane-user",
+        "kind": "lane",
+        "data": {
+          "name": "用户"
+        }
+      },
+      {
+        "id": "lane-system",
+        "kind": "lane",
+        "data": {
+          "name": "系统"
+        }
+      },
+      {
+        "id": "start",
+        "kind": "initial",
+        "data": {
+          "name": "开始"
+        }
+      },
+      {
+        "id": "fill",
+        "kind": "action",
+        "data": {
+          "name": "填写注册信息",
+          "laneId": "lane-user"
+        }
+      },
+      {
+        "id": "check",
+        "kind": "action",
+        "data": {
+          "name": "校验唯一性",
+          "laneId": "lane-system"
+        }
+      },
+      {
+        "id": "decision",
+        "kind": "decision",
+        "data": {
+          "name": "手机号可用？",
+          "laneId": "lane-system"
+        }
+      },
+      {
+        "id": "conflict",
+        "kind": "action",
+        "data": {
+          "name": "提示冲突",
+          "laneId": "lane-user"
+        }
+      },
+      {
+        "id": "create",
+        "kind": "action",
+        "data": {
+          "name": "创建账户",
+          "laneId": "lane-system"
+        }
+      },
+      {
+        "id": "fork",
+        "kind": "fork",
+        "data": {
+          "name": "并行",
+          "laneId": "lane-system"
+        }
+      },
+      {
+        "id": "email",
+        "kind": "action",
+        "data": {
+          "name": "发送欢迎邮件",
+          "laneId": "lane-system"
+        }
+      },
+      {
+        "id": "init",
+        "kind": "action",
+        "data": {
+          "name": "初始化示例项目",
+          "laneId": "lane-system"
+        }
+      },
+      {
+        "id": "join",
+        "kind": "join",
+        "data": {
+          "name": "汇合",
+          "laneId": "lane-system"
+        }
+      },
+      {
+        "id": "done",
+        "kind": "final",
+        "data": {
+          "name": "完成",
+          "laneId": "lane-user"
+        }
+      }
+    ],
+    "connections": [
+      {
+        "id": "f1",
+        "kind": "control-flow",
+        "sourceElementId": "start",
+        "targetElementId": "fill",
+        "data": {}
+      },
+      {
+        "id": "f2",
+        "kind": "control-flow",
+        "sourceElementId": "fill",
+        "targetElementId": "check",
+        "data": {}
+      },
+      {
+        "id": "f3",
+        "kind": "control-flow",
+        "sourceElementId": "check",
+        "targetElementId": "decision",
+        "data": {}
+      },
+      {
+        "id": "f4",
+        "kind": "control-flow",
+        "sourceElementId": "decision",
+        "targetElementId": "conflict",
+        "data": {
+          "guard": "[不可用]"
+        }
+      },
+      {
+        "id": "f5",
+        "kind": "control-flow",
+        "sourceElementId": "conflict",
+        "targetElementId": "fill",
+        "data": {}
+      },
+      {
+        "id": "f6",
+        "kind": "control-flow",
+        "sourceElementId": "decision",
+        "targetElementId": "create",
+        "data": {
+          "guard": "[可用]"
+        }
+      },
+      {
+        "id": "f7",
+        "kind": "control-flow",
+        "sourceElementId": "create",
+        "targetElementId": "fork",
+        "data": {}
+      },
+      {
+        "id": "f8",
+        "kind": "control-flow",
+        "sourceElementId": "fork",
+        "targetElementId": "email",
+        "data": {}
+      },
+      {
+        "id": "f9",
+        "kind": "control-flow",
+        "sourceElementId": "fork",
+        "targetElementId": "init",
+        "data": {}
+      },
+      {
+        "id": "f10",
+        "kind": "control-flow",
+        "sourceElementId": "email",
+        "targetElementId": "join",
+        "data": {}
+      },
+      {
+        "id": "f11",
+        "kind": "control-flow",
+        "sourceElementId": "init",
+        "targetElementId": "join",
+        "data": {}
+      },
+      {
+        "id": "f12",
+        "kind": "control-flow",
+        "sourceElementId": "join",
+        "targetElementId": "done",
+        "data": {}
+      }
+    ]
+  },
+  "views": {
+    "relational": {
+      "positions": {
+        "lane-user": {
+          "x": 5.600000000000023,
+          "y": 151.76
+        },
+        "lane-system": {
+          "x": -16,
+          "y": -46
+        },
+        "start": {
+          "x": 233.60000000000008,
+          "y": 231.76
+        },
+        "fill": {
+          "x": 137.13333333333344,
+          "y": 366.4266666666667
+        },
+        "check": {
+          "x": 119.40000000000009,
+          "y": 537.76
+        },
+        "decision": {
+          "x": 12,
+          "y": 12
+        },
+        "conflict": {
+          "x": 33.60000000000002,
+          "y": 209.76
+        },
+        "create": {
+          "x": 585.4000000000001,
+          "y": 209.76
+        },
+        "fork": {
+          "x": 649.4000000000001,
+          "y": 351.76
+        },
+        "email": {
+          "x": 573.8000000000001,
+          "y": 537.76
+        },
+        "init": {
+          "x": 331.4000000000001,
+          "y": 537.76
+        },
+        "join": {
+          "x": 649.4000000000001,
+          "y": 679.76
+        },
+        "done": {
+          "x": 638.4000000000001,
+          "y": 865.76
+        }
+      },
+      "viewport": {
+        "zoom": 0.4515052708932499,
+        "x": 151.3293393011969,
+        "y": 80.7692424610895
+      }
+    },
+    "chen": {
+      "positions": {},
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    }
+  },
+  "settings": {
+    "direction": "TB",
+    "snapToGrid": true,
+    "notation": "relational",
+    "chen": {
+      "direction": "LR",
+      "attributeSpread": 1
+    }
+  },
+  "metadata": {
+    "name": "用户注册活动图",
+    "createdAt": "2026-09-10T01:04:35.213Z",
+    "updatedAt": "2026-09-10T01:04:35.260Z",
+    "source": "manual"
+  }
+}

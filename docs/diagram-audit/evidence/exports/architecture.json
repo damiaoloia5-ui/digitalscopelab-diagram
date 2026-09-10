@@ -1,0 +1,262 @@
+{
+  "version": 2,
+  "type": "ARCHITECTURE",
+  "semantic": {
+    "kind": "graph",
+    "elements": [
+      {
+        "id": "g-client",
+        "kind": "group",
+        "data": {
+          "name": "客户端层"
+        }
+      },
+      {
+        "id": "g-app",
+        "kind": "group",
+        "data": {
+          "name": "应用层"
+        }
+      },
+      {
+        "id": "g-data",
+        "kind": "group",
+        "data": {
+          "name": "数据层"
+        }
+      },
+      {
+        "id": "g-ext",
+        "kind": "group",
+        "data": {
+          "name": "外部系统"
+        }
+      },
+      {
+        "id": "web",
+        "kind": "browser",
+        "data": {
+          "name": "Web 浏览器",
+          "groupId": "g-client"
+        }
+      },
+      {
+        "id": "app",
+        "kind": "mobile",
+        "data": {
+          "name": "移动端",
+          "groupId": "g-client"
+        }
+      },
+      {
+        "id": "gateway",
+        "kind": "gateway",
+        "data": {
+          "name": "API 网关",
+          "groupId": "g-app",
+          "technology": "Nginx"
+        }
+      },
+      {
+        "id": "api",
+        "kind": "backend",
+        "data": {
+          "name": "API 服务",
+          "groupId": "g-app",
+          "technology": "Node.js"
+        }
+      },
+      {
+        "id": "cache",
+        "kind": "cache",
+        "data": {
+          "name": "会话缓存",
+          "groupId": "g-app",
+          "technology": "内存"
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "data": {
+          "name": "业务数据库",
+          "groupId": "g-data",
+          "technology": "SQLite"
+        }
+      },
+      {
+        "id": "oss",
+        "kind": "storage",
+        "data": {
+          "name": "对象存储",
+          "groupId": "g-data"
+        }
+      },
+      {
+        "id": "sms",
+        "kind": "third-party-api",
+        "data": {
+          "name": "短信服务",
+          "groupId": "g-ext"
+        }
+      }
+    ],
+    "connections": [
+      {
+        "id": "l1",
+        "kind": "link",
+        "sourceElementId": "web",
+        "targetElementId": "gateway",
+        "data": {
+          "protocol": "HTTPS"
+        }
+      },
+      {
+        "id": "l2",
+        "kind": "link",
+        "sourceElementId": "app",
+        "targetElementId": "gateway",
+        "data": {
+          "protocol": "HTTPS"
+        }
+      },
+      {
+        "id": "l3",
+        "kind": "link",
+        "sourceElementId": "gateway",
+        "targetElementId": "api",
+        "data": {
+          "protocol": "REST"
+        }
+      },
+      {
+        "id": "l4",
+        "kind": "link",
+        "sourceElementId": "api",
+        "targetElementId": "cache",
+        "data": {
+          "label": "会话校验"
+        }
+      },
+      {
+        "id": "l5",
+        "kind": "link",
+        "sourceElementId": "api",
+        "targetElementId": "db",
+        "data": {
+          "protocol": "SQL"
+        }
+      },
+      {
+        "id": "l6",
+        "kind": "link",
+        "sourceElementId": "api",
+        "targetElementId": "oss",
+        "data": {
+          "protocol": "SDK"
+        }
+      },
+      {
+        "id": "l7",
+        "kind": "link",
+        "sourceElementId": "api",
+        "targetElementId": "sms",
+        "data": {
+          "protocol": "REST"
+        }
+      },
+      {
+        "id": "l8",
+        "kind": "link",
+        "sourceElementId": "db",
+        "targetElementId": "oss",
+        "data": {
+          "label": "备份",
+          "bidirectional": false
+        }
+      }
+    ]
+  },
+  "views": {
+    "relational": {
+      "positions": {
+        "g-client": {
+          "x": 180,
+          "y": 104
+        },
+        "g-app": {
+          "x": 64,
+          "y": 348.73333333333335
+        },
+        "g-data": {
+          "x": 64,
+          "y": 540.7333333333333
+        },
+        "g-ext": {
+          "x": 64,
+          "y": 932.7333333333333
+        },
+        "web": {
+          "x": 208,
+          "y": 210
+        },
+        "app": {
+          "x": 212,
+          "y": 162
+        },
+        "gateway": {
+          "x": 472,
+          "y": 425.33333333333337
+        },
+        "api": {
+          "x": 732,
+          "y": 425.33333333333337
+        },
+        "cache": {
+          "x": 92,
+          "y": 406.73333333333335
+        },
+        "db": {
+          "x": 92,
+          "y": 598.7333333333333
+        },
+        "oss": {
+          "x": 356,
+          "y": 613.7333333333333
+        },
+        "sms": {
+          "x": 92,
+          "y": 990.7333333333333
+        }
+      },
+      "viewport": {
+        "zoom": 0.6311881188118812,
+        "x": 19.60396039603961,
+        "y": 131.5705445544554
+      }
+    },
+    "chen": {
+      "positions": {},
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    }
+  },
+  "settings": {
+    "direction": "LR",
+    "snapToGrid": true,
+    "notation": "relational",
+    "chen": {
+      "direction": "LR",
+      "attributeSpread": 1
+    }
+  },
+  "metadata": {
+    "name": "三层系统架构图",
+    "createdAt": "2026-09-10T01:04:36.605Z",
+    "updatedAt": "2026-09-10T01:04:36.642Z",
+    "source": "manual"
+  }
+}

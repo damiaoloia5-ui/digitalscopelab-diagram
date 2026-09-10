@@ -1,0 +1,1 @@
+✓ 跨仓共享包契约同步（5 组所有者/镜像关系，79 个文件逐字一致；package.json 与 config/src/version.ts 按设计豁免）

@@ -1,0 +1,79 @@
+$ pnpm -r build
+Scope: 8 of 9 workspace projects
+apps/main-web build$ vite build
+apps/diagram-web build$ vite build
+apps/main-web build: vite v6.4.3 building for production...
+apps/diagram-web build: vite v6.4.3 building for production...
+apps/main-web build: transforming...
+apps/diagram-web build: transforming...
+apps/main-web build: ✓ 80 modules transformed.
+apps/main-web build: rendering chunks...
+apps/main-web build: computing gzip size...
+apps/main-web build: dist/index.html                                              1.56 kB │ gzip:  0.78 kB
+apps/main-web build: dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
+apps/main-web build: dist/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2      11.23 kB
+apps/main-web build: dist/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2       18.75 kB
+apps/main-web build: dist/assets/inter-greek-wght-normal-CkhJZR-_.woff2          19.00 kB
+apps/main-web build: dist/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2   25.96 kB
+apps/main-web build: dist/assets/inter-latin-wght-normal-Dx4kXJAl.woff2          48.26 kB
+apps/main-web build: dist/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2      85.07 kB
+apps/main-web build: dist/assets/PublicLayout-BT09-Ny3.css                        2.32 kB │ gzip:  0.73 kB
+apps/main-web build: dist/assets/HomePage-en4oq-tc.css                            7.14 kB │ gzip:  1.88 kB
+apps/main-web build: dist/assets/index-DixkuRKN.css                               8.19 kB │ gzip:  2.43 kB
+apps/main-web build: dist/assets/NotFoundPage-D2pjYl15.js                         1.16 kB │ gzip:  0.68 kB
+apps/main-web build: dist/assets/PublicLayout-CI3epugc.js                         4.39 kB │ gzip:  1.84 kB
+apps/main-web build: dist/assets/HomePage-CFvNFyyP.js                             8.89 kB │ gzip:  2.92 kB
+apps/main-web build: dist/assets/index-CTa2vMbM.js                              104.41 kB │ gzip: 41.89 kB
+apps/main-web build: ✓ built in 703ms
+apps/main-web build: Done
+apps/diagram-web build: ✓ 221 modules transformed.
+apps/diagram-web build: rendering chunks...
+apps/diagram-web build: computing gzip size...
+apps/diagram-web build: dist/index.html                                                1.49 kB │ gzip:   0.84 kB
+apps/diagram-web build: dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2       10.25 kB
+apps/diagram-web build: dist/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2        11.23 kB
+apps/diagram-web build: dist/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2         18.75 kB
+apps/diagram-web build: dist/assets/inter-greek-wght-normal-CkhJZR-_.woff2            19.00 kB
+apps/diagram-web build: dist/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2     25.96 kB
+apps/diagram-web build: dist/assets/inter-latin-wght-normal-Dx4kXJAl.woff2            48.26 kB
+apps/diagram-web build: dist/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2        85.07 kB
+apps/diagram-web build: dist/assets/png-scale-CbWn7_3x.css                             1.15 kB │ gzip:   0.40 kB
+apps/diagram-web build: dist/assets/ShortcutsHelp-DpKLo7LD.css                         1.49 kB │ gzip:   0.56 kB
+apps/diagram-web build: dist/assets/ProjectDetailPage-B9vYhOmA.css                     1.87 kB │ gzip:   0.57 kB
+apps/diagram-web build: dist/assets/ProjectsPage-DrWVO0ZX.css                          1.95 kB │ gzip:   0.61 kB
+apps/diagram-web build: dist/assets/AccountPage-yq9MXxOh.css                           3.90 kB │ gzip:   0.99 kB
+apps/diagram-web build: dist/assets/HomePage-CnP7DEtv.css                              4.36 kB │ gzip:   1.10 kB
+apps/diagram-web build: dist/assets/SequencePage-BtjQa5y3.css                          6.45 kB │ gzip:   1.63 kB
+apps/diagram-web build: dist/assets/DiagramLayout-D1mVztA-.css                         7.40 kB │ gzip:   1.68 kB
+apps/diagram-web build: dist/assets/index-Byq6m3YB.css                                10.62 kB │ gzip:   2.90 kB
+apps/diagram-web build: dist/assets/graph-editor-D8fnIOBX.css                         11.77 kB │ gzip:   2.50 kB
+apps/diagram-web build: dist/assets/SqlToErPage-BWQXS8vy.css                          15.80 kB │ gzip:   3.02 kB
+apps/diagram-web build: dist/assets/DfdPage-9Dgq6b_L.js                                0.40 kB │ gzip:   0.29 kB
+apps/diagram-web build: dist/assets/UseCasePage-DHq-lGlg.js                            0.42 kB │ gzip:   0.30 kB
+apps/diagram-web build: dist/assets/ActivityPage-DAQrGUZu.js                           0.42 kB │ gzip:   0.30 kB
+apps/diagram-web build: dist/assets/ArchitecturePage-C5TPYM0d.js                       0.42 kB │ gzip:   0.30 kB
+apps/diagram-web build: dist/assets/FunctionalModulePage-pqpWK-dA.js                   0.44 kB │ gzip:   0.31 kB
+apps/diagram-web build: dist/assets/projects-CyymeKyy.js                               0.98 kB │ gzip:   0.51 kB
+apps/diagram-web build: dist/assets/NotFoundPage-Cl9QL7IK.js                           1.16 kB │ gzip:   0.69 kB
+apps/diagram-web build: (!) Some chunks are larger than 500 kB after minification. Consider:
+apps/diagram-web build: - Using dynamic import() to code-split the application
+apps/diagram-web build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+apps/diagram-web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+apps/diagram-web build: dist/assets/ShortcutsHelp-B5pTsyqL.js                          1.43 kB │ gzip:   0.73 kB
+apps/diagram-web build: dist/assets/FlowchartPage-BOSsquD_.js                          1.94 kB │ gzip:   1.16 kB
+apps/diagram-web build: dist/assets/ProjectDetailPage-DK8DxeDH.js                      4.14 kB │ gzip:   1.76 kB
+apps/diagram-web build: dist/assets/ProjectsPage-UA1bT_bx.js                           4.28 kB │ gzip:   1.67 kB
+apps/diagram-web build: dist/assets/HomePage-ENEIm1fG.js                               4.52 kB │ gzip:   1.57 kB
+apps/diagram-web build: dist/assets/examples-BWndmubl.js                               5.98 kB │ gzip:   1.72 kB
+apps/diagram-web build: dist/assets/UmlClassPage-D1S43DTq.js                           6.94 kB │ gzip:   3.08 kB
+apps/diagram-web build: dist/assets/AccountPage-C2J6PWw9.js                           11.02 kB │ gzip:   3.54 kB
+apps/diagram-web build: dist/assets/DiagramLayout-D8uZKbnk.js                         16.91 kB │ gzip:   5.81 kB
+apps/diagram-web build: dist/assets/graph-layout-J4Prel1J.js                          17.66 kB │ gzip:   6.73 kB
+apps/diagram-web build: dist/assets/SqlToErPage-Bve6Lchq.js                           45.21 kB │ gzip:  14.54 kB
+apps/diagram-web build: dist/assets/SequencePage-CPuai-Mm.js                          46.14 kB │ gzip:  13.35 kB
+apps/diagram-web build: dist/assets/graph-editor-3qUwYY-I.js                          64.74 kB │ gzip:  19.67 kB
+apps/diagram-web build: dist/assets/png-scale-DDNhDnav.js                            134.23 kB │ gzip:  36.96 kB
+apps/diagram-web build: dist/assets/index-BXfvQpaC.js                                167.98 kB │ gzip:  62.01 kB
+apps/diagram-web build: dist/assets/elk.bundled-CHiHTMqF.js                        1,439.24 kB │ gzip: 439.36 kB
+apps/diagram-web build: ✓ built in 16.97s
+apps/diagram-web build: Done

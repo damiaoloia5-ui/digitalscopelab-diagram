@@ -1,0 +1,138 @@
+{
+  "routes": [
+    {
+      "slug": "sql-to-er-diagram",
+      "width": 1366,
+      "nodes": 4,
+      "diagonal": 0
+    },
+    {
+      "slug": "diagram/uml-sequence",
+      "width": 1366,
+      "nodes": 4,
+      "diagonal": 0
+    },
+    {
+      "slug": "diagram/uml-class",
+      "width": 1366,
+      "nodes": 4,
+      "diagonal": 0
+    },
+    {
+      "slug": "diagram/uml-use-case",
+      "width": 1366,
+      "nodes": 8,
+      "diagonal": 0
+    },
+    {
+      "slug": "diagram/uml-activity",
+      "width": 1366,
+      "nodes": 13,
+      "diagonal": 2
+    },
+    {
+      "slug": "diagram/flowchart",
+      "width": 1366,
+      "nodes": 7,
+      "diagonal": 0
+    },
+    {
+      "slug": "diagram/dfd",
+      "width": 1366,
+      "nodes": 6,
+      "diagonal": 1
+    },
+    {
+      "slug": "diagram/architecture",
+      "width": 1366,
+      "nodes": 12,
+      "diagonal": 0
+    },
+    {
+      "slug": "diagram/functional-module",
+      "width": 1366,
+      "nodes": 11,
+      "diagonal": 2
+    },
+    {
+      "slug": "sql-to-er-diagram",
+      "width": 1920,
+      "nodes": 4,
+      "diagonal": 0
+    },
+    {
+      "slug": "diagram/uml-sequence",
+      "width": 1920,
+      "nodes": 4,
+      "diagonal": 0
+    },
+    {
+      "slug": "diagram/functional-module",
+      "width": 1920,
+      "nodes": 11,
+      "diagonal": 2
+    },
+    {
+      "slug": "sql-to-er-diagram",
+      "width": 390,
+      "nodes": 4,
+      "diagonal": 0
+    },
+    {
+      "slug": "diagram/uml-sequence",
+      "width": 390,
+      "nodes": 4,
+      "diagonal": 0
+    },
+    {
+      "slug": "diagram/functional-module",
+      "width": 390,
+      "nodes": 11,
+      "diagonal": 2
+    }
+  ],
+  "chenMouse": {
+    "notation": "relational",
+    "events": [
+      {
+        "type": "pointerdown",
+        "tag": "BUTTON",
+        "cls": "er-canvas__tool er-canvas__tool--wide",
+        "text": "Chen 图"
+      },
+      {
+        "type": "gotpointercapture",
+        "tag": "DIV",
+        "cls": "er-canvas er-canvas--panning",
+        "text": "fk_course_teacher · 基数 1 : 0..N10.."
+      },
+      {
+        "type": "pointerup",
+        "tag": "DIV",
+        "cls": "er-canvas er-canvas--panning",
+        "text": "fk_course_teacher · 基数 1 : 0..N10.."
+      },
+      {
+        "type": "click",
+        "tag": "DIV",
+        "cls": "er-canvas",
+        "text": "fk_course_teacher · 基数 1 : 0..N10.."
+      }
+    ],
+    "canUndo": false
+  },
+  "chenKeyboard": [
+    {
+      "id": "editor",
+      "notation": "chen"
+    }
+  ],
+  "erUndo": {
+    "documentChanged": false,
+    "canRedo": true,
+    "canUndo": true,
+    "notation": "chen"
+  },
+  "errors": [],
+  "network": []
+}

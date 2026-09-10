@@ -1,0 +1,294 @@
+{
+  "version": 2,
+  "type": "ER",
+  "semantic": {
+    "kind": "er",
+    "entities": [
+      {
+        "id": "entity-teachers",
+        "name": "teachers",
+        "comment": "教师",
+        "fields": [
+          {
+            "id": "entity-teachers--f-id",
+            "name": "id",
+            "type": "BIGINT UNSIGNED",
+            "nullable": false,
+            "primaryKey": true,
+            "unique": false,
+            "autoIncrement": true,
+            "attributeKind": "key"
+          },
+          {
+            "id": "entity-teachers--f-name",
+            "name": "name",
+            "type": "VARCHAR(40)",
+            "nullable": false,
+            "primaryKey": false,
+            "unique": false,
+            "autoIncrement": false,
+            "comment": "姓名",
+            "attributeKind": "normal"
+          },
+          {
+            "id": "entity-teachers--f-title",
+            "name": "title",
+            "type": "ENUM('助教', '讲师', '副教授', '教授')",
+            "nullable": true,
+            "primaryKey": false,
+            "unique": false,
+            "autoIncrement": false,
+            "defaultValue": "讲师",
+            "attributeKind": "normal"
+          }
+        ],
+        "weak": false
+      },
+      {
+        "id": "entity-courses",
+        "name": "courses",
+        "comment": "课程",
+        "fields": [
+          {
+            "id": "entity-courses--f-id",
+            "name": "id",
+            "type": "BIGINT UNSIGNED",
+            "nullable": false,
+            "primaryKey": true,
+            "unique": false,
+            "autoIncrement": true,
+            "attributeKind": "key"
+          },
+          {
+            "id": "entity-courses--f-code",
+            "name": "code",
+            "type": "VARCHAR(20)",
+            "nullable": false,
+            "primaryKey": false,
+            "unique": true,
+            "autoIncrement": false,
+            "comment": "课程编号",
+            "attributeKind": "normal"
+          },
+          {
+            "id": "entity-courses--f-name",
+            "name": "name",
+            "type": "VARCHAR(80)",
+            "nullable": false,
+            "primaryKey": false,
+            "unique": false,
+            "autoIncrement": false,
+            "attributeKind": "normal"
+          },
+          {
+            "id": "entity-courses--f-credit",
+            "name": "credit",
+            "type": "DECIMAL(3,1)",
+            "nullable": false,
+            "primaryKey": false,
+            "unique": false,
+            "autoIncrement": false,
+            "defaultValue": "2.0",
+            "attributeKind": "normal"
+          },
+          {
+            "id": "entity-courses--f-teacher_id",
+            "name": "teacher_id",
+            "type": "BIGINT UNSIGNED",
+            "nullable": false,
+            "primaryKey": false,
+            "unique": false,
+            "autoIncrement": false,
+            "attributeKind": "normal"
+          }
+        ],
+        "weak": false
+      },
+      {
+        "id": "entity-students",
+        "name": "students",
+        "comment": "学生",
+        "fields": [
+          {
+            "id": "entity-students--f-id",
+            "name": "id",
+            "type": "BIGINT UNSIGNED",
+            "nullable": false,
+            "primaryKey": true,
+            "unique": false,
+            "autoIncrement": true,
+            "comment": "学号",
+            "attributeKind": "key"
+          },
+          {
+            "id": "entity-students--f-name",
+            "name": "name",
+            "type": "VARCHAR(40)",
+            "nullable": false,
+            "primaryKey": false,
+            "unique": false,
+            "autoIncrement": false,
+            "attributeKind": "normal"
+          },
+          {
+            "id": "entity-students--f-grade",
+            "name": "grade",
+            "type": "SMALLINT UNSIGNED",
+            "nullable": false,
+            "primaryKey": false,
+            "unique": false,
+            "autoIncrement": false,
+            "defaultValue": "2026",
+            "attributeKind": "normal"
+          }
+        ],
+        "weak": false
+      },
+      {
+        "id": "entity-enrollments",
+        "name": "enrollments",
+        "comment": "选课",
+        "fields": [
+          {
+            "id": "entity-enrollments--f-id",
+            "name": "id",
+            "type": "BIGINT UNSIGNED",
+            "nullable": false,
+            "primaryKey": true,
+            "unique": false,
+            "autoIncrement": true,
+            "attributeKind": "key"
+          },
+          {
+            "id": "entity-enrollments--f-student_id",
+            "name": "student_id",
+            "type": "BIGINT UNSIGNED",
+            "nullable": false,
+            "primaryKey": false,
+            "unique": false,
+            "autoIncrement": false,
+            "attributeKind": "normal"
+          },
+          {
+            "id": "entity-enrollments--f-course_id",
+            "name": "course_id",
+            "type": "BIGINT UNSIGNED",
+            "nullable": false,
+            "primaryKey": false,
+            "unique": false,
+            "autoIncrement": false,
+            "attributeKind": "normal"
+          },
+          {
+            "id": "entity-enrollments--f-score",
+            "name": "score",
+            "type": "DECIMAL(5,2)",
+            "nullable": true,
+            "primaryKey": false,
+            "unique": false,
+            "autoIncrement": false,
+            "defaultValue": "NULL",
+            "comment": "成绩",
+            "attributeKind": "normal"
+          }
+        ],
+        "weak": false
+      }
+    ],
+    "relations": [
+      {
+        "id": "relation-entity-courses-to-entity-teachers",
+        "sourceEntityId": "entity-courses",
+        "sourceFieldIds": ["entity-courses--f-teacher_id"],
+        "targetEntityId": "entity-teachers",
+        "targetFieldIds": ["entity-teachers--f-id"],
+        "name": "fk_course_teacher",
+        "cardinality": "1:N",
+        "sourceParticipation": "total",
+        "targetParticipation": "partial",
+        "inferred": true,
+        "attributeFieldIds": []
+      },
+      {
+        "id": "relation-entity-enrollments-to-entity-students",
+        "sourceEntityId": "entity-enrollments",
+        "sourceFieldIds": ["entity-enrollments--f-student_id"],
+        "targetEntityId": "entity-students",
+        "targetFieldIds": ["entity-students--f-id"],
+        "name": "fk_enroll_student",
+        "onDelete": "CASCADE",
+        "cardinality": "1:N",
+        "sourceParticipation": "total",
+        "targetParticipation": "partial",
+        "inferred": true,
+        "attributeFieldIds": []
+      },
+      {
+        "id": "relation-entity-enrollments-to-entity-courses",
+        "sourceEntityId": "entity-enrollments",
+        "sourceFieldIds": ["entity-enrollments--f-course_id"],
+        "targetEntityId": "entity-courses",
+        "targetFieldIds": ["entity-courses--f-id"],
+        "name": "fk_enroll_course",
+        "onDelete": "CASCADE",
+        "cardinality": "1:N",
+        "sourceParticipation": "total",
+        "targetParticipation": "partial",
+        "inferred": true,
+        "attributeFieldIds": []
+      }
+    ],
+    "junctionPolicy": "auto",
+    "junctionOverrides": {}
+  },
+  "views": {
+    "relational": {
+      "positions": {
+        "entity-teachers": {
+          "x": 80,
+          "y": 80
+        },
+        "entity-courses": {
+          "x": 440,
+          "y": 80
+        },
+        "entity-students": {
+          "x": 800,
+          "y": 80
+        },
+        "entity-enrollments": {
+          "x": 1160,
+          "y": 80
+        }
+      },
+      "viewport": {
+        "zoom": 0.6346586646661665,
+        "x": 9.227306826706695,
+        "y": 248.46399099774945
+      }
+    },
+    "chen": {
+      "positions": {},
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    }
+  },
+  "settings": {
+    "direction": "LR",
+    "snapToGrid": true,
+    "notation": "relational",
+    "chen": {
+      "direction": "LR",
+      "attributeSpread": 1
+    }
+  },
+  "metadata": {
+    "name": "ER 图 · teachers 等",
+    "createdAt": "2026-09-10T01:04:33.299Z",
+    "updatedAt": "2026-09-10T01:04:33.299Z",
+    "source": "migration"
+  }
+}

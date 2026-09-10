@@ -1,0 +1,184 @@
+{
+  "version": 2,
+  "type": "UML_USE_CASE",
+  "semantic": {
+    "kind": "graph",
+    "elements": [
+      {
+        "id": "student",
+        "kind": "actor",
+        "data": {
+          "name": "学生"
+        }
+      },
+      {
+        "id": "admin",
+        "kind": "actor",
+        "data": {
+          "name": "教务管理员"
+        }
+      },
+      {
+        "id": "boundary",
+        "kind": "system-boundary",
+        "data": {
+          "name": "学生选课系统"
+        }
+      },
+      {
+        "id": "browse",
+        "kind": "use-case",
+        "data": {
+          "name": "浏览课程"
+        }
+      },
+      {
+        "id": "enroll",
+        "kind": "use-case",
+        "data": {
+          "name": "选课"
+        }
+      },
+      {
+        "id": "drop",
+        "kind": "use-case",
+        "data": {
+          "name": "退课"
+        }
+      },
+      {
+        "id": "maintain",
+        "kind": "use-case",
+        "data": {
+          "name": "维护课程信息"
+        }
+      },
+      {
+        "id": "auth",
+        "kind": "use-case",
+        "data": {
+          "name": "身份校验"
+        }
+      }
+    ],
+    "connections": [
+      {
+        "id": "a1",
+        "kind": "association",
+        "sourceElementId": "student",
+        "targetElementId": "browse",
+        "data": {}
+      },
+      {
+        "id": "a2",
+        "kind": "association",
+        "sourceElementId": "student",
+        "targetElementId": "enroll",
+        "data": {}
+      },
+      {
+        "id": "a3",
+        "kind": "association",
+        "sourceElementId": "student",
+        "targetElementId": "drop",
+        "data": {}
+      },
+      {
+        "id": "a4",
+        "kind": "association",
+        "sourceElementId": "admin",
+        "targetElementId": "maintain",
+        "data": {}
+      },
+      {
+        "id": "i1",
+        "kind": "include",
+        "sourceElementId": "enroll",
+        "targetElementId": "auth",
+        "data": {}
+      },
+      {
+        "id": "e1",
+        "kind": "extend",
+        "sourceElementId": "drop",
+        "targetElementId": "enroll",
+        "data": {
+          "label": "扩展：候补"
+        }
+      },
+      {
+        "id": "g1",
+        "kind": "generalization",
+        "sourceElementId": "admin",
+        "targetElementId": "student",
+        "data": {}
+      }
+    ]
+  },
+  "views": {
+    "relational": {
+      "positions": {
+        "student": {
+          "x": 419,
+          "y": 322
+        },
+        "admin": {
+          "x": 392,
+          "y": 154
+        },
+        "boundary": {
+          "x": 143.22,
+          "y": 264
+        },
+        "browse": {
+          "x": 351.22,
+          "y": 490
+        },
+        "enroll": {
+          "x": 406.5,
+          "y": 638
+        },
+        "drop": {
+          "x": 171.22,
+          "y": 490
+        },
+        "maintain": {
+          "x": 192.68,
+          "y": 322
+        },
+        "auth": {
+          "x": 403.86,
+          "y": 786
+        }
+      },
+      "viewport": {
+        "zoom": 0.6188632246376812,
+        "x": 106.95056114130435,
+        "y": -35.3049365942029
+      }
+    },
+    "chen": {
+      "positions": {},
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    }
+  },
+  "settings": {
+    "direction": "TB",
+    "snapToGrid": true,
+    "notation": "relational",
+    "chen": {
+      "direction": "LR",
+      "attributeSpread": 1
+    }
+  },
+  "metadata": {
+    "name": "学生选课系统用例图",
+    "createdAt": "2026-09-10T01:04:34.755Z",
+    "updatedAt": "2026-09-10T01:04:34.813Z",
+    "source": "manual"
+  }
+}

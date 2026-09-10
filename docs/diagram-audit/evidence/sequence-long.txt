@@ -1,0 +1,5 @@
+participant 超长中文参与者名称用于验证头盒的宽度是否能够正确参与布局算法
+participant AnotherVeryLongParticipantNameThatMustRemainReadable
+opt 开启一个很长的条件判断用来验证片段标题和消息文本不会重叠
+超长中文参与者名称用于验证头盒的宽度是否能够正确参与布局算法 -> AnotherVeryLongParticipantNameThatMustRemainReadable: This is an intentionally long message label that exceeds participant spacing and must be measured before layout
+end

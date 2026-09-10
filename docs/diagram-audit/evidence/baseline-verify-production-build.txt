@@ -1,0 +1,12 @@
+$ node scripts/verify-production-build.mjs
+{
+  "ok": true,
+  "scanned": [
+    "apps/main-web/dist",
+    "apps/diagram-web/dist"
+  ],
+  "runtimeConfig": [
+    "apps/main-web/dist/config.js",
+    "apps/diagram-web/dist/config.js"
+  ]
+}

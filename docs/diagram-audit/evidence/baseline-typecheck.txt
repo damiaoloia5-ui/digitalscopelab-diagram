@@ -1,0 +1,18 @@
+$ tsc --noEmit -p tsconfig.json && pnpm -r typecheck
+Scope: 8 of 9 workspace projects
+packages/config typecheck$ tsc --noEmit
+packages/config typecheck: Done
+packages/analytics typecheck$ tsc --noEmit
+packages/ui typecheck$ vue-tsc --noEmit -p tsconfig.json
+packages/types typecheck$ tsc --noEmit
+packages/diagram-core typecheck$ tsc --noEmit
+packages/types typecheck: Done
+packages/api-client typecheck$ tsc --noEmit
+packages/analytics typecheck: Done
+packages/api-client typecheck: Done
+packages/diagram-core typecheck: Done
+packages/ui typecheck: Done
+apps/diagram-web typecheck$ vue-tsc --noEmit -p tsconfig.json
+apps/main-web typecheck$ vue-tsc --noEmit -p tsconfig.json
+apps/main-web typecheck: Done
+apps/diagram-web typecheck: Done

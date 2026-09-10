@@ -1,0 +1,176 @@
+{
+  "version": 2,
+  "type": "DFD",
+  "semantic": {
+    "kind": "graph",
+    "elements": [
+      {
+        "id": "customer",
+        "kind": "external-entity",
+        "data": {
+          "name": "顾客"
+        }
+      },
+      {
+        "id": "merchant",
+        "kind": "external-entity",
+        "data": {
+          "name": "商家"
+        }
+      },
+      {
+        "id": "order",
+        "kind": "process",
+        "data": {
+          "name": "订单系统",
+          "number": "0"
+        }
+      },
+      {
+        "id": "payment",
+        "kind": "process",
+        "data": {
+          "name": "支付处理",
+          "number": "1.1"
+        }
+      },
+      {
+        "id": "store-order",
+        "kind": "data-store",
+        "data": {
+          "name": "订单库"
+        }
+      },
+      {
+        "id": "store-product",
+        "kind": "data-store",
+        "data": {
+          "name": "商品库"
+        }
+      }
+    ],
+    "connections": [
+      {
+        "id": "d1",
+        "kind": "data-flow",
+        "sourceElementId": "customer",
+        "targetElementId": "order",
+        "data": {
+          "label": "下单请求"
+        }
+      },
+      {
+        "id": "d2",
+        "kind": "data-flow",
+        "sourceElementId": "order",
+        "targetElementId": "payment",
+        "data": {
+          "label": "支付单"
+        }
+      },
+      {
+        "id": "d3",
+        "kind": "data-flow",
+        "sourceElementId": "payment",
+        "targetElementId": "order",
+        "data": {
+          "label": "支付结果"
+        }
+      },
+      {
+        "id": "d4",
+        "kind": "data-flow",
+        "sourceElementId": "order",
+        "targetElementId": "store-order",
+        "data": {
+          "label": "订单记录"
+        }
+      },
+      {
+        "id": "d5",
+        "kind": "data-flow",
+        "sourceElementId": "order",
+        "targetElementId": "store-product",
+        "data": {
+          "label": "库存扣减"
+        }
+      },
+      {
+        "id": "d6",
+        "kind": "data-flow",
+        "sourceElementId": "order",
+        "targetElementId": "merchant",
+        "data": {
+          "label": "发货通知"
+        }
+      },
+      {
+        "id": "d7",
+        "kind": "data-flow",
+        "sourceElementId": "merchant",
+        "targetElementId": "order",
+        "data": {
+          "label": "发货回执"
+        }
+      }
+    ]
+  },
+  "views": {
+    "relational": {
+      "positions": {
+        "customer": {
+          "x": 12,
+          "y": 58.47076000000001
+        },
+        "merchant": {
+          "x": 12,
+          "y": 224.47076
+        },
+        "order": {
+          "x": 282,
+          "y": 55.66336000000001
+        },
+        "payment": {
+          "x": 582.28,
+          "y": 12
+        },
+        "store-order": {
+          "x": 582.28,
+          "y": 261.43280000000004
+        },
+        "store-product": {
+          "x": 582.28,
+          "y": 417.43280000000004
+        }
+      },
+      "viewport": {
+        "zoom": 0.6888912902528637,
+        "x": 51.73330451696563,
+        "y": 109.74705498973415
+      }
+    },
+    "chen": {
+      "positions": {},
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    }
+  },
+  "settings": {
+    "direction": "LR",
+    "snapToGrid": true,
+    "notation": "relational",
+    "chen": {
+      "direction": "LR",
+      "attributeSpread": 1
+    }
+  },
+  "metadata": {
+    "name": "订单系统数据流图",
+    "createdAt": "2026-09-10T01:04:36.042Z",
+    "updatedAt": "2026-09-10T01:04:36.081Z",
+    "source": "manual"
+  }
+}

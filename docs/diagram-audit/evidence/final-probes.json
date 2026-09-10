@@ -1,0 +1,239 @@
+{
+  "investigationOnly": true,
+  "chenDirection": {
+    "identical": true,
+    "lr": {
+      "positions": {
+        "entity-teachers": {
+          "x": 1008,
+          "y": 712
+        },
+        "entity-courses": {
+          "x": 523,
+          "y": 712
+        },
+        "entity-students": {
+          "x": 512,
+          "y": 502
+        },
+        "entity-enrollments": {
+          "x": 12,
+          "y": 512
+        },
+        "relation-entity-courses-to-entity-teachers": {
+          "x": 37,
+          "y": 722
+        },
+        "relation-entity-enrollments-to-entity-students": {
+          "x": 37,
+          "y": 262
+        },
+        "relation-entity-enrollments-to-entity-courses": {
+          "x": 37,
+          "y": 12
+        },
+        "entity-teachers--f-id": {
+          "x": 1008,
+          "y": 567.12
+        },
+        "entity-teachers--f-name": {
+          "x": 1208.9178936779897,
+          "y": 784.4399999999999
+        },
+        "entity-teachers--f-title": {
+          "x": 807.0821063220103,
+          "y": 784.44
+        },
+        "entity-courses--f-id": {
+          "x": 523,
+          "y": 425.6
+        },
+        "entity-courses--f-code": {
+          "x": 758.8620160411981,
+          "y": 663.6697420797582
+        },
+        "entity-courses--f-name": {
+          "x": 688.7554411464774,
+          "y": 859.5646997739904
+        },
+        "entity-courses--f-credit": {
+          "x": 377.2292574314667,
+          "y": 838.5302579202418
+        },
+        "entity-courses--f-teacher_id": {
+          "x": 287.1379839588019,
+          "y": 663.6697420797583
+        },
+        "entity-students--f-id": {
+          "x": 512,
+          "y": 357.12
+        },
+        "entity-students--f-name": {
+          "x": 712.9178936779898,
+          "y": 574.4399999999999
+        },
+        "entity-students--f-grade": {
+          "x": 311.0821063220103,
+          "y": 574.44
+        },
+        "entity-enrollments--f-id": {
+          "x": 12.000000000000014,
+          "y": 361.36
+        },
+        "entity-enrollments--f-student_id": {
+          "x": 1068,
+          "y": 512
+        },
+        "entity-enrollments--f-course_id": {
+          "x": 12.000000000000025,
+          "y": 792.64
+        },
+        "entity-enrollments--f-score": {
+          "x": -228,
+          "y": 512
+        }
+      }
+    },
+    "tb": {
+      "positions": {
+        "entity-teachers": {
+          "x": 1008,
+          "y": 712
+        },
+        "entity-courses": {
+          "x": 523,
+          "y": 712
+        },
+        "entity-students": {
+          "x": 512,
+          "y": 502
+        },
+        "entity-enrollments": {
+          "x": 12,
+          "y": 512
+        },
+        "relation-entity-courses-to-entity-teachers": {
+          "x": 37,
+          "y": 722
+        },
+        "relation-entity-enrollments-to-entity-students": {
+          "x": 37,
+          "y": 262
+        },
+        "relation-entity-enrollments-to-entity-courses": {
+          "x": 37,
+          "y": 12
+        },
+        "entity-teachers--f-id": {
+          "x": 1008,
+          "y": 567.12
+        },
+        "entity-teachers--f-name": {
+          "x": 1208.9178936779897,
+          "y": 784.4399999999999
+        },
+        "entity-teachers--f-title": {
+          "x": 807.0821063220103,
+          "y": 784.44
+        },
+        "entity-courses--f-id": {
+          "x": 523,
+          "y": 425.6
+        },
+        "entity-courses--f-code": {
+          "x": 758.8620160411981,
+          "y": 663.6697420797582
+        },
+        "entity-courses--f-name": {
+          "x": 688.7554411464774,
+          "y": 859.5646997739904
+        },
+        "entity-courses--f-credit": {
+          "x": 377.2292574314667,
+          "y": 838.5302579202418
+        },
+        "entity-courses--f-teacher_id": {
+          "x": 287.1379839588019,
+          "y": 663.6697420797583
+        },
+        "entity-students--f-id": {
+          "x": 512,
+          "y": 357.12
+        },
+        "entity-students--f-name": {
+          "x": 712.9178936779898,
+          "y": 574.4399999999999
+        },
+        "entity-students--f-grade": {
+          "x": 311.0821063220103,
+          "y": 574.44
+        },
+        "entity-enrollments--f-id": {
+          "x": 12.000000000000014,
+          "y": 361.36
+        },
+        "entity-enrollments--f-student_id": {
+          "x": 1068,
+          "y": 512
+        },
+        "entity-enrollments--f-course_id": {
+          "x": 12.000000000000025,
+          "y": 792.64
+        },
+        "entity-enrollments--f-score": {
+          "x": -228,
+          "y": 512
+        }
+      }
+    }
+  },
+  "chenDrag": {
+    "viewportAdjusted": true,
+    "box": {
+      "x": 583.739990234375,
+      "y": 362.8399963378906,
+      "width": 54.72003173828125,
+      "height": 29.52001953125
+    },
+    "before": "translate(37 722)",
+    "after": "translate(37 722)"
+  },
+  "classStable": {
+    "bounds": {
+      "minX": -36,
+      "minY": -36,
+      "width": 486,
+      "height": 530
+    },
+    "font": "15px / 24px \"Inter Variable\", Inter, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", system-ui, sans-serif",
+    "exportFont": "16px \"Times New Roman\""
+  },
+  "landingEnglish": {
+    "lang": "en-US",
+    "title": "DigitalScope Diagram · Professional Online Diagramming for Software Engineering",
+    "text": "Skip to main content\nDigitalScopeLab\nDiagram\nProduct\nEngineering Principles\n中文\nOpen Diagram\n\nRelease Candidate · Public beta soon\n\nThe online diagramming workbench\nbuilt for software engineering\n\nDigitalScope Diagram covers 10 professional diagram types across 9 categories: SQL→ER (dual notations), Java→UML class diagrams, script→sequence/flowcharts, plus use-case, activity, DFD, architecture and functional-structure editors — deterministic parsing and professional manual editing, free for guests.\n\nExplore the product\nOpen DigitalScope Diagram\n\nv0.12.1\n/\napi /health\n/\nmonorepo · vue · express · prisma\n\nschool.sql\n→\ner.dg\n\nSQL INPUT\n\nCREATE TABLE teachers (\n  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,\n  name VARCHAR(40) NOT NULL COMMENT '姓名',\n  title ENUM('助教', '讲师', '副教授', '教授') DEFAULT '讲师',\n  PRIMARY KEY (id)\n) COMMENT='教师';\n\nCREATE TABLE courses (\n  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,\n  code VARCHAR(20) NOT NULL COMMENT '课程编号',\n  credit DECIMAL(3,1) NOT NULL DEFAULT 2.0,\n  teacher_id BIGINT UNSIGNED NOT NULL,\n  PRIMARY KEY (id), UNIQUE KEY uk_code (code),\n  CONSTRAINT fk_course_teacher FOREIGN KEY (teacher_id)\n    REFERENCES teachers (id)\n) COMMENT='课程';\n\nER OUTPUT\n\nCaptured from the live editor output\nProduct capabilities\n\nReal delivery status only — nothing unfinished is presented as available.\n\nCORE PRODUCT\nRC\nDiagram editor\n\nProfessional online diagramming (Release Candidate): 10 diagram types across 9 categories — SQL→ER, Java→UML class diagrams, script→sequence/flowcharts, and use-case, activity, DFD, architecture and functional-structure editors. Free for guests.\n\nOpen product\n→\nCAPABILITY\nRC\nCloud projects\n\nSign in to save diagrams as cloud projects and continue across devices; guest mode unlocks every diagram type without registration.\n\nOpen product\n→\nINFRASTRUCTURE\nRC\nUnified API & Admin\n\nThe unified backend and admin console behind Diagram: accounts, cloud storage and operations (internal system).\n\nStart in three steps\n\nFrom SQL or scripts to professional diagrams — no login required.\n\n01\nPaste your source\n\nDrop DDL, Java source, or a flow script into the editor — real samples are one click away.\n\n02\nGenerate instantly\n\nA deterministic parser produces a clean layout: keys, cardinalities, and inheritance in place.\n\n03\nRefine & export\n\nDrag, auto-layout, three-level validation; export PNG (transparent/3x), SVG, or JSON.\n\nOpen the SQL → ER workbench →\nEngineering principles\n\nHow this platform is built determines how far it goes.\n\n01\nEngineering first\n\nArchitecture that can evolve: strict typing, unified conventions, testability and observability — before product features.\n\n02\nTrustworthy data\n\nNo fabricated metrics or sample data. Every number on screen comes from a real system.\n\n03\nIncremental delivery\n\nLocal development, staging verification, production release — every step revertible and auditable.\n\n© 2026 DigitalScopeLab\n·\nPlatform version v0.12.1\n·\nCurrent version v0.12.1 · Release Candidate\n·\nen-US\n\nThis site never displays fabricated users, orders or operational data; product status reflects actual delivery.",
+    "head": "\n    <script type=\"module\" src=\"/@vite/client\"></script>\n\n    <script src=\"/config.js\"></script>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <!-- Phase 6.7 审计修复：canonical 指向本站（diagram.digitalscopelab.com 根 = 本 Landing），\n         此前误指向 apex 主站会被爬虫判为跨站 canonical 导致落地页去索引；描述 meta 去重。 -->\n    <meta name=\"description\" content=\"DigitalScope Diagram: convert MySQL DDL to ER diagrams instantly, Java source to UML class diagrams, scripts to sequence and flowcharts — plus use-case, activity, DFD, architecture and functional-structure editors. Free without sign-up.\">\n    <meta name=\"theme-color\" content=\"#0a0f1c\">\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <link rel=\"canonical\" href=\"https://digitalscopelab.com\">\n    <meta property=\"og:title\" content=\"DigitalScope Diagram · 在线专业制图与软件工程图表平台\">\n    <meta property=\"og:description\" content=\"DigitalScope Diagram 产品页：在线 SQL 转 ER 图（MySQL 建表语句一键生成实体关系图）、Java 转 UML 类图、脚本生成时序/流程图，以及用例/活动/DFD/架构/功能结构编辑器，游客免费。\">\n    <meta property=\"og:site_name\" content=\"DigitalScope Diagram\">\n    <meta property=\"og:type\" content=\"website\">\n    <title>DigitalScope Diagram · Professional Online Diagramming for Software Engineering</title>\n  <style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/node_modules/.pnpm/@fontsource-variable+inter@5.3.0/node_modules/@fontsource-variable/inter/index.css\">/* inter-cyrillic-ext-wght-normal */\n@font-face {\n  font-family: 'Inter Variable';\n  font-style: normal;\n  font-display: swap;\n  font-weight: 100 900;\n  src: url(/@fs/D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/node_modules/.pnpm/@fontsource-variable+inter@5.3.0/node_modules/@fontsource-variable/inter/files/inter-cyrillic-ext-wght-normal.woff2) format('woff2-variations');\n  unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;\n}\n\n/* inter-cyrillic-wght-normal */\n@font-face {\n  font-family: 'Inter Variable';\n  font-style: normal;\n  font-display: swap;\n  font-weight: 100 900;\n  src: url(/@fs/D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/node_modules/.pnpm/@fontsource-variable+inter@5.3.0/node_modules/@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2) format('woff2-variations');\n  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;\n}\n\n/* inter-greek-ext-wght-normal */\n@font-face {\n  font-family: 'Inter Variable';\n  font-style: normal;\n  font-display: swap;\n  font-weight: 100 900;\n  src: url(/@fs/D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/node_modules/.pnpm/@fontsource-variable+inter@5.3.0/node_modules/@fontsource-variable/inter/files/inter-greek-ext-wght-normal.woff2) format('woff2-variations');\n  unicode-range: U+1F00-1FFF;\n}\n\n/* inter-greek-wght-normal */\n@font-face {\n  font-family: 'Inter Variable';\n  font-style: normal;\n  font-display: swap;\n  font-weight: 100 900;\n  src: url(/@fs/D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/node_modules/.pnpm/@fontsource-variable+inter@5.3.0/node_modules/@fontsource-variable/inter/files/inter-greek-wght-normal.woff2) format('woff2-variations');\n  unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;\n}\n\n/* inter-vietnamese-wght-normal */\n@font-face {\n  font-family: 'Inter Variable';\n  font-style: normal;\n  font-display: swap;\n  font-weight: 100 900;\n  src: url(/@fs/D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/node_modules/.pnpm/@fontsource-variable+inter@5.3.0/node_modules/@fontsource-variable/inter/files/inter-vietnamese-wght-normal.woff2) format('woff2-variations');\n  unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;\n}\n\n/* inter-latin-ext-wght-normal */\n@font-face {\n  font-family: 'Inter Variable';\n  font-style: normal;\n  font-display: swap;\n  font-weight: 100 900;\n  src: url(/@fs/D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/node_modules/.pnpm/@fontsource-variable+inter@5.3.0/node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2) format('woff2-variations');\n  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;\n}\n\n/* inter-latin-wght-normal */\n@font-face {\n  font-family: 'Inter Variable';\n  font-style: normal;\n  font-display: swap;\n  font-weight: 100 900;\n  src: url(/@fs/D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/node_modules/.pnpm/@fontsource-variable+inter@5.3.0/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2) format('woff2-variations');\n  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;\n}</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/packages/ui/src/styles/tokens.css\">/**\n * DigitalScopeLab 设计令牌。\n * 全部以 --ds- 前缀命名，供所有前端应用与共享组件使用。\n */\n:root {\n  /* 字体 */\n  --ds-font-sans:\n    'Inter Variable', 'Inter', -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',\n    'Microsoft YaHei', system-ui, sans-serif;\n  --ds-font-mono:\n    ui-monospace, 'Cascadia Code', 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;\n\n  /* 品牌色 */\n  --ds-color-primary: #2456e6;\n  --ds-color-primary-strong: #1c43bd;\n  --ds-color-primary-soft: #e9effd;\n  --ds-color-teal: #0e9f8a;\n  --ds-color-teal-soft: #e3f5f1;\n  --ds-color-amber: #b2720f;\n  --ds-color-amber-soft: #faf0dc;\n\n  /* 墨色（深色区域） */\n  --ds-color-ink-950: #0a0f1c;\n  --ds-color-ink-900: #101830;\n  --ds-color-ink-800: #1a2440;\n\n  /* 文本与界面 */\n  --ds-color-text: #131b2c;\n  --ds-color-text-secondary: #4d5a72;\n  --ds-color-text-muted: #8a94a8;\n  --ds-color-surface: #ffffff;\n  --ds-color-canvas: #f6f7fa;\n  --ds-color-line: #e4e7ee;\n\n  /* 圆角 */\n  --ds-radius-sm: 8px;\n  --ds-radius-md: 12px;\n  --ds-radius-lg: 18px;\n\n  /* 阴影 */\n  --ds-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);\n  --ds-shadow-md: 0 8px 24px -8px rgba(16, 24, 40, 0.14);\n\n  /* 布局 */\n  --ds-max-width: 1120px;\n}\n</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/packages/ui/src/styles/base.css\">/**\n * DigitalScopeLab 基础样式重置与排版基线。\n */\n*,\n*::before,\n*::after {\n  box-sizing: border-box;\n}\n\n* {\n  margin: 0;\n}\n\nhtml {\n  -webkit-text-size-adjust: 100%;\n  scroll-behavior: smooth;\n}\n\nbody {\n  font-family: var(--ds-font-sans);\n  font-size: 15px;\n  line-height: 1.6;\n  color: var(--ds-color-text);\n  background-color: var(--ds-color-canvas);\n  -webkit-font-smoothing: antialiased;\n  text-rendering: optimizeLegibility;\n}\n\nimg,\nsvg,\nvideo {\n  display: block;\n  max-width: 100%;\n}\n\ninput,\nbutton,\ntextarea,\nselect {\n  font: inherit;\n}\n\nh1,\nh2,\nh3,\nh4 {\n  line-height: 1.25;\n  font-weight: 650;\n  letter-spacing: -0.015em;\n  color: var(--ds-color-text);\n}\n\na {\n  color: inherit;\n  text-decoration: none;\n}\n\ncode,\nkbd {\n  font-family: var(--ds-font-mono);\n  font-size: 0.92em;\n}\n\n::selection {\n  background-color: var(--ds-color-primary-soft);\n  color: var(--ds-color-primary-strong);\n}\n\n:focus-visible {\n  outline: 2px solid var(--ds-color-primary);\n  outline-offset: 2px;\n  border-radius: 4px;\n}\n\n/* 统一内容容器 */\n.ds-container {\n  max-width: var(--ds-max-width);\n  margin-inline: auto;\n  padding-inline: clamp(20px, 4vw, 32px);\n}\n</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/packages/ui/src/components/DsButton.vue?vue&amp;type=style&amp;index=0&amp;scoped=fb1c1147&amp;lang.css\">\n.ds-button[data-v-fb1c1147] {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  border: 1px solid transparent;\n  border-radius: 10px;\n  font-weight: 600;\n  font-size: 14px;\n  line-height: 1;\n  letter-spacing: -0.005em;\n  cursor: pointer;\n  white-space: nowrap;\n  transition:\n    background-color 0.18s ease,\n    border-color 0.18s ease,\n    color 0.18s ease,\n    transform 0.08s ease,\n    box-shadow 0.18s ease;\n}\n.ds-button--md[data-v-fb1c1147] {\n  padding: 11px 20px;\n}\n.ds-button--sm[data-v-fb1c1147] {\n  padding: 8px 13px;\n  border-radius: 8px;\n  font-size: 13px;\n}\n.ds-button[data-v-fb1c1147]:active:not(:disabled) {\n  transform: translateY(1px);\n}\n.ds-button[data-v-fb1c1147]:disabled,\n.ds-button[aria-disabled='true'][data-v-fb1c1147] {\n  opacity: 0.55;\n  pointer-events: none;\n}\n.ds-button--primary[data-v-fb1c1147] {\n  background-color: var(--ds-color-primary);\n  color: #fff;\n  box-shadow:\n    inset 0 1px 0 rgba(255, 255, 255, 0.18),\n    var(--ds-shadow-sm);\n}\n.ds-button--primary[data-v-fb1c1147]:hover {\n  background-color: var(--ds-color-primary-strong);\n}\n.ds-button--secondary[data-v-fb1c1147] {\n  background-color: var(--ds-color-surface);\n  border-color: var(--ds-color-line);\n  color: var(--ds-color-text);\n  box-shadow: var(--ds-shadow-sm);\n}\n.ds-button--secondary[data-v-fb1c1147]:hover {\n  border-color: color-mix(in srgb, var(--ds-color-primary) 40%, var(--ds-color-line));\n  color: var(--ds-color-primary-strong);\n}\n.ds-button--ghost[data-v-fb1c1147] {\n  background-color: transparent;\n  color: var(--ds-color-text-secondary);\n}\n.ds-button--ghost[data-v-fb1c1147]:hover {\n  background-color: var(--ds-color-canvas);\n  color: var(--ds-color-text);\n}\n\n/* 用于深色区域上的次级操作 */\n.ds-button--glass[data-v-fb1c1147] {\n  background-color: rgba(255, 255, 255, 0.08);\n  border-color: rgba(255, 255, 255, 0.16);\n  color: #fff;\n}\n.ds-button--glass[data-v-fb1c1147]:hover {\n  background-color: rgba(255, 255, 255, 0.14);\n}\n</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/packages/ui/src/components/DsCard.vue?vue&amp;type=style&amp;index=0&amp;scoped=0514c9ff&amp;lang.css\">\n.ds-card[data-v-0514c9ff] {\n  background-color: var(--ds-color-surface);\n  border: 1px solid var(--ds-color-line);\n  border-radius: var(--ds-radius-lg);\n  box-shadow: var(--ds-shadow-sm);\n  padding: 20px;\n}\n.ds-card--flush[data-v-0514c9ff] {\n  padding: 0;\n}\n.ds-card--interactive[data-v-0514c9ff] {\n  transition:\n    transform 0.18s ease,\n    box-shadow 0.18s ease,\n    border-color 0.18s ease;\n}\n.ds-card--interactive[data-v-0514c9ff]:hover {\n  transform: translateY(-2px);\n  box-shadow: var(--ds-shadow-md);\n  border-color: color-mix(in srgb, var(--ds-color-primary) 24%, var(--ds-color-line));\n}\n</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/packages/ui/src/components/DsDialog.vue?vue&amp;type=style&amp;index=0&amp;scoped=08d8e1d5&amp;lang.css\">\n.ds-dialog[data-v-08d8e1d5] {\n  position: fixed;\n  inset: 0;\n  z-index: 1000;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 16px;\n}\n.ds-dialog__overlay[data-v-08d8e1d5] {\n  position: absolute;\n  inset: 0;\n  background-color: rgba(10, 15, 28, 0.48);\n  backdrop-filter: blur(3px);\n}\n.ds-dialog__panel[data-v-08d8e1d5] {\n  position: relative;\n  background-color: var(--ds-color-surface);\n  border-radius: var(--ds-radius-lg);\n  box-shadow: 0 24px 64px -16px rgba(10, 15, 28, 0.35);\n  overflow: hidden;\n  display: flex;\n  flex-direction: column;\n  max-height: calc(100dvh - 48px);\n}\n.ds-dialog__header[data-v-08d8e1d5] {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 18px 20px 0;\n}\n.ds-dialog__title[data-v-08d8e1d5] {\n  font-size: 16px;\n}\n.ds-dialog__close[data-v-08d8e1d5] {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border: none;\n  border-radius: 8px;\n  background-color: transparent;\n  color: var(--ds-color-text-muted);\n  cursor: pointer;\n  transition:\n    background-color 0.15s ease,\n    color 0.15s ease;\n}\n.ds-dialog__close[data-v-08d8e1d5]:hover {\n  background-color: var(--ds-color-canvas);\n  color: var(--ds-color-text);\n}\n.ds-dialog__body[data-v-08d8e1d5] {\n  padding: 16px 20px 20px;\n  overflow-y: auto;\n}\n.ds-dialog-enter-active[data-v-08d8e1d5],\n.ds-dialog-leave-active[data-v-08d8e1d5] {\n  transition: opacity 0.18s ease;\n}\n.ds-dialog-enter-active .ds-dialog__panel[data-v-08d8e1d5],\n.ds-dialog-leave-active .ds-dialog__panel[data-v-08d8e1d5] {\n  transition:\n    transform 0.18s ease,\n    opacity 0.18s ease;\n}\n.ds-dialog-enter-from[data-v-08d8e1d5],\n.ds-dialog-leave-to[data-v-08d8e1d5] {\n  opacity: 0;\n}\n.ds-dialog-enter-from .ds-dialog__panel[data-v-08d8e1d5],\n.ds-dialog-leave-to .ds-dialog__panel[data-v-08d8e1d5] {\n  transform: translateY(8px) scale(0.98);\n  opacity: 0;\n}\n</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/packages/ui/src/components/DsInput.vue?vue&amp;type=style&amp;index=0&amp;scoped=16dd4361&amp;lang.css\">\n.ds-input[data-v-16dd4361] {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n.ds-input__label[data-v-16dd4361] {\n  font-size: 13px;\n  font-weight: 550;\n  color: var(--ds-color-text-secondary);\n}\n.ds-input__control[data-v-16dd4361] {\n  width: 100%;\n  padding: 10px 12px;\n  border: 1px solid var(--ds-color-line);\n  border-radius: 10px;\n  background-color: var(--ds-color-surface);\n  color: var(--ds-color-text);\n  font-size: 14px;\n  transition:\n    border-color 0.15s ease,\n    box-shadow 0.15s ease;\n}\n.ds-input__control[data-v-16dd4361]::placeholder {\n  color: var(--ds-color-text-muted);\n}\n.ds-input__control[data-v-16dd4361]:focus {\n  outline: none;\n  border-color: var(--ds-color-primary);\n  box-shadow: 0 0 0 3px var(--ds-color-primary-soft);\n}\n.ds-input__control[data-v-16dd4361]:disabled {\n  background-color: var(--ds-color-canvas);\n  cursor: not-allowed;\n}\n.ds-input--error .ds-input__control[data-v-16dd4361] {\n  border-color: #d92d20;\n}\n.ds-input--error .ds-input__control[data-v-16dd4361]:focus {\n  box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.12);\n}\n.ds-input__error[data-v-16dd4361] {\n  font-size: 12.5px;\n  color: #b42318;\n  line-height: 1.5;\n}\n</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/packages/ui/src/components/DsLogo.vue?vue&amp;type=style&amp;index=0&amp;scoped=bc1f0700&amp;lang.css\">\n.ds-logo[data-v-bc1f0700] {\n  display: inline-flex;\n  align-items: center;\n  gap: 9px;\n  color: var(--ds-color-primary);\n}\n.ds-logo--inverted[data-v-bc1f0700] {\n  color: #fff;\n}\n.ds-logo__mark[data-v-bc1f0700] {\n  flex: none;\n}\n.ds-logo__text[data-v-bc1f0700] {\n  font-size: 16px;\n  font-weight: 700;\n  letter-spacing: -0.02em;\n  color: var(--ds-color-text);\n}\n.ds-logo--inverted .ds-logo__text[data-v-bc1f0700] {\n  color: #fff;\n}\n</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/packages/ui/src/components/DsNotFound.vue?vue&amp;type=style&amp;index=0&amp;scoped=4fab0f5a&amp;lang.css\">\n.ds-not-found[data-v-4fab0f5a] {\n  min-height: 60vh;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 10px;\n  text-align: center;\n  padding: 48px 20px;\n}\n.ds-not-found__code[data-v-4fab0f5a] {\n  font-family: var(--ds-font-mono);\n  font-size: clamp(56px, 10vw, 88px);\n  font-weight: 600;\n  line-height: 1;\n  letter-spacing: 0.04em;\n  color: var(--ds-color-line);\n}\n.ds-not-found__title[data-v-4fab0f5a] {\n  font-size: 22px;\n}\n.ds-not-found__description[data-v-4fab0f5a] {\n  color: var(--ds-color-text-secondary);\n  max-width: 380px;\n}\n.ds-not-found__action[data-v-4fab0f5a] {\n  margin-top: 18px;\n  padding: 11px 22px;\n  border: none;\n  border-radius: 10px;\n  background-color: var(--ds-color-primary);\n  color: #fff;\n  font-size: 14px;\n  font-weight: 600;\n  cursor: pointer;\n  transition: background-color 0.18s ease;\n}\n.ds-not-found__action[data-v-4fab0f5a]:hover {\n  background-color: var(--ds-color-primary-strong);\n}\n</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/packages/ui/src/components/DsRouteProgress.vue?vue&amp;type=style&amp;index=0&amp;scoped=678d5697&amp;lang.css\">\n.ds-route-progress[data-v-678d5697] {\n  position: fixed;\n  top: 0;\n  left: 0;\n  height: 2px;\n  z-index: 1200;\n  background: linear-gradient(90deg, var(--ds-color-primary), #2fb3a0);\n  border-top-right-radius: 2px;\n  border-bottom-right-radius: 2px;\n  pointer-events: none;\n  transition:\n    width 0.2s ease,\n    opacity 0.3s ease;\n}\n</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/packages/ui/src/components/DsTag.vue?vue&amp;type=style&amp;index=0&amp;scoped=04b46b47&amp;lang.css\">\n.ds-tag[data-v-04b46b47] {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  padding: 3px 10px;\n  border-radius: 999px;\n  font-size: 12px;\n  font-weight: 550;\n  line-height: 1.5;\n  letter-spacing: 0.01em;\n}\n.ds-tag__dot[data-v-04b46b47] {\n  width: 6px;\n  height: 6px;\n  border-radius: 999px;\n  background-color: currentColor;\n}\n.ds-tag--neutral[data-v-04b46b47] {\n  background-color: var(--ds-color-canvas);\n  color: var(--ds-color-text-secondary);\n  border: 1px solid var(--ds-color-line);\n}\n.ds-tag--info[data-v-04b46b47] {\n  background-color: var(--ds-color-primary-soft);\n  color: var(--ds-color-primary-strong);\n}\n.ds-tag--success[data-v-04b46b47] {\n  background-color: var(--ds-color-teal-soft);\n  color: var(--ds-color-teal);\n}\n.ds-tag--warning[data-v-04b46b47] {\n  background-color: var(--ds-color-amber-soft);\n  color: var(--ds-color-amber);\n}\n</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/apps/main-web/src/layouts/PublicLayout.vue?vue&amp;type=style&amp;index=0&amp;scoped=190faba7&amp;lang.css\">\n.layout[data-v-190faba7] {\n  min-height: 100dvh;\n  display: flex;\n  flex-direction: column;\n}\nmain[data-v-190faba7] {\n  flex: 1;\n}\n.site-header[data-v-190faba7] {\n  position: sticky;\n  top: 0;\n  z-index: 100;\n  background-color: rgba(255, 255, 255, 0.86);\n  backdrop-filter: blur(12px);\n  border-bottom: 1px solid var(--ds-color-line);\n}\n.site-header__inner[data-v-190faba7] {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 24px;\n  height: 64px;\n}\n.site-header__brand[data-v-190faba7] {\n  display: inline-flex;\n  align-items: center;\n}\n.site-header__nav[data-v-190faba7] {\n  display: flex;\n  align-items: center;\n  gap: 28px;\n  font-size: 14px;\n  font-weight: 550;\n  color: var(--ds-color-text-secondary);\n}\n.site-header__nav a[data-v-190faba7] {\n  transition: color 0.15s ease;\n}\n.site-header__nav a[data-v-190faba7]:hover {\n  color: var(--ds-color-text);\n}\n.site-header__actions[data-v-190faba7] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.locale-toggle[data-v-190faba7] {\n  padding: 6px 12px;\n  border: 1px solid var(--ds-color-line);\n  border-radius: 8px;\n  background: none;\n  font-size: 12.5px;\n  font-weight: 600;\n  color: var(--ds-color-text-secondary);\n  cursor: pointer;\n}\n.locale-toggle[data-v-190faba7]:hover {\n  border-color: var(--ds-color-primary);\n  color: var(--ds-color-primary-strong);\n}\n.site-footer[data-v-190faba7] {\n  border-top: 1px solid var(--ds-color-line);\n  background-color: var(--ds-color-surface);\n  padding: 28px 0 32px;\n}\n.site-footer__inner[data-v-190faba7] {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n.site-footer__meta[data-v-190faba7] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  font-size: 13px;\n  color: var(--ds-color-text-secondary);\n}\n.site-footer__meta code[data-v-190faba7] {\n  color: var(--ds-color-text);\n  background-color: var(--ds-color-canvas);\n  border: 1px solid var(--ds-color-line);\n  border-radius: 6px;\n  padding: 1px 6px;\n}\n.site-footer__dot[data-v-190faba7] {\n  color: var(--ds-color-text-muted);\n}\n.site-footer__note[data-v-190faba7] {\n  font-size: 12.5px;\n  color: var(--ds-color-text-muted);\n}\n@media (max-width: 760px) {\n.site-header__nav[data-v-190faba7] {\n    display: none;\n}\n}\n</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/apps/main-web/src/layouts/PublicLayout.vue?vue&amp;type=style&amp;index=1&amp;scoped=190faba7&amp;lang.css\">\n.env-flag[data-v-190faba7] {\n  display: inline-block;\n  margin-left: 10px;\n  padding: 1px 8px;\n  border-radius: 999px;\n  background: #f59e0b;\n  color: #fff;\n  font-size: 11px;\n  font-weight: 700;\n  letter-spacing: 0.5px;\n}\n</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/apps/main-web/src/layouts/PublicLayout.vue?vue&amp;type=style&amp;index=2&amp;lang.css\">\nhtml,\nbody {\n  overflow-x: clip;\n}\n.skip-link {\n  position: absolute;\n  left: -9999px;\n  z-index: 1000;\n  padding: 8px 14px;\n  background: var(--ds-color-primary);\n  color: #fff;\n  border-radius: 0 0 6px 0;\n  font-size: 13px;\n}\n.skip-link:focus {\n  left: 0;\n}\n</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/apps/main-web/src/components/HeroDemoWindow.vue?vue&amp;type=style&amp;index=0&amp;scoped=e65cae8a&amp;lang.css\">\n.demo[data-v-e65cae8a] {\n  position: relative;\n  z-index: 1;\n  margin: 0;\n  display: grid;\n  gap: 10px;\n}\n.demo__window[data-v-e65cae8a] {\n  display: grid;\n  border: 1px solid rgba(255, 255, 255, 0.1);\n  border-radius: 10px;\n  background: rgba(13, 15, 20, 0.82);\n  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.42);\n  overflow: hidden;\n}\n.demo__chrome[data-v-e65cae8a] {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  padding: 8px 12px;\n  border-bottom: 1px solid rgba(255, 255, 255, 0.08);\n}\n.demo__dot[data-v-e65cae8a] {\n  width: 9px;\n  height: 9px;\n  border-radius: 999px;\n}\n.demo__dot--r[data-v-e65cae8a] {\n  background: rgba(255, 95, 86, 0.8);\n}\n.demo__dot--y[data-v-e65cae8a] {\n  background: rgba(242, 184, 75, 0.8);\n}\n.demo__dot--g[data-v-e65cae8a] {\n  background: rgba(47, 179, 160, 0.8);\n}\n.demo__file[data-v-e65cae8a] {\n  margin-left: 8px;\n  font-family: var(--ds-font-mono);\n  font-size: 11px;\n  color: rgba(255, 255, 255, 0.55);\n}\n.demo__file--out[data-v-e65cae8a] {\n  margin-left: 0;\n}\n.demo__arrow[data-v-e65cae8a] {\n  margin: 0 8px;\n  font-family: var(--ds-font-mono);\n  font-size: 11px;\n  color: rgba(47, 179, 160, 0.9);\n}\n.demo__body[data-v-e65cae8a] {\n  display: grid;\n  grid-template-columns: 1.12fr 1fr;\n  min-width: 0;\n}\n.demo__pane[data-v-e65cae8a] {\n  min-width: 0;\n  padding: 12px 14px 14px;\n}\n.demo__pane--sql[data-v-e65cae8a] {\n  position: relative;\n}\n.demo__pane-label[data-v-e65cae8a] {\n  margin: 0 0 8px;\n  font-family: var(--ds-font-mono);\n  font-size: 10px;\n  letter-spacing: 0.14em;\n  text-transform: uppercase;\n  color: rgba(255, 255, 255, 0.4);\n}\n.demo__code[data-v-e65cae8a] {\n  margin: 0;\n  font-family: var(--ds-font-mono);\n  font-size: 11px;\n  line-height: 1.75;\n  color: rgba(230, 233, 240, 0.88);\n  white-space: pre;\n  overflow: hidden;\n}\n.demo__tok--kw[data-v-e65cae8a] {\n  color: #7d9bff;\n}\n.demo__tok--type[data-v-e65cae8a] {\n  color: #2fb3a0;\n}\n.demo__tok--str[data-v-e65cae8a] {\n  color: #e8a33d;\n}\n.demo__tok--num[data-v-e65cae8a] {\n  color: #d2a6ff;\n}\n\n/* 底部渐隐：SQL 为真实源节选，长内容自然淡出而非伪造截断标记 */\n.demo__fade[data-v-e65cae8a] {\n  position: absolute;\n  left: 0;\n  right: 0;\n  bottom: 0;\n  height: 56px;\n  background: linear-gradient(to bottom, transparent, rgba(13, 15, 20, 0.96));\n  pointer-events: none;\n}\n.demo__canvas[data-v-e65cae8a] {\n  display: grid;\n  place-items: center;\n  padding: 10px;\n  border-radius: 8px;\n  background-color: rgba(255, 255, 255, 0.03);\n  background-image: radial-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1px);\n  background-size: 14px 14px;\n}\n.demo__canvas img[data-v-e65cae8a] {\n  display: block;\n  width: 100%;\n  height: auto;\n  border-radius: 4px;\n}\n\n/* 标注直接落在版面（窗口外），不再是窗口内的又一格 */\n.demo__caption[data-v-e65cae8a] {\n  font-family: var(--ds-font-mono);\n  font-size: 10.5px;\n  text-align: right;\n  color: rgba(255, 255, 255, 0.42);\n}\n@media (max-width: 880px) {\n.demo__body[data-v-e65cae8a] {\n    grid-template-columns: 1fr;\n}\n.demo__pane--sql[data-v-e65cae8a] {\n    border-bottom: 1px solid rgba(255, 255, 255, 0.08);\n}\n.demo__code[data-v-e65cae8a] {\n    font-size: 10px;\n    max-height: 148px;\n}\n.demo__fade[data-v-e65cae8a] {\n    height: 40px;\n}\n}\n</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/apps/main-web/src/pages/HomePage.vue?vue&amp;type=style&amp;index=0&amp;scoped=2d1117dc&amp;lang.css\">\n/* Phase 6.4.6：三步上手 */\n.quickstart[data-v-2d1117dc] {\n  padding-block: 88px;\n  background-color: var(--ds-color-surface);\n}\n.quickstart__steps[data-v-2d1117dc] {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: grid;\n  gap: 24px;\n  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));\n}\n.quickstart__step[data-v-2d1117dc] {\n  padding: 24px;\n  border: 1px solid var(--ds-color-border);\n  border-radius: 12px;\n  background: var(--ds-color-surface-raised);\n}\n.quickstart__index[data-v-2d1117dc] {\n  font-family: var(--ds-font-mono);\n  font-size: 13px;\n  color: var(--ds-color-primary);\n}\n.quickstart__title[data-v-2d1117dc] {\n  margin: 10px 0 6px;\n  font-size: 16px;\n  font-weight: 600;\n}\n.quickstart__desc[data-v-2d1117dc] {\n  margin: 0;\n  font-size: 13.5px;\n  line-height: 1.65;\n  color: var(--ds-color-text-muted);\n}\n.quickstart__cta[data-v-2d1117dc] {\n  margin-top: 28px;\n}\n</style><style type=\"text/css\" data-vite-dev-id=\"D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/apps/main-web/src/pages/HomePage.vue?vue&amp;type=style&amp;index=1&amp;scoped=2d1117dc&amp;lang.css\">\n/* ---------- Hero ---------- */\n.hero[data-v-2d1117dc] {\n  background-color: var(--ds-color-ink-950);\n  color: #fff;\n  overflow: hidden;\n  position: relative;\n}\n.hero[data-v-2d1117dc]::before {\n  content: '';\n  position: absolute;\n  inset: 0;\n  background-image:\n    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),\n    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);\n  background-size: 48px 48px;\n  mask-image: radial-gradient(ellipse 90% 80% at 30% 20%, #000 30%, transparent 75%);\n}\n.hero[data-v-2d1117dc]::after {\n  content: '';\n  position: absolute;\n  top: -180px;\n  right: -120px;\n  width: 560px;\n  height: 560px;\n  border-radius: 999px;\n  background: radial-gradient(circle, rgba(36, 86, 230, 0.32) 0%, transparent 65%);\n  pointer-events: none;\n}\n.hero__inner[data-v-2d1117dc] {\n  position: relative;\n  display: flex;\n  align-items: center;\n  gap: 40px;\n  padding-top: clamp(72px, 12vh, 128px);\n  padding-bottom: clamp(72px, 12vh, 128px);\n}\n.hero__content[data-v-2d1117dc] {\n  max-width: 620px;\n}\n.hero__eyebrow[data-v-2d1117dc] {\n  margin-bottom: 20px;\n}\n.hero__title[data-v-2d1117dc] {\n  font-size: clamp(32px, 5.2vw, 54px);\n  font-weight: 700;\n  letter-spacing: -0.025em;\n  color: #fff;\n}\n.hero__subtitle[data-v-2d1117dc] {\n  margin-top: 20px;\n  font-size: clamp(15px, 1.6vw, 17px);\n  line-height: 1.75;\n  color: rgba(255, 255, 255, 0.72);\n  max-width: 560px;\n}\n.hero__actions[data-v-2d1117dc] {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 12px;\n  margin-top: 32px;\n}\n.hero__meta[data-v-2d1117dc] {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  margin-top: 40px;\n  font-size: 12.5px;\n  color: rgba(255, 255, 255, 0.5);\n}\n.hero__meta code[data-v-2d1117dc] {\n  font-size: 12px;\n  color: rgba(255, 255, 255, 0.72);\n  background-color: rgba(255, 255, 255, 0.07);\n  border: 1px solid rgba(255, 255, 255, 0.1);\n  border-radius: 6px;\n  padding: 2px 7px;\n}\n.hero__meta-divider[data-v-2d1117dc] {\n  color: rgba(255, 255, 255, 0.25);\n}\n.hero__visual[data-v-2d1117dc] {\n  position: relative;\n  flex: none;\n  width: clamp(360px, 36vw, 500px);\n  margin-left: auto;\n}\n\n/* 取景标记：背景纹样（衬在演示窗口后方） */\n.hero__scope[data-v-2d1117dc] {\n  position: absolute;\n  top: 50%;\n  left: 50%;\n  width: 120%;\n  transform: translate(-50%, -50%);\n  opacity: 0.4;\n  z-index: 0;\n}\n.hero__demo[data-v-2d1117dc] {\n  position: relative;\n  z-index: 1;\n}\n\n/* ---------- 区块通用 ---------- */\n.modules[data-v-2d1117dc],\n.principles[data-v-2d1117dc] {\n  padding: clamp(56px, 9vh, 88px) 0;\n}\n.principles[data-v-2d1117dc] {\n  background-color: var(--ds-color-surface);\n  border-top: 1px solid var(--ds-color-line);\n}\n.section-header[data-v-2d1117dc] {\n  max-width: 560px;\n  margin-bottom: 40px;\n}\n.section-title[data-v-2d1117dc] {\n  font-size: clamp(22px, 3vw, 28px);\n}\n.section-subtitle[data-v-2d1117dc] {\n  margin-top: 10px;\n  color: var(--ds-color-text-secondary);\n}\n\n/* ---------- 模块卡片 ---------- */\n.modules__grid[data-v-2d1117dc] {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));\n  gap: 16px;\n}\n.modules__item-head[data-v-2d1117dc] {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n.modules__item-kind[data-v-2d1117dc] {\n  font-family: var(--ds-font-mono);\n  font-size: 11.5px;\n  letter-spacing: 0.08em;\n  text-transform: uppercase;\n  color: var(--ds-color-text-muted);\n}\n.modules__item-name[data-v-2d1117dc] {\n  margin-top: 14px;\n  font-size: 17px;\n}\n.modules__item-desc[data-v-2d1117dc] {\n  margin-top: 8px;\n  font-size: 13.5px;\n  line-height: 1.7;\n  color: var(--ds-color-text-secondary);\n  min-height: 66px;\n}\n.modules__item-link[data-v-2d1117dc] {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  margin-top: 10px;\n  font-size: 13.5px;\n  font-weight: 600;\n  color: var(--ds-color-primary);\n  transition: gap 0.15s ease;\n}\n.modules__item-link[data-v-2d1117dc]:hover {\n  gap: 10px;\n}\n\n/* ---------- 工程原则 ---------- */\n.principles__grid[data-v-2d1117dc] {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));\n  gap: 32px;\n}\n.principles__index[data-v-2d1117dc] {\n  font-family: var(--ds-font-mono);\n  font-size: 13px;\n  color: var(--ds-color-primary);\n  border-bottom: 2px solid var(--ds-color-primary-soft);\n  padding-bottom: 8px;\n}\n.principles__title[data-v-2d1117dc] {\n  margin-top: 14px;\n  font-size: 16px;\n}\n.principles__desc[data-v-2d1117dc] {\n  margin-top: 8px;\n  font-size: 13.5px;\n  line-height: 1.75;\n  color: var(--ds-color-text-secondary);\n}\n@media (max-width: 880px) {\n.hero__inner[data-v-2d1117dc] {\n    flex-direction: column;\n    align-items: stretch;\n    gap: 32px;\n}\n.hero__visual[data-v-2d1117dc] {\n    width: 100%;\n    max-width: 520px;\n    margin-left: auto;\n    margin-right: auto;\n}\n.hero__scope[data-v-2d1117dc] {\n    display: none;\n}\n}\n</style>"
+  },
+  "landingMobile": {
+    "width": 390,
+    "scrollWidth": 390
+  },
+  "architectureOverlap": [
+    {
+      "n": 20,
+      "nonContainerOverlaps": 15
+    },
+    {
+      "n": 50,
+      "nonContainerOverlaps": 66
+    },
+    {
+      "n": 100,
+      "nonContainerOverlaps": 145
+    },
+    {
+      "n": 200,
+      "nonContainerOverlaps": 308
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "version": 2,
+  "type": "UML_SEQUENCE",
+  "semantic": {
+    "kind": "sequence",
+    "participants": [
+      {
+        "id": "user",
+        "kind": "actor",
+        "name": "用户"
+      },
+      {
+        "id": "page",
+        "kind": "participant",
+        "name": "登录页"
+      },
+      {
+        "id": "auth",
+        "kind": "participant",
+        "name": "认证服务"
+      },
+      {
+        "id": "db",
+        "kind": "participant",
+        "name": "用户库"
+      }
+    ],
+    "messages": [
+      {
+        "id": "msg-1",
+        "kind": "message",
+        "sourceParticipantId": "user",
+        "targetParticipantId": "page",
+        "label": "输入账号密码",
+        "order": 0
+      },
+      {
+        "id": "msg-2",
+        "kind": "message",
+        "sourceParticipantId": "page",
+        "targetParticipantId": "auth",
+        "label": "校验凭据",
+        "order": 1
+      },
+      {
+        "id": "msg-3",
+        "kind": "message",
+        "sourceParticipantId": "auth",
+        "targetParticipantId": "db",
+        "label": "查询用户",
+        "order": 2
+      },
+      {
+        "id": "msg-4",
+        "kind": "return",
+        "sourceParticipantId": "auth",
+        "targetParticipantId": "page",
+        "label": "签发会话",
+        "order": 3
+      }
+    ],
+    "activations": [
+      {
+        "id": "act-auth",
+        "participantId": "auth",
+        "fromOrder": 1,
+        "toOrder": 3
+      }
+    ],
+    "fragments": [
+      {
+        "id": "frag-1",
+        "type": "opt",
+        "condition": "开启验证码校验",
+        "fromOrder": 1,
+        "toOrder": 2,
+        "participantIds": []
+      }
+    ]
+  },
+  "views": {
+    "relational": {
+      "positions": {},
+      "viewport": {
+        "zoom": 0.7325,
+        "x": 60,
+        "y": 92.5103125
+      }
+    },
+    "chen": {
+      "positions": {},
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    }
+  },
+  "settings": {
+    "direction": "TB",
+    "snapToGrid": true,
+    "notation": "relational",
+    "chen": {
+      "direction": "LR",
+      "attributeSpread": 1
+    }
+  },
+  "metadata": {
+    "name": "用户登录时序示例",
+    "createdAt": "2026-09-10T01:04:33.972Z",
+    "updatedAt": "2026-09-10T01:04:33.980Z",
+    "source": "manual"
+  }
+}

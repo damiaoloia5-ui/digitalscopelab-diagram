@@ -1,0 +1,139 @@
+{
+  "measurements": 32,
+  "regressions": [
+    {
+      "id": "SEQ-STATE",
+      "expected": 4,
+      "pureLayoutPositions": 4,
+      "storePositions": 0,
+      "transforms": [
+        "translate(0 40)",
+        "translate(0 40)",
+        "translate(0 40)",
+        "translate(0 40)"
+      ]
+    },
+    {
+      "id": "ORTHOGONAL",
+      "nearAligned": {
+        "points": [
+          {
+            "x": 75,
+            "y": 56
+          },
+          {
+            "x": 80,
+            "y": 200
+          }
+        ],
+        "diagonal": true
+      },
+      "parallel": {
+        "points": [
+          {
+            "x": 150,
+            "y": 28,
+            "dx": 1,
+            "dy": 0
+          },
+          {
+            "x": 192,
+            "y": 28
+          },
+          {
+            "x": 192,
+            "y": 228
+          },
+          {
+            "x": 234,
+            "y": 228
+          },
+          {
+            "x": 240,
+            "y": 228,
+            "dx": -1,
+            "dy": 0
+          }
+        ],
+        "diagonal": false
+      },
+      "highParallel": {
+        "points": [
+          {
+            "x": 255,
+            "y": 56
+          },
+          {
+            "x": 255,
+            "y": 200
+          }
+        ],
+        "node": {
+          "x": 0,
+          "y": 0,
+          "width": 150,
+          "height": 56
+        },
+        "sourceEndpointOutside": true
+      }
+    },
+    {
+      "id": "SEQ-SIZE",
+      "fixture": "sequence-long.txt",
+      "injectedPositions": true,
+      "positions": {
+        "seq-超长中文参与者名称用于验证头盒的宽度是否能够正确参与布局算法": {
+          "x": -109,
+          "y": 40
+        },
+        "seq-AnotherVeryLongParticipantNameThatMustRemainReadable": {
+          "x": -86.19999999999999,
+          "y": 40
+        }
+      },
+      "nodes": [
+        {
+          "id": "seq-超长中文参与者名称用于验证头盒的宽度是否能够正确参与布局算法",
+          "rect": {
+            "x": 420.4834899902344,
+            "y": 394.90423583984375,
+            "width": 313.6293029785156,
+            "height": 34.233245849609375,
+            "top": 394.90423583984375,
+            "right": 734.11279296875,
+            "bottom": 429.1374816894531,
+            "left": 420.4834899902344
+          },
+          "texts": [
+            {
+              "text": "超长中文参与者名称用于验证头盒的宽度是否能够正确参与布局算法",
+              "font": "15px / 24px \"Inter Variable\", Inter, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", system-ui, sans-serif",
+              "declared": "600 13px system-ui, sans-serif"
+            }
+          ]
+        },
+        {
+          "id": "seq-AnotherVeryLongParticipantNameThatMustRemainReadable",
+          "rect": {
+            "x": 435.1818542480469,
+            "y": 394.90423583984375,
+            "width": 529.205078125,
+            "height": 34.233245849609375,
+            "top": 394.90423583984375,
+            "right": 964.3869323730469,
+            "bottom": 429.1374816894531,
+            "left": 435.1818542480469
+          },
+          "texts": [
+            {
+              "text": "AnotherVeryLongParticipantNameThatMustRemainReadable",
+              "font": "15px / 24px \"Inter Variable\", Inter, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", system-ui, sans-serif",
+              "declared": "600 13px system-ui, sans-serif"
+            }
+          ]
+        }
+      ],
+      "overlap": true
+    }
+  ]
+}

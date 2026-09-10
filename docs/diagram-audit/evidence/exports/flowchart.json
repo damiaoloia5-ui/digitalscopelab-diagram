@@ -1,0 +1,175 @@
+{
+  "version": 2,
+  "type": "FLOWCHART",
+  "semantic": {
+    "kind": "graph",
+    "elements": [
+      {
+        "id": "start",
+        "kind": "start",
+        "data": {
+          "name": "开始"
+        }
+      },
+      {
+        "id": "write",
+        "kind": "input",
+        "data": {
+          "name": "撰写文章"
+        }
+      },
+      {
+        "id": "submit",
+        "kind": "process",
+        "data": {
+          "name": "提交审核"
+        }
+      },
+      {
+        "id": "review",
+        "kind": "decision",
+        "data": {
+          "name": "审核通过？"
+        }
+      },
+      {
+        "id": "fix",
+        "kind": "process",
+        "data": {
+          "name": "修正后重新提交"
+        }
+      },
+      {
+        "id": "publish",
+        "kind": "output",
+        "data": {
+          "name": "发布上线"
+        }
+      },
+      {
+        "id": "end",
+        "kind": "end",
+        "data": {
+          "name": "结束"
+        }
+      }
+    ],
+    "connections": [
+      {
+        "id": "flow-1",
+        "kind": "flow",
+        "sourceElementId": "start",
+        "targetElementId": "write",
+        "data": {}
+      },
+      {
+        "id": "flow-2",
+        "kind": "flow",
+        "sourceElementId": "write",
+        "targetElementId": "submit",
+        "data": {}
+      },
+      {
+        "id": "flow-3",
+        "kind": "flow",
+        "sourceElementId": "submit",
+        "targetElementId": "review",
+        "data": {}
+      },
+      {
+        "id": "flow-4",
+        "kind": "flow",
+        "sourceElementId": "review",
+        "targetElementId": "fix",
+        "data": {
+          "label": "否"
+        }
+      },
+      {
+        "id": "flow-5",
+        "kind": "flow",
+        "sourceElementId": "fix",
+        "targetElementId": "submit",
+        "data": {}
+      },
+      {
+        "id": "flow-6",
+        "kind": "flow",
+        "sourceElementId": "review",
+        "targetElementId": "publish",
+        "data": {
+          "label": "是"
+        }
+      },
+      {
+        "id": "flow-7",
+        "kind": "flow",
+        "sourceElementId": "publish",
+        "targetElementId": "end",
+        "data": {}
+      }
+    ]
+  },
+  "views": {
+    "relational": {
+      "positions": {
+        "start": {
+          "x": 48.59999999999999,
+          "y": 12
+        },
+        "write": {
+          "x": 24.79999999999999,
+          "y": 146
+        },
+        "submit": {
+          "x": 24.79999999999999,
+          "y": 292
+        },
+        "review": {
+          "x": 216.7333333333333,
+          "y": 438
+        },
+        "fix": {
+          "x": 12,
+          "y": 642.8
+        },
+        "publish": {
+          "x": 260.4,
+          "y": 642.8
+        },
+        "end": {
+          "x": 284.19999999999993,
+          "y": 788.8
+        }
+      },
+      "viewport": {
+        "zoom": 0.520243207846004,
+        "x": 205.12463450292398,
+        "y": 53.757081505847935
+      }
+    },
+    "chen": {
+      "positions": {},
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    }
+  },
+  "settings": {
+    "direction": "TB",
+    "snapToGrid": true,
+    "notation": "relational",
+    "chen": {
+      "direction": "LR",
+      "attributeSpread": 1
+    }
+  },
+  "metadata": {
+    "name": "内容发布流程示例",
+    "createdAt": "2026-09-10T01:04:35.642Z",
+    "updatedAt": "2026-09-10T01:04:35.675Z",
+    "source": "manual"
+  }
+}

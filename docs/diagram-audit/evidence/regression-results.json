@@ -1,0 +1,598 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "D:\\AIProjects\\DigitalScopeLab\\.diagram-audit-tools\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config",
+      "docs/diagram-audit/evidence/playwright.config.mjs"
+    ],
+    "configFile": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\playwright.config.mjs",
+    "rootDir": "D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/docs/diagram-audit/evidence",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/tmp/audit-playwright-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/AIProjects/DigitalScopeLab/apps/digitalscopelab-diagram/docs/diagram-audit/evidence",
+        "testIgnore": [],
+        "testMatch": ["regressions.spec.mjs"],
+        "timeout": 15000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      ["list", null],
+      [
+        "json",
+        {
+          "outputFile": "regression-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "regressions.spec.mjs",
+      "file": "regressions.spec.mjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "R01 Chen switches on a real mouse click",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 15000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 2321,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.chen-canvas__svg')\nExpected: visible\nTimeout: 1200ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('.chen-canvas__svg') with timeout 1200ms\u001b[22m\n\u001b[2m  - waiting for locator('.chen-canvas__svg')\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.chen-canvas__svg')\nExpected: visible\nTimeout: 1200ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('.chen-canvas__svg') with timeout 1200ms\u001b[22m\n\u001b[2m  - waiting for locator('.chen-canvas__svg')\u001b[22m\n\n    at D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs:23:51",
+                    "location": {
+                      "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                      "column": 51,
+                      "line": 23
+                    },
+                    "snippet": "  21 |   await sample(page, 'sql-to-er-diagram')\n  22 |   await page.locator('.er-canvas__toolbar button').nth(2).click()\n> 23 |   await expect(page.locator('.chen-canvas__svg')).toBeVisible({ timeout: 1200 })\n     |                                                   ^\n  24 | })\n  25 | test('R02 ER undo changes the document', async ({ page }) => {\n  26 |   await sample(page, 'sql-to-er-diagram')"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                        "column": 51,
+                        "line": 23
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.chen-canvas__svg')\nExpected: visible\nTimeout: 1200ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('.chen-canvas__svg') with timeout 1200ms\u001b[22m\n\u001b[2m  - waiting for locator('.chen-canvas__svg')\u001b[22m\n\n\n  21 |   await sample(page, 'sql-to-er-diagram')\n  22 |   await page.locator('.er-canvas__toolbar button').nth(2).click()\n> 23 |   await expect(page.locator('.chen-canvas__svg')).toBeVisible({ timeout: 1200 })\n     |                                                   ^\n  24 | })\n  25 | test('R02 ER undo changes the document', async ({ page }) => {\n  26 |   await sample(page, 'sql-to-er-diagram')\n    at D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs:23:51"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-10T06:27:45.843Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\tmp\\audit-playwright-results\\regressions-R01-Chen-switches-on-a-real-mouse-click\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                    "column": 51,
+                    "line": 23
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "5e384a31ebc52fb38593-5e4f54f32107de27c927",
+          "file": "regressions.spec.mjs",
+          "line": 20,
+          "column": 1
+        },
+        {
+          "title": "R02 ER undo changes the document",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 15000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 1118,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs:39:19",
+                    "location": {
+                      "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                      "column": 19,
+                      "line": 39
+                    },
+                    "snippet": "  37 |     return before !== JSON.stringify(s.document)\n  38 |   })\n> 39 |   expect(changed).toBe(true)\n     |                   ^\n  40 | })\n  41 | test('R03 fresh sequence participants have distinct positions', async ({ page }) => {\n  42 |   await sample(page, 'diagram/uml-sequence')"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                        "column": 19,
+                        "line": 39
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  37 |     return before !== JSON.stringify(s.document)\n  38 |   })\n> 39 |   expect(changed).toBe(true)\n     |                   ^\n  40 | })\n  41 | test('R03 fresh sequence participants have distinct positions', async ({ page }) => {\n  42 |   await sample(page, 'diagram/uml-sequence')\n    at D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs:39:19"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-10T06:27:49.143Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\tmp\\audit-playwright-results\\regressions-R02-ER-undo-changes-the-document\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                    "column": 19,
+                    "line": 39
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "5e384a31ebc52fb38593-fdb8f1a0fa47c87ebcdd",
+          "file": "regressions.spec.mjs",
+          "line": 25,
+          "column": 1
+        },
+        {
+          "title": "R03 fresh sequence participants have distinct positions",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 15000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 1180,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m4\u001b[39m\nReceived: \u001b[31m1\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m4\u001b[39m\nReceived: \u001b[31m1\u001b[39m\n    at D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs:47:36",
+                    "location": {
+                      "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                      "column": 36,
+                      "line": 47
+                    },
+                    "snippet": "  45 |     .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('transform')))\n  46 |   expect(transforms.length).toBeGreaterThan(1)\n> 47 |   expect(new Set(transforms).size).toBe(transforms.length)\n     |                                    ^\n  48 | })\n  49 | test('R04 sequence SVG export includes all participants horizontally', async ({ page }) => {\n  50 |   await sample(page, 'diagram/uml-sequence')"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                        "column": 36,
+                        "line": 47
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m4\u001b[39m\nReceived: \u001b[31m1\u001b[39m\n\n  45 |     .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('transform')))\n  46 |   expect(transforms.length).toBeGreaterThan(1)\n> 47 |   expect(new Set(transforms).size).toBe(transforms.length)\n     |                                    ^\n  48 | })\n  49 | test('R04 sequence SVG export includes all participants horizontally', async ({ page }) => {\n  50 |   await sample(page, 'diagram/uml-sequence')\n    at D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs:47:36"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-10T06:27:51.043Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\tmp\\audit-playwright-results\\regressions-R03-fresh-sequ-66c6d-nts-have-distinct-positions\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                    "column": 36,
+                    "line": 47
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "5e384a31ebc52fb38593-61f82f20fdc19488aa22",
+          "file": "regressions.spec.mjs",
+          "line": 41,
+          "column": 1
+        },
+        {
+          "title": "R04 sequence SVG export includes all participants horizontally",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 15000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 1188,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m700\u001b[39m\nReceived:   \u001b[31m96\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m700\u001b[39m\nReceived:   \u001b[31m96\u001b[39m\n    at D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs:59:13",
+                    "location": {
+                      "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                      "column": 13,
+                      "line": 59
+                    },
+                    "snippet": "  57 |     return computeGraphBounds('UML_SEQUENCE', [], positions, { maxY: 562 }).width\n  58 |   })\n> 59 |   expect(w).toBeGreaterThan(700)\n     |             ^\n  60 | })\n  61 | test('R05 participant declared 13px font renders as 13px', async ({ page }) => {\n  62 |   await sample(page, 'diagram/uml-sequence')"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                        "column": 13,
+                        "line": 59
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m700\u001b[39m\nReceived:   \u001b[31m96\u001b[39m\n\n  57 |     return computeGraphBounds('UML_SEQUENCE', [], positions, { maxY: 562 }).width\n  58 |   })\n> 59 |   expect(w).toBeGreaterThan(700)\n     |             ^\n  60 | })\n  61 | test('R05 participant declared 13px font renders as 13px', async ({ page }) => {\n  62 |   await sample(page, 'diagram/uml-sequence')\n    at D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs:59:13"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-10T06:27:53.089Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\tmp\\audit-playwright-results\\regressions-R04-sequence-S-ba74a-l-participants-horizontally\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                    "column": 13,
+                    "line": 59
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "5e384a31ebc52fb38593-cfd4fa5a0af9eadd1ee9",
+          "file": "regressions.spec.mjs",
+          "line": 49,
+          "column": 1
+        },
+        {
+          "title": "R05 participant declared 13px font renders as 13px",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 15000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 1065,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"1\u001b[7m3\u001b[27mpx\"\u001b[39m\nReceived: \u001b[31m\"1\u001b[7m5\u001b[27mpx\"\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"1\u001b[7m3\u001b[27mpx\"\u001b[39m\nReceived: \u001b[31m\"1\u001b[7m5\u001b[27mpx\"\u001b[39m\n    at D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs:67:16",
+                    "location": {
+                      "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                      "column": 16,
+                      "line": 67
+                    },
+                    "snippet": "  65 |     .first()\n  66 |     .evaluate((n) => getComputedStyle(n).fontSize)\n> 67 |   expect(size).toBe('13px')\n     |                ^\n  68 | })\n  69 | test('R06 every functional tree segment is orthogonal', async ({ page }) => {\n  70 |   await sample(page, 'diagram/functional-module')"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                        "column": 16,
+                        "line": 67
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"1\u001b[7m3\u001b[27mpx\"\u001b[39m\nReceived: \u001b[31m\"1\u001b[7m5\u001b[27mpx\"\u001b[39m\n\n  65 |     .first()\n  66 |     .evaluate((n) => getComputedStyle(n).fontSize)\n> 67 |   expect(size).toBe('13px')\n     |                ^\n  68 | })\n  69 | test('R06 every functional tree segment is orthogonal', async ({ page }) => {\n  70 |   await sample(page, 'diagram/functional-module')\n    at D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs:67:16"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-10T06:27:55.070Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\tmp\\audit-playwright-results\\regressions-R05-participan-fe370-d-13px-font-renders-as-13px\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                    "column": 16,
+                    "line": 67
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "5e384a31ebc52fb38593-519e2f1dae1276546b92",
+          "file": "regressions.spec.mjs",
+          "line": 61,
+          "column": 1
+        },
+        {
+          "title": "R06 every functional tree segment is orthogonal",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 15000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 1202,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m0\u001b[39m\nReceived: \u001b[31m2\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m0\u001b[39m\nReceived: \u001b[31m2\u001b[39m\n    at D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs:81:17",
+                    "location": {
+                      "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                      "column": 17,
+                      "line": 81
+                    },
+                    "snippet": "  79 |       }).length,\n  80 |   )\n> 81 |   expect(count).toBe(0)\n     |                 ^\n  82 | })\n  83 | test('R07 sequence toolbar fits a 390px viewport', async ({ page }) => {\n  84 |   await sample(page, 'diagram/uml-sequence')"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                        "column": 17,
+                        "line": 81
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m0\u001b[39m\nReceived: \u001b[31m2\u001b[39m\n\n  79 |       }).length,\n  80 |   )\n> 81 |   expect(count).toBe(0)\n     |                 ^\n  82 | })\n  83 | test('R07 sequence toolbar fits a 390px viewport', async ({ page }) => {\n  84 |   await sample(page, 'diagram/uml-sequence')\n    at D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs:81:17"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-10T06:27:57.115Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\tmp\\audit-playwright-results\\regressions-R06-every-functional-tree-segment-is-orthogonal\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                    "column": 17,
+                    "line": 81
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "5e384a31ebc52fb38593-f09d97d36853168c0209",
+          "file": "regressions.spec.mjs",
+          "line": 69,
+          "column": 1
+        },
+        {
+          "title": "R07 sequence toolbar fits a 390px viewport",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 15000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 1066,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: <= \u001b[32m1\u001b[39m\nReceived:    \u001b[31m106\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: <= \u001b[32m1\u001b[39m\nReceived:    \u001b[31m106\u001b[39m\n    at D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs:87:20",
+                    "location": {
+                      "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                      "column": 20,
+                      "line": 87
+                    },
+                    "snippet": "  85 |   await page.setViewportSize({ width: 390, height: 844 })\n  86 |   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)\n> 87 |   expect(overflow).toBeLessThanOrEqual(1)\n     |                    ^\n  88 | })\n  89 | test('R08 graph sample JSON export retains document type', async ({ page }) => {\n  90 |   await sample(page, 'diagram/functional-module')"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                        "column": 20,
+                        "line": 87
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: <= \u001b[32m1\u001b[39m\nReceived:    \u001b[31m106\u001b[39m\n\n  85 |   await page.setViewportSize({ width: 390, height: 844 })\n  86 |   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)\n> 87 |   expect(overflow).toBeLessThanOrEqual(1)\n     |                    ^\n  88 | })\n  89 | test('R08 graph sample JSON export retains document type', async ({ page }) => {\n  90 |   await sample(page, 'diagram/functional-module')\n    at D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs:87:20"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-10T06:27:59.172Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\tmp\\audit-playwright-results\\regressions-R07-sequence-toolbar-fits-a-390px-viewport\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\AIProjects\\DigitalScopeLab\\apps\\digitalscopelab-diagram\\docs\\diagram-audit\\evidence\\regressions.spec.mjs",
+                    "column": 20,
+                    "line": 87
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "5e384a31ebc52fb38593-060da5d36cd83162e932",
+          "file": "regressions.spec.mjs",
+          "line": 83,
+          "column": 1
+        },
+        {
+          "title": "R08 graph sample JSON export retains document type",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 15000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1350,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-10T06:28:01.186Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5e384a31ebc52fb38593-a72cce902adf54c6a769",
+          "file": "regressions.spec.mjs",
+          "line": 89,
+          "column": 1
+        },
+        {
+          "title": "R09 graph fit button changes the viewport",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 15000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 993,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-10T06:28:02.845Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5e384a31ebc52fb38593-e360b63f538e29b391ee",
+          "file": "regressions.spec.mjs",
+          "line": 100,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-09-10T06:27:45.510Z",
+    "duration": 18581.303,
+    "expected": 2,
+    "skipped": 0,
+    "unexpected": 7,
+    "flaky": 0
+  }
+}

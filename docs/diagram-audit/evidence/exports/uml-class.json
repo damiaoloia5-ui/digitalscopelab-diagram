@@ -1,0 +1,173 @@
+{
+  "version": 2,
+  "type": "UML_CLASS",
+  "semantic": {
+    "kind": "graph",
+    "elements": [
+      {
+        "id": "shape-flyable",
+        "kind": "interface",
+        "data": {
+          "name": "飞行动物",
+          "attributes": [],
+          "methods": [
+            {
+              "id": "m-fly",
+              "name": "fly",
+              "returnType": "void",
+              "parameters": [],
+              "visibility": "public",
+              "isStatic": false,
+              "isAbstract": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "animal",
+        "kind": "abstract-class",
+        "data": {
+          "name": "动物",
+          "attributes": [
+            {
+              "id": "a-name",
+              "name": "name",
+              "type": "String",
+              "visibility": "protected",
+              "isStatic": false
+            }
+          ],
+          "methods": [
+            {
+              "id": "m-eat",
+              "name": "eat",
+              "returnType": "void",
+              "parameters": [],
+              "visibility": "public",
+              "isStatic": false,
+              "isAbstract": false
+            },
+            {
+              "id": "m-speak",
+              "name": "speak",
+              "returnType": "void",
+              "parameters": [],
+              "visibility": "public",
+              "isStatic": false,
+              "isAbstract": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "bird",
+        "kind": "class",
+        "data": {
+          "name": "鸟",
+          "attributes": [
+            {
+              "id": "a-wings",
+              "name": "wings",
+              "type": "int",
+              "visibility": "private",
+              "isStatic": false
+            }
+          ],
+          "methods": [
+            {
+              "id": "m-speak-2",
+              "name": "speak",
+              "returnType": "void",
+              "parameters": [],
+              "visibility": "public",
+              "isStatic": false,
+              "isAbstract": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "sparrow",
+        "kind": "class",
+        "data": {
+          "name": "麻雀",
+          "attributes": [],
+          "methods": []
+        }
+      }
+    ],
+    "connections": [
+      {
+        "id": "bird-flyable",
+        "kind": "realization",
+        "sourceElementId": "bird",
+        "targetElementId": "shape-flyable",
+        "data": {}
+      },
+      {
+        "id": "bird-animal",
+        "kind": "inheritance",
+        "sourceElementId": "bird",
+        "targetElementId": "animal",
+        "data": {}
+      },
+      {
+        "id": "sparrow-bird",
+        "kind": "inheritance",
+        "sourceElementId": "sparrow",
+        "targetElementId": "bird",
+        "data": {}
+      }
+    ]
+  },
+  "views": {
+    "relational": {
+      "positions": {
+        "shape-flyable": {
+          "x": 218,
+          "y": 32
+        },
+        "animal": {
+          "x": 12,
+          "y": 12
+        },
+        "bird": {
+          "x": 36.333333333333336,
+          "y": 200
+        },
+        "sparrow": {
+          "x": 49.333333333333336,
+          "y": 368
+        }
+      },
+      "viewport": {
+        "zoom": 1.1290322580645162,
+        "x": 81.29032258064515,
+        "y": 46.451612903225794
+      }
+    },
+    "chen": {
+      "positions": {},
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    }
+  },
+  "settings": {
+    "direction": "TB",
+    "snapToGrid": true,
+    "notation": "relational",
+    "chen": {
+      "direction": "LR",
+      "attributeSpread": 1
+    }
+  },
+  "metadata": {
+    "name": "动物类图示例",
+    "createdAt": "2026-09-10T01:04:34.367Z",
+    "updatedAt": "2026-09-10T01:04:34.474Z",
+    "source": "manual"
+  }
+}

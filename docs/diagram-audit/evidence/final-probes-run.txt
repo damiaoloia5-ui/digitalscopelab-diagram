@@ -1,0 +1,47 @@
+{
+  "chenDirectionIdentical": true,
+  "chenDrag": {
+    "viewportAdjusted": true,
+    "box": {
+      "x": 583.739990234375,
+      "y": 362.8399963378906,
+      "width": 54.72003173828125,
+      "height": 29.52001953125
+    },
+    "before": "translate(37 722)",
+    "after": "translate(37 722)"
+  },
+  "classStable": {
+    "bounds": {
+      "minX": -36,
+      "minY": -36,
+      "width": 486,
+      "height": 530
+    },
+    "font": "15px / 24px \"Inter Variable\", Inter, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", system-ui, sans-serif",
+    "exportFont": "16px \"Times New Roman\""
+  },
+  "english": "en-US",
+  "mobile": {
+    "width": 390,
+    "scrollWidth": 390
+  },
+  "architecture": [
+    {
+      "n": 20,
+      "nonContainerOverlaps": 15
+    },
+    {
+      "n": 50,
+      "nonContainerOverlaps": 66
+    },
+    {
+      "n": 100,
+      "nonContainerOverlaps": 145
+    },
+    {
+      "n": 200,
+      "nonContainerOverlaps": 308
+    }
+  ]
+}

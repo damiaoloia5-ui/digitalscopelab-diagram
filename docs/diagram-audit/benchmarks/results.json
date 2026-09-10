@@ -1,0 +1,601 @@
+{
+  "browser": "151.0.7922.10",
+  "investigationOnly": true,
+  "measurements": [
+    {
+      "type": "UML_CLASS",
+      "n": 20,
+      "actualNodes": 20,
+      "edges": 19,
+      "parseMs": 1.900000000372529,
+      "layoutMs": [112.3999999994412, 10.5, 8.799999999813735],
+      "routingMs": 2.2000000001862645,
+      "renderMs": 13.199999999254942,
+      "exportSvgMs": 1.800000000745058,
+      "exportBytes": 31098,
+      "heapUsed": 31009606,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 151.09999999962747
+    },
+    {
+      "type": "UML_CLASS",
+      "n": 50,
+      "actualNodes": 50,
+      "edges": 49,
+      "parseMs": 0.5,
+      "layoutMs": [17.09999999962747, 12.200000000186265, 11.299999999813735],
+      "routingMs": 4.900000000372529,
+      "renderMs": 19.299999999813735,
+      "exportSvgMs": 6.7999999998137355,
+      "exportBytes": 76863,
+      "heapUsed": 37331281,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 72.3999999994412
+    },
+    {
+      "type": "UML_CLASS",
+      "n": 100,
+      "actualNodes": 100,
+      "edges": 99,
+      "parseMs": 0.7000000001862645,
+      "layoutMs": [25.09999999962747, 17, 19.100000000558794],
+      "routingMs": 14.900000000372529,
+      "renderMs": 52.90000000037253,
+      "exportSvgMs": 15.099999999627471,
+      "exportBytes": 153813,
+      "heapUsed": 44425665,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 145.70000000018626
+    },
+    {
+      "type": "UML_CLASS",
+      "n": 200,
+      "actualNodes": 200,
+      "edges": 199,
+      "parseMs": 1.2000000001862645,
+      "layoutMs": [29.59999999962747, 26.100000000558794, 25.399999999441206],
+      "routingMs": 54.09999999962747,
+      "renderMs": 164.90000000037253,
+      "exportSvgMs": 52.700000000186265,
+      "exportBytes": 309348,
+      "heapUsed": 63676239,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 355.40000000037253
+    },
+    {
+      "type": "FLOWCHART",
+      "n": 20,
+      "actualNodes": 20,
+      "edges": 19,
+      "parseMs": 0.5,
+      "layoutMs": [42.10000000055879, 11.200000000186265, 6.8999999994412065],
+      "routingMs": 0.40000000037252903,
+      "renderMs": 10.299999999813735,
+      "exportSvgMs": 0.7999999998137355,
+      "exportBytes": 22703,
+      "heapUsed": 57084264,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 72.40000000037253
+    },
+    {
+      "type": "FLOWCHART",
+      "n": 50,
+      "actualNodes": 50,
+      "edges": 49,
+      "parseMs": 0.19999999925494194,
+      "layoutMs": [25, 21.200000000186265, 14.5],
+      "routingMs": 0.5,
+      "renderMs": 12.599999999627471,
+      "exportSvgMs": 1.1000000005587935,
+      "exportBytes": 54623,
+      "heapUsed": 52160648,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 75.5
+    },
+    {
+      "type": "FLOWCHART",
+      "n": 100,
+      "actualNodes": 100,
+      "edges": 99,
+      "parseMs": 0.20000000018626451,
+      "layoutMs": [15.400000000372529, 13.200000000186265, 15.299999999813735],
+      "routingMs": 1.599999999627471,
+      "renderMs": 15.600000000558794,
+      "exportSvgMs": 2.7000000001862645,
+      "exportBytes": 108009,
+      "heapUsed": 62627943,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 64.5
+    },
+    {
+      "type": "FLOWCHART",
+      "n": 200,
+      "actualNodes": 200,
+      "edges": 199,
+      "parseMs": 0.2999999998137355,
+      "layoutMs": [26, 23.299999999813735, 24.09999999962747],
+      "routingMs": 5.8999999994412065,
+      "renderMs": 44.59999999962747,
+      "exportSvgMs": 7.900000000372529,
+      "exportBytes": 219230,
+      "heapUsed": 76687763,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 133.69999999925494
+    },
+    {
+      "type": "DFD",
+      "n": 20,
+      "actualNodes": 20,
+      "edges": 19,
+      "parseMs": null,
+      "layoutMs": [28.90000000037253, 10.899999999441206, 7.2000000001862645],
+      "routingMs": 3.2000000001862645,
+      "renderMs": 26,
+      "exportSvgMs": 1.5,
+      "exportBytes": 28338,
+      "heapUsed": 53410693,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 78
+    },
+    {
+      "type": "DFD",
+      "n": 50,
+      "actualNodes": 50,
+      "edges": 49,
+      "parseMs": null,
+      "layoutMs": [13.5, 9.599999999627471, 10.299999999813735],
+      "routingMs": 2.699999999254942,
+      "renderMs": 49.200000000186265,
+      "exportSvgMs": 2.3999999994412065,
+      "exportBytes": 70703,
+      "heapUsed": 57919159,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 88.09999999962747
+    },
+    {
+      "type": "DFD",
+      "n": 100,
+      "actualNodes": 100,
+      "edges": 99,
+      "parseMs": null,
+      "layoutMs": [14.400000000372529, 14.699999999254942, 14.900000000372529],
+      "routingMs": 7.400000000372529,
+      "renderMs": 26.200000000186265,
+      "exportSvgMs": 7.6000000005587935,
+      "exportBytes": 141782,
+      "heapUsed": 59352706,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 85.8999999994412
+    },
+    {
+      "type": "DFD",
+      "n": 200,
+      "actualNodes": 200,
+      "edges": 199,
+      "parseMs": null,
+      "layoutMs": [25.700000000186265, 23.399999999441206, 24.700000000186265],
+      "routingMs": 25.800000000745058,
+      "renderMs": 81.20000000018626,
+      "exportSvgMs": 30.09999999962747,
+      "exportBytes": 297622,
+      "heapUsed": 58605267,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 212.70000000018626
+    },
+    {
+      "type": "ARCHITECTURE",
+      "n": 20,
+      "actualNodes": 22,
+      "edges": 19,
+      "parseMs": null,
+      "layoutMs": [32.299999999813735, 11.300000000745058, 7.7999999998137355],
+      "routingMs": 1.8999999994412065,
+      "renderMs": 11,
+      "exportSvgMs": 2.1000000005587935,
+      "exportBytes": 22656,
+      "heapUsed": 59947829,
+      "nodeOverlapPairs": 15,
+      "elapsedMs": 66.6000000005588
+    },
+    {
+      "type": "ARCHITECTURE",
+      "n": 50,
+      "actualNodes": 55,
+      "edges": 49,
+      "parseMs": null,
+      "layoutMs": [32.40000000037253, 22.09999999962747, 11.400000000372529],
+      "routingMs": 1.400000000372529,
+      "renderMs": 14.300000000745058,
+      "exportSvgMs": 1.699999999254942,
+      "exportBytes": 55120,
+      "heapUsed": 53993323,
+      "nodeOverlapPairs": 66,
+      "elapsedMs": 83.79999999981374
+    },
+    {
+      "type": "ARCHITECTURE",
+      "n": 100,
+      "actualNodes": 110,
+      "edges": 99,
+      "parseMs": null,
+      "layoutMs": [16.899999999441206, 16, 18.299999999813735],
+      "routingMs": 2.7000000001862645,
+      "renderMs": 18.600000000558794,
+      "exportSvgMs": 3.599999999627471,
+      "exportBytes": 109708,
+      "heapUsed": 63800516,
+      "nodeOverlapPairs": 145,
+      "elapsedMs": 76.69999999925494
+    },
+    {
+      "type": "ARCHITECTURE",
+      "n": 200,
+      "actualNodes": 220,
+      "edges": 199,
+      "parseMs": null,
+      "layoutMs": [27.799999999813735, 25.200000000186265, 26],
+      "routingMs": 8.299999999813735,
+      "renderMs": 63.40000000037253,
+      "exportSvgMs": 11.599999999627471,
+      "exportBytes": 219414,
+      "heapUsed": 69273464,
+      "nodeOverlapPairs": 308,
+      "elapsedMs": 163.59999999962747
+    },
+    {
+      "type": "FUNCTIONAL_MODULE",
+      "n": 20,
+      "actualNodes": 20,
+      "edges": 19,
+      "parseMs": null,
+      "layoutMs": [29.899999999441206, 12, 7.5],
+      "routingMs": 1.900000000372529,
+      "renderMs": 10.799999999813735,
+      "exportSvgMs": 1.900000000372529,
+      "exportBytes": 22491,
+      "heapUsed": 66998797,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 64.09999999962747
+    },
+    {
+      "type": "FUNCTIONAL_MODULE",
+      "n": 50,
+      "actualNodes": 50,
+      "edges": 49,
+      "parseMs": null,
+      "layoutMs": [14.799999999813735, 12.5, 16.700000000186265],
+      "routingMs": 1.7000000001862645,
+      "renderMs": 10.700000000186265,
+      "exportSvgMs": 2.1000000005587935,
+      "exportBytes": 56082,
+      "heapUsed": 66432314,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 58.90000000037253
+    },
+    {
+      "type": "FUNCTIONAL_MODULE",
+      "n": 100,
+      "actualNodes": 100,
+      "edges": 99,
+      "parseMs": null,
+      "layoutMs": [25, 28.90000000037253, 16.799999999813735],
+      "routingMs": 3.599999999627471,
+      "renderMs": 22.09999999962747,
+      "exportSvgMs": 4.599999999627471,
+      "exportBytes": 112061,
+      "heapUsed": 76097863,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 101.70000000018626
+    },
+    {
+      "type": "FUNCTIONAL_MODULE",
+      "n": 200,
+      "actualNodes": 200,
+      "edges": 199,
+      "parseMs": null,
+      "layoutMs": [26, 24.799999999813735, 24.40000000037253],
+      "routingMs": 13.799999999813735,
+      "renderMs": 47.09999999962747,
+      "exportSvgMs": 15.099999999627471,
+      "exportBytes": 225090,
+      "heapUsed": 77350815,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 152.69999999925494
+    },
+    {
+      "type": "UML_ACTIVITY",
+      "n": 20,
+      "actualNodes": 20,
+      "edges": 19,
+      "parseMs": null,
+      "layoutMs": [28.699999999254942, 11.100000000558794, 9.700000000186265],
+      "routingMs": 3.3999999994412065,
+      "renderMs": 24.40000000037253,
+      "exportSvgMs": 1.099999999627471,
+      "exportBytes": 23542,
+      "heapUsed": 76310418,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 78.5
+    },
+    {
+      "type": "UML_ACTIVITY",
+      "n": 50,
+      "actualNodes": 50,
+      "edges": 49,
+      "parseMs": null,
+      "layoutMs": [18.700000000186265, 15.399999999441206, 13.800000000745058],
+      "routingMs": 2.3999999994412065,
+      "renderMs": 10.399999999441206,
+      "exportSvgMs": 2.5,
+      "exportBytes": 58386,
+      "heapUsed": 61255303,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 63.5
+    },
+    {
+      "type": "UML_ACTIVITY",
+      "n": 100,
+      "actualNodes": 100,
+      "edges": 99,
+      "parseMs": null,
+      "layoutMs": [23.40000000037253, 22.299999999813735, 19.899999999441206],
+      "routingMs": 6.2000000001862645,
+      "renderMs": 21.40000000037253,
+      "exportSvgMs": 7.699999999254942,
+      "exportBytes": 116785,
+      "heapUsed": 56449750,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 101.40000000037253
+    },
+    {
+      "type": "UML_ACTIVITY",
+      "n": 200,
+      "actualNodes": 200,
+      "edges": 199,
+      "parseMs": null,
+      "layoutMs": [34.5, 29.59999999962747, 32.700000000186265],
+      "routingMs": 23.299999999813735,
+      "renderMs": 60.89999999944121,
+      "exportSvgMs": 27.5,
+      "exportBytes": 235634,
+      "heapUsed": 60435786,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 209.79999999981374
+    },
+    {
+      "type": "UML_USE_CASE",
+      "n": 20,
+      "actualNodes": 20,
+      "edges": 19,
+      "parseMs": null,
+      "layoutMs": [28.59999999962747, 10.799999999813735, 7],
+      "routingMs": 3.2000000001862645,
+      "renderMs": 18.199999999254942,
+      "exportSvgMs": 2.1000000005587935,
+      "exportBytes": 21711,
+      "heapUsed": 59520112,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 70.09999999962747
+    },
+    {
+      "type": "UML_USE_CASE",
+      "n": 50,
+      "actualNodes": 50,
+      "edges": 49,
+      "parseMs": null,
+      "layoutMs": [22.799999999813735, 16.40000000037253, 16.700000000186265],
+      "routingMs": 2.699999999254942,
+      "renderMs": 10.399999999441206,
+      "exportSvgMs": 2.300000000745058,
+      "exportBytes": 53483,
+      "heapUsed": 54461695,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 71.59999999962747
+    },
+    {
+      "type": "UML_USE_CASE",
+      "n": 100,
+      "actualNodes": 100,
+      "edges": 99,
+      "parseMs": null,
+      "layoutMs": [15.399999999441206, 14.5, 16.600000000558794],
+      "routingMs": 6.099999999627471,
+      "renderMs": 21.800000000745058,
+      "exportSvgMs": 7.199999999254942,
+      "exportBytes": 106223,
+      "heapUsed": 61598362,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 81.8999999994412
+    },
+    {
+      "type": "UML_USE_CASE",
+      "n": 200,
+      "actualNodes": 200,
+      "edges": 199,
+      "parseMs": null,
+      "layoutMs": [25.09999999962747, 25.299999999813735, 24],
+      "routingMs": 24.5,
+      "renderMs": 67.20000000018626,
+      "exportSvgMs": 26.5,
+      "exportBytes": 213971,
+      "heapUsed": 61501441,
+      "nodeOverlapPairs": 0,
+      "elapsedMs": 194.29999999981374
+    },
+    {
+      "type": "ER",
+      "n": 20,
+      "parseMs": 0.40000000037252903,
+      "relationalLayoutMs": 26.700000000186265,
+      "chenLayoutMs": 15.700000000186265,
+      "chenElements": 98,
+      "exportSvgMs": 1.099999999627471,
+      "exportBytes": 30698,
+      "heapUsed": 81436601
+    },
+    {
+      "type": "ER",
+      "n": 50,
+      "parseMs": 0.5,
+      "relationalLayoutMs": 13.199999999254942,
+      "chenLayoutMs": 22.299999999813735,
+      "chenElements": 248,
+      "exportSvgMs": 2.6000000005587935,
+      "exportBytes": 77709,
+      "heapUsed": 81436601
+    },
+    {
+      "type": "ER",
+      "n": 100,
+      "parseMs": 2.599999999627471,
+      "relationalLayoutMs": 35.90000000037253,
+      "chenLayoutMs": 31.899999999441206,
+      "chenElements": 498,
+      "exportSvgMs": 9.799999999813735,
+      "exportBytes": 156359,
+      "heapUsed": 62901560
+    },
+    {
+      "type": "ER",
+      "n": 200,
+      "parseMs": 1.5,
+      "relationalLayoutMs": 26.59999999962747,
+      "chenLayoutMs": 42.799999999813735,
+      "chenElements": 998,
+      "exportSvgMs": 17.5,
+      "exportBytes": 313759,
+      "heapUsed": 77949214
+    }
+  ],
+  "regressions": [
+    {
+      "id": "SEQ-STATE",
+      "expected": 4,
+      "pureLayoutPositions": 4,
+      "storePositions": 0,
+      "transforms": ["translate(0 40)", "translate(0 40)", "translate(0 40)", "translate(0 40)"]
+    },
+    {
+      "id": "ORTHOGONAL",
+      "nearAligned": {
+        "points": [
+          {
+            "x": 75,
+            "y": 56
+          },
+          {
+            "x": 80,
+            "y": 200
+          }
+        ],
+        "diagonal": true
+      },
+      "parallel": {
+        "points": [
+          {
+            "x": 150,
+            "y": 28,
+            "dx": 1,
+            "dy": 0
+          },
+          {
+            "x": 192,
+            "y": 28
+          },
+          {
+            "x": 192,
+            "y": 228
+          },
+          {
+            "x": 234,
+            "y": 228
+          },
+          {
+            "x": 240,
+            "y": 228,
+            "dx": -1,
+            "dy": 0
+          }
+        ],
+        "diagonal": false
+      },
+      "highParallel": {
+        "points": [
+          {
+            "x": 255,
+            "y": 56
+          },
+          {
+            "x": 255,
+            "y": 200
+          }
+        ],
+        "node": {
+          "x": 0,
+          "y": 0,
+          "width": 150,
+          "height": 56
+        },
+        "sourceEndpointOutside": true
+      }
+    },
+    {
+      "id": "SEQ-SIZE",
+      "fixture": "sequence-long.txt",
+      "injectedPositions": true,
+      "positions": {
+        "seq-超长中文参与者名称用于验证头盒的宽度是否能够正确参与布局算法": {
+          "x": -109,
+          "y": 40
+        },
+        "seq-AnotherVeryLongParticipantNameThatMustRemainReadable": {
+          "x": -86.19999999999999,
+          "y": 40
+        }
+      },
+      "nodes": [
+        {
+          "id": "seq-超长中文参与者名称用于验证头盒的宽度是否能够正确参与布局算法",
+          "rect": {
+            "x": 420.4834899902344,
+            "y": 394.90423583984375,
+            "width": 313.6293029785156,
+            "height": 34.233245849609375,
+            "top": 394.90423583984375,
+            "right": 734.11279296875,
+            "bottom": 429.1374816894531,
+            "left": 420.4834899902344
+          },
+          "texts": [
+            {
+              "text": "超长中文参与者名称用于验证头盒的宽度是否能够正确参与布局算法",
+              "font": "15px / 24px \"Inter Variable\", Inter, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", system-ui, sans-serif",
+              "declared": "600 13px system-ui, sans-serif"
+            }
+          ]
+        },
+        {
+          "id": "seq-AnotherVeryLongParticipantNameThatMustRemainReadable",
+          "rect": {
+            "x": 435.1818542480469,
+            "y": 394.90423583984375,
+            "width": 529.205078125,
+            "height": 34.233245849609375,
+            "top": 394.90423583984375,
+            "right": 964.3869323730469,
+            "bottom": 429.1374816894531,
+            "left": 435.1818542480469
+          },
+          "texts": [
+            {
+              "text": "AnotherVeryLongParticipantNameThatMustRemainReadable",
+              "font": "15px / 24px \"Inter Variable\", Inter, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", system-ui, sans-serif",
+              "declared": "600 13px system-ui, sans-serif"
+            }
+          ]
+        }
+      ],
+      "overlap": true
+    }
+  ]
+}
