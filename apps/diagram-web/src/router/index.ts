@@ -3,6 +3,7 @@ import { createRouter, createWebHistory, type RouteMeta } from 'vue-router'
 
 import { installRouteProgress } from '@digitalscopelab/ui'
 
+import { publicConfig } from '@/config'
 import { currentDictionary, locale } from '@/locales'
 import type { LocaleSchema } from '@/locales/zh-CN'
 
@@ -113,15 +114,67 @@ declare module 'vue-router' {
 
 /** 页面标题与描述动态注入（SEO 基础，SPA 无 SSR 方案）；Phase 8B 起词典驱动 */
 router.afterEach((to) => {
-  applyPageMeta(to.meta)
+  applyPageMeta(to.meta, to.path)
 })
 
 // 语言切换时刷新文档元信息（Phase 8B）
 watch(locale, () => {
-  applyPageMeta(router.currentRoute.value.meta)
+  applyPageMeta(router.currentRoute.value.meta, router.currentRoute.value.path)
 })
 
-function applyPageMeta(meta: RouteMeta): void {
+/**
+ * 站点绝对地址（canonical/OG/JSON-LD）—— Phase 6.8 staging 清理（D-1）：
+ * 由 VITE_SITE_URL / 运行时 config.js 提供（ADR-018 同一工件 + 环境覆盖），
+ * 不再硬编码生产域名；Staging 构建注入 staging 域名即可。
+ */
+const SITE_ORIGIN = publicConfig.siteUrl
+
+/** 非工具页（首页/项目/账户）不输出 WebApplication JSON-LD */
+const NON_TOOL_PAGES = new Set<NonNullable<RouteMeta['page']>>([
+  'home',
+  'projects',
+  'projectDetail',
+  'account',
+])
+
+function upsertMeta(selector: string, create: () => HTMLMetaElement): HTMLMetaElement {
+  const existing = document.querySelector<HTMLMetaElement>(selector)
+  if (existing !== null) return existing
+  const element = create()
+  document.head.appendChild(element)
+  return element
+}
+
+function upsertLink(rel: string, href: string): void {
+  const existing = document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`)
+  if (existing !== null) {
+    existing.href = href
+    return
+  }
+  const link = document.createElement('link')
+  link.rel = rel
+  link.href = href
+  document.head.appendChild(link)
+}
+
+function upsertJsonLd(id: string, data: object | null): void {
+  document.querySelector(`script[data-seo="${id}"]`)?.remove()
+  if (data === null) return
+  const script = document.createElement('script')
+  script.type = 'application/ld+json'
+  script.dataset.seo = id
+  script.textContent = JSON.stringify(data).replace(/</g, '<')
+  document.head.appendChild(script)
+}
+
+/**
+ * Phase 6.4.1：SPA 侧 SEO 元数据补全。
+ * 每路由注入 title/description + og:title/og:description/og:type/og:site_name
+ * + canonical（含 /editor/ 基路径）；工具页追加 WebApplication JSON-LD。
+ * 说明：社交爬虫多数不执行 JS——静态兜底标签在 index.html（构建模板）；
+ * 本层保证执行 JS 的环境（浏览器/部分爬虫/书签）看到正确社交卡。
+ */
+function applyPageMeta(meta: RouteMeta, path: string): void {
   const dict = currentDictionary()
   if (meta.notFound === true) {
     document.title = dict.notFound.title
@@ -134,14 +187,61 @@ function applyPageMeta(meta: RouteMeta): void {
 
   const description = 'description' in section ? section.description : undefined
   if (description !== undefined) {
-    let element = document.querySelector<HTMLMetaElement>('meta[name="description"]')
-    if (element === null) {
-      element = document.createElement('meta')
+    upsertMeta('meta[name="description"]', () => {
+      const element = document.createElement('meta')
       element.name = 'description'
-      document.head.appendChild(element)
-    }
-    element.content = description
+      return element
+    }).content = description
   }
+
+  const canonicalUrl = `${SITE_ORIGIN}/editor${path === '/' ? '/' : path}`
+  upsertLink('canonical', canonicalUrl)
+  upsertMeta('meta[property="og:title"]', () => {
+    const element = document.createElement('meta')
+    element.setAttribute('property', 'og:title')
+    return element
+  }).content = section.title
+  if (description !== undefined) {
+    upsertMeta('meta[property="og:description"]', () => {
+      const element = document.createElement('meta')
+      element.setAttribute('property', 'og:description')
+      return element
+    }).content = description
+  }
+  upsertMeta('meta[property="og:type"]', () => {
+    const element = document.createElement('meta')
+    element.setAttribute('property', 'og:type')
+    return element
+  }).content = 'website'
+  upsertMeta('meta[property="og:url"]', () => {
+    const element = document.createElement('meta')
+    element.setAttribute('property', 'og:url')
+    return element
+  }).content = canonicalUrl
+  upsertMeta('meta[property="og:site_name"]', () => {
+    const element = document.createElement('meta')
+    element.setAttribute('property', 'og:site_name')
+    return element
+  }).content = 'DigitalScope Diagram'
+
+  // 工具页 WebApplication 结构化数据（生成/编辑/导出能力如实描述）
+  const isToolPage = meta.page !== undefined && !NON_TOOL_PAGES.has(meta.page)
+  upsertJsonLd(
+    'webapp',
+    isToolPage
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'WebApplication',
+          name: section.title,
+          url: canonicalUrl,
+          applicationCategory: 'DeveloperApplication',
+          operatingSystem: 'Web',
+          inLanguage: locale.value === 'en-US' ? 'en-US' : 'zh-CN',
+          ...(description !== undefined ? { description } : {}),
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        }
+      : null,
+  )
 }
 
 export default router

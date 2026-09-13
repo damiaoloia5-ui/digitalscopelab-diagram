@@ -16,6 +16,7 @@ import { DsButton } from '@digitalscopelab/ui'
 import LoginDialog from '@/components/LoginDialog.vue'
 import SaveToCloudDialog from '@/components/SaveToCloudDialog.vue'
 import GraphCanvas from './GraphCanvas.vue'
+import ShortcutsHelp from '@/components/common/ShortcutsHelp.vue'
 import GraphInspector from './GraphInspector.vue'
 import { provideGraphEditor, useGraphEditorContext } from '@/composables/graph-editor-context'
 import { GRAPH_TYPE_PREFIX, useGraphTypeLabel } from '@/composables/graph-type-label'
@@ -32,7 +33,18 @@ import {
 import { useUserStore } from '@/stores/user'
 import DiagramLayout from '@/layouts/DiagramLayout.vue'
 
-const props = defineProps<{ diagramType: Exclude<GraphDiagramType, 'UML_SEQUENCE'> }>()
+export interface ShellExample {
+  id: string
+  /** 已本地化的展示标签（由页面传入，Shell 不感知词典结构） */
+  label: string
+  source: string
+}
+
+const props = defineProps<{
+  diagramType: Exclude<GraphDiagramType, 'UML_SEQUENCE'>
+  /** Phase 6.4.3 示例库：可选——传入即在源面板渲染示例下拉 */
+  examples?: readonly ShellExample[]
+}>()
 
 const editor = useGraphEditorContext()
 // 向子组件（画布/检查器）注入同一 store 实例
@@ -75,6 +87,13 @@ const exportError = ref<string | null>(null)
 let exportErrorTimer = 0
 const fileInput = ref<HTMLInputElement | null>(null)
 const canvasRef = ref<InstanceType<typeof GraphCanvas> | null>(null)
+
+/** Phase 6.6.2 移动端（≤760px）：更多面板 / 源输入面板开关（桌面端不生效） */
+const mobileMoreOpen = ref(false)
+const mobilePanelOpen = ref(false)
+
+/** Phase 6.6.3（C2）：palette 工具栏轨道折叠（桌面生效；移动端随「更多」显示） */
+const paletteCollapsed = ref(false)
 
 const panelCollapsed = ref(false)
 const draftTime = computed(() => {
@@ -125,6 +144,12 @@ function generate(): void {
 
 function fillSampleSource(): void {
   editor.source = config.value.sampleSource
+}
+
+/** Phase 6.4.3：载入示例库条目并立即生成（与「填充示例源」一致的一步式体验） */
+function loadExample(example: ShellExample): void {
+  editor.source = example.source
+  generate()
 }
 
 function startBlank(): void {
@@ -218,12 +243,12 @@ function handleExportSvg(): void {
   })
 }
 
-async function handleExportPng(): Promise<void> {
+async function handleExportPng(options?: { transparent?: boolean; scale?: number }): Promise<void> {
   const svgText = currentSvgText()
   const document_ = editor.document
   if (svgText === null || document_ === null) return
   try {
-    await downloadPng(svgText, exportFilename(document_.metadata.name, 'png'))
+    await downloadPng(svgText, exportFilename(document_.metadata.name, 'png'), options)
   } catch (error) {
     showExportError(error instanceof Error ? error.message : t.value.errors.pngExportFailed)
     return
@@ -361,7 +386,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 
 <template>
   <DiagramLayout full-bleed>
-    <div class="workbench" :class="{ 'workbench--collapsed': panelCollapsed }">
+    <div
+      class="workbench"
+      :class="{
+        'workbench--collapsed': panelCollapsed,
+        'workbench--mobile-panel': mobilePanelOpen,
+      }"
+    >
       <!-- 左：源文本 -->
       <aside class="workbench__panel">
         <header class="workbench__panel-head">
@@ -413,19 +444,28 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
             class="workbench__file-input"
             @change="onImportFile"
           />
-          <DsButton
-            :disabled="editor.source.trim().length === 0 || editor.generating"
-            @click="generate"
-          >
-            {{
-              editor.generating
-                ? t.editor.generating
-                : t.editor.generate.replace('{title}', configTitle)
-            }}
-          </DsButton>
           <DsButton variant="ghost" size="sm" @click="fillSampleSource">
             {{ t.editor.fillSampleSource }}
           </DsButton>
+          <select
+            v-if="props.examples !== undefined && props.examples.length > 0"
+            class="toolbar__examples"
+            :aria-label="t.editor.examplesLabel"
+            :title="t.editor.examplesLabel"
+            @change="
+              (event) => {
+                const item = props.examples?.find(
+                  (e) => e.id === (event.target as HTMLSelectElement).value,
+                )
+                if (item !== undefined) loadExample(item)
+              }
+            "
+          >
+            <option value="" disabled selected>{{ t.editor.examplesLabel }}</option>
+            <option v-for="example in props.examples" :key="example.id" :value="example.id">
+              {{ example.label }}
+            </option>
+          </select>
           <DsButton variant="ghost" size="sm" @click="startBlank">{{
             t.editor.blankCanvas
           }}</DsButton>
@@ -454,134 +494,236 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
         </div>
       </aside>
 
-      <!-- 中：工具栏 + 调色板 + 画布 -->
+      <!-- 中：工具栏（三级层次）+ 调色板 + 画布 -->
       <main class="workbench__main">
-        <header class="toolbar">
-          <div class="toolbar__group">
-            <button type="button" :disabled="!editor.canUndo" @click="editor.undo()">
-              {{ t.editor.undo }}
-            </button>
-            <button type="button" :disabled="!editor.canRedo" @click="editor.redo()">
-              {{ t.editor.redo }}
-            </button>
-          </div>
-          <div class="toolbar__group">
-            <button
-              type="button"
-              :disabled="!editor.hasResult || editor.layoutRunning"
-              @click="editor.applyAutoLayout()"
-            >
-              {{ editor.layoutRunning ? t.editor.layoutRunning : t.editor.autoLayout }}
-            </button>
-            <button type="button" :disabled="!editor.hasResult" @click="editor.fitView()">
-              {{ t.editor.fitCanvas }}
-            </button>
-            <button type="button" :disabled="!editor.hasResult" @click="editor.resetView()">
-              {{ t.editor.resetView }}
-            </button>
-            <button
-              type="button"
-              @click="
-                editor.setDirection(editor.document?.settings.direction === 'LR' ? 'TB' : 'LR')
+        <header
+          class="toolbar"
+          :class="{ 'toolbar--more-open': mobileMoreOpen }"
+          role="toolbar"
+          :aria-label="configTitle"
+        >
+          <!-- L1 · 唯一强主操作：生成 -->
+          <button
+            type="button"
+            class="toolbar__generate"
+            :disabled="editor.source.trim().length === 0 || editor.generating"
+            @click="generate"
+          >
+            {{
+              editor.generating
+                ? t.editor.generating
+                : t.editor.generate.replace('{title}', configTitle)
+            }}
+          </button>
+
+          <span class="toolbar__sep" aria-hidden="true" />
+
+          <!-- 移动端首层（≤760px 可见）：示例 / 输入面板 / 更多 -->
+          <div class="toolbar__mobile-actions">
+            <select
+              v-if="props.examples !== undefined && props.examples.length > 0"
+              class="toolbar__examples"
+              :aria-label="t.editor.examplesLabel"
+              :title="t.editor.examplesLabel"
+              @change="
+                (event) => {
+                  const item = props.examples?.find(
+                    (e) => e.id === (event.target as HTMLSelectElement).value,
+                  )
+                  if (item !== undefined) loadExample(item)
+                }
               "
             >
-              {{
-                editor.document?.settings.direction === 'LR'
-                  ? t.editor.directionHorizontal
-                  : t.editor.directionVertical
-              }}
-            </button>
-            <label class="toolbar__check">
-              <input
-                type="checkbox"
-                :checked="editor.document?.settings.snapToGrid ?? true"
-                @change="editor.setSnapToGrid(eventChecked($event))"
-              />
-              {{ t.editor.snapToGrid }}
-            </label>
-          </div>
-          <div v-if="editor.hasResult" class="toolbar__group">
-            <button type="button" @click="handleExportPng">{{ t.editor.exportPng }}</button>
-            <button type="button" @click="handleExportSvg">{{ t.editor.exportSvg }}</button>
-            <button type="button" @click="handleExportJson">{{ t.editor.exportJson }}</button>
-            <span v-if="exportError !== null" class="toolbar__export-error" role="alert">{{
-              exportError
-            }}</span>
-          </div>
-          <div class="toolbar__meta">
-            <span
-              v-if="editor.document !== null"
-              class="toolbar__name"
-              :title="t.editor.renameHint"
-            >
-              <input
-                class="toolbar__name-input"
-                :value="editor.document.metadata.name"
-                @change="editor.renameDocument(eventValue($event))"
-              />
-            </span>
-            <select
-              v-if="diagramType === 'DFD' && editor.document !== null"
-              class="toolbar__dfd-level"
-              :title="t.editor.dfdLevel"
-              :value="editor.document.metadata.dfdLevel ?? 0"
-              @change="setDfdLevel($event)"
-            >
-              <option :value="0">Context / Level 0</option>
-              <option :value="1">Level 1</option>
-              <option :value="2">Level 2</option>
+              <option value="" disabled selected>{{ t.editor.examplesLabel }}</option>
+              <option v-for="example in props.examples" :key="example.id" :value="example.id">
+                {{ example.label }}
+              </option>
             </select>
-            <span class="toolbar__count">{{
-              t.editor.countSummary
-                .replace('{elements}', String(editor.elementCount))
-                .replace('{connections}', String(editor.connectionCount))
-            }}</span>
+            <button
+              type="button"
+              class="toolbar__mobile-toggle"
+              :class="{ 'is-active': mobilePanelOpen }"
+              :aria-expanded="mobilePanelOpen"
+              @click="mobilePanelOpen = !mobilePanelOpen"
+            >
+              {{ t.editor.inputPanelLabel }}
+            </button>
+            <button
+              type="button"
+              class="toolbar__mobile-toggle"
+              :class="{ 'is-active': mobileMoreOpen }"
+              :aria-expanded="mobileMoreOpen"
+              @click="mobileMoreOpen = !mobileMoreOpen"
+            >
+              {{ t.editor.moreLabel }} ▾
+            </button>
           </div>
+
+          <!-- L2/L3 与元信息：桌面直接展开；移动端折叠进「更多」 -->
+          <div class="toolbar__more">
+            <div class="toolbar__group">
+              <button type="button" :disabled="!editor.canUndo" @click="editor.undo()">
+                {{ t.editor.undo }}
+              </button>
+              <button type="button" :disabled="!editor.canRedo" @click="editor.redo()">
+                {{ t.editor.redo }}
+              </button>
+            </div>
+            <span class="toolbar__sep" aria-hidden="true" />
+            <div class="toolbar__group">
+              <button
+                type="button"
+                :disabled="!editor.hasResult || editor.layoutRunning"
+                @click="editor.applyAutoLayout()"
+              >
+                {{ editor.layoutRunning ? t.editor.layoutRunning : t.editor.autoLayout }}
+              </button>
+              <button type="button" :disabled="!editor.hasResult" @click="editor.fitView()">
+                {{ t.editor.fitCanvas }}
+              </button>
+              <button type="button" :disabled="!editor.hasResult" @click="editor.resetView()">
+                {{ t.editor.resetView }}
+              </button>
+              <button
+                type="button"
+                @click="
+                  editor.setDirection(editor.document?.settings.direction === 'LR' ? 'TB' : 'LR')
+                "
+              >
+                {{
+                  editor.document?.settings.direction === 'LR'
+                    ? t.editor.directionHorizontal
+                    : t.editor.directionVertical
+                }}
+              </button>
+              <label class="toolbar__check">
+                <input
+                  type="checkbox"
+                  :checked="editor.document?.settings.snapToGrid ?? true"
+                  @change="editor.setSnapToGrid(eventChecked($event))"
+                />
+                {{ t.editor.snapToGrid }}
+              </label>
+            </div>
+            <span class="toolbar__sep" aria-hidden="true" />
+            <div v-if="editor.hasResult" class="toolbar__group toolbar__group--quiet">
+              <button type="button" class="toolbar__quiet" @click="handleExportPng()">
+                {{ t.editor.exportPng }}
+              </button>
+              <button
+                type="button"
+                class="toolbar__quiet"
+                @click="handleExportPng({ transparent: true })"
+              >
+                {{ t.editor.exportPngTransparent }}
+              </button>
+              <button type="button" class="toolbar__quiet" @click="handleExportPng({ scale: 3 })">
+                {{ t.editor.exportPng3x }}
+              </button>
+              <button type="button" class="toolbar__quiet" @click="handleExportSvg">
+                {{ t.editor.exportSvg }}
+              </button>
+              <button type="button" class="toolbar__quiet" @click="handleExportJson">
+                {{ t.editor.exportJson }}
+              </button>
+            </div>
+            <div class="toolbar__meta">
+              <ShortcutsHelp />
+              <span
+                v-if="editor.document !== null"
+                class="toolbar__name"
+                :title="t.editor.renameHint"
+              >
+                <input
+                  class="toolbar__name-input"
+                  :value="editor.document.metadata.name"
+                  @change="editor.renameDocument(eventValue($event))"
+                />
+              </span>
+              <select
+                v-if="diagramType === 'DFD' && editor.document !== null"
+                class="toolbar__dfd-level"
+                :title="t.editor.dfdLevel"
+                :value="editor.document.metadata.dfdLevel ?? 0"
+                @change="setDfdLevel($event)"
+              >
+                <option :value="0">Context / Level 0</option>
+                <option :value="1">Level 1</option>
+                <option :value="2">Level 2</option>
+              </select>
+              <span class="toolbar__count">{{
+                t.editor.countSummary
+                  .replace('{elements}', String(editor.elementCount))
+                  .replace('{connections}', String(editor.connectionCount))
+              }}</span>
+            </div>
+          </div>
+          <span v-if="exportError !== null" class="toolbar__export-error" role="alert">{{
+            exportError
+          }}</span>
         </header>
 
         <div v-if="connectionPrompt !== null" class="connection-prompt" role="status">
           {{ connectionPrompt }}
         </div>
 
-        <div class="palette" role="toolbar" :aria-label="t.editor.paletteAria">
-          <button
-            v-for="item in config.palette"
-            :key="item.kind"
-            type="button"
-            class="palette__item"
-            :title="t.editor.addKind.replace('{label}', kindLabel(item.kind, item.label))"
-            @click="onPaletteClick(item.kind)"
+        <!-- Phase 6.6.3（C2）：palette 与全局工具栏分层——
+             palette 成为画布左侧的可折叠工具栏轨道，不再与顶部全局控件抢横向层级 -->
+        <div class="workbench__stage">
+          <div
+            class="palette"
+            :class="{ 'palette--collapsed': paletteCollapsed }"
+            role="toolbar"
+            :aria-label="t.editor.paletteAria"
           >
-            <span class="palette__glyph">{{ item.glyph }}</span>
-            <span class="palette__label">{{ kindLabel(item.kind, item.label) }}</span>
-          </button>
-          <span class="palette__divider" aria-hidden="true"></span>
-          <button
-            v-for="item in config.connectionKinds"
-            :key="`c-${item.kind}`"
-            type="button"
-            class="palette__item"
-            :title="gt.label(`${typePrefix}.connection.${item.kind}`, item.label)"
-            @click="editor.beginConnection(item.kind)"
-          >
-            <span class="palette__glyph">→</span>
-            <span class="palette__label">{{
-              shortLabel(gt.label(`${typePrefix}.connection.${item.kind}`, item.label))
-            }}</span>
-          </button>
-        </div>
-
-        <div class="canvas-host">
-          <div v-if="editor.document === null" class="canvas-empty">
-            <p>
-              {{
-                t.editor.canvasEmptyGenerate
-                  .replace('{source}', configSourceLabel)
-                  .replace('{title}', configTitle)
-              }}
-            </p>
+            <button
+              type="button"
+              class="palette__collapse"
+              :aria-expanded="!paletteCollapsed"
+              :aria-label="t.editor.paletteAria"
+              @click="paletteCollapsed = !paletteCollapsed"
+            >
+              {{ paletteCollapsed ? '»' : '«' }}
+            </button>
+            <button
+              v-for="item in config.palette"
+              :key="item.kind"
+              type="button"
+              class="palette__item"
+              :title="t.editor.addKind.replace('{label}', kindLabel(item.kind, item.label))"
+              @click="onPaletteClick(item.kind)"
+            >
+              <span class="palette__glyph">{{ item.glyph }}</span>
+              <span class="palette__label">{{ kindLabel(item.kind, item.label) }}</span>
+            </button>
+            <span class="palette__divider" aria-hidden="true"></span>
+            <button
+              v-for="item in config.connectionKinds"
+              :key="`c-${item.kind}`"
+              type="button"
+              class="palette__item"
+              :title="gt.label(`${typePrefix}.connection.${item.kind}`, item.label)"
+              @click="editor.beginConnection(item.kind)"
+            >
+              <span class="palette__glyph">→</span>
+              <span class="palette__label">{{
+                shortLabel(gt.label(`${typePrefix}.connection.${item.kind}`, item.label))
+              }}</span>
+            </button>
           </div>
-          <GraphCanvas v-else ref="canvasRef" :diagram-type="diagramType" />
+
+          <div class="canvas-host">
+            <div v-if="editor.document === null" class="canvas-empty">
+              <p>
+                {{
+                  t.editor.canvasEmptyGenerate
+                    .replace('{source}', configSourceLabel)
+                    .replace('{title}', configTitle)
+                }}
+              </p>
+            </div>
+            <GraphCanvas v-else ref="canvasRef" :diagram-type="diagramType" />
+          </div>
         </div>
 
         <footer v-if="editor.hasResult" class="issues-bar">
@@ -754,16 +896,45 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
   padding: 8px 14px;
   border-bottom: 1px solid var(--ds-border, #e2e8f0);
   background: var(--ds-bg, #fff);
   font-size: 12.5px;
 }
+/* Phase 6.6.2 三级操作层次：L1 强主操作（唯一）/ L2 编辑 / L3 工具（弱化）。
+   C3：主按钮圆角/字重与 DsButton 主样式对齐（跨工作台一致） */
+.toolbar__generate {
+  border: none;
+  border-radius: 8px;
+  padding: 5px 16px;
+  background: var(--ds-primary, #2563eb);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.toolbar__generate:hover:not(:disabled) {
+  background: var(--ds-primary-strong, #1d4ed8);
+}
+.toolbar__generate:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.toolbar__sep {
+  width: 1px;
+  align-self: stretch;
+  margin-block: 3px;
+  background: var(--ds-border, #e2e8f0);
+}
 .toolbar__group {
   display: flex;
   gap: 6px;
+}
+.toolbar__group--quiet {
+  gap: 2px;
+  margin-left: 4px;
 }
 .toolbar button {
   border: 1px solid var(--ds-border, #cbd5e1);
@@ -777,6 +948,33 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 .toolbar button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+/* L3 · 工具（导出）：无框弱化样式，悬停浮现 */
+.toolbar__quiet {
+  border: none !important;
+  background: transparent !important;
+  color: var(--ds-text-muted, #64748b) !important;
+  padding: 4px 8px !important;
+}
+.toolbar__quiet:hover:not(:disabled) {
+  color: var(--ds-primary, #2563eb) !important;
+  background: color-mix(in srgb, var(--ds-primary, #2563eb) 7%, transparent) !important;
+  border-radius: 6px;
+}
+/* 桌面端：更多容器透明展开（子项直接参与工具栏 flex） */
+.toolbar__more {
+  display: contents;
+}
+.toolbar__mobile-actions {
+  display: none;
+}
+.toolbar__mobile-toggle {
+  border: 1px solid var(--ds-border, #cbd5e1) !important;
+  background: var(--ds-bg, #fff) !important;
+}
+.toolbar__mobile-toggle.is-active {
+  border-color: var(--ds-primary, #2563eb) !important;
+  color: var(--ds-primary, #2563eb) !important;
 }
 .toolbar__check {
   display: inline-flex;
@@ -820,24 +1018,58 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
   font-size: 12.5px;
 }
 
-.palette {
+/* Phase 6.6.3（C2）：画布舞台——palette 竖向工具栏轨道 + 画布主体 */
+.workbench__stage {
+  flex: 1;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--ds-border, #e2e8f0);
-  background: var(--ds-bg, #fff);
+  min-height: 0;
+  min-width: 0;
 }
-.palette__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+
+.palette {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 96px;
+  padding: 6px;
+  border-right: 1px solid var(--ds-border, #e2e8f0);
+  border-bottom: none;
+  background: var(--ds-bg, #fff);
+  overflow-y: auto;
+}
+.palette--collapsed {
+  width: 46px;
+}
+.palette--collapsed .palette__label {
+  display: none;
+}
+.palette__collapse {
+  align-self: center;
+  margin-bottom: 2px;
+  width: 30px;
+  height: 22px;
   border: 1px solid var(--ds-border, #cbd5e1);
   border-radius: 6px;
   background: var(--ds-bg, #fff);
-  padding: 4px 8px;
+  color: var(--ds-text-muted, #64748b);
+  font-size: 11px;
   cursor: pointer;
-  font-size: 12px;
+}
+.palette__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  padding: 6px 2px;
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
   color: var(--ds-text, #1e293b);
 }
 .palette__item:hover {
@@ -846,12 +1078,14 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 }
 .palette__glyph {
   font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
   color: var(--ds-text-muted, #64748b);
 }
 .palette__divider {
-  width: 1px;
+  height: 1px;
+  width: auto;
+  margin: 4px 2px;
   background: var(--ds-border, #e2e8f0);
-  margin: 2px 4px;
 }
 
 .canvas-host {
@@ -907,5 +1141,112 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
   .workbench :deep(.inspector) {
     display: none;
   }
+}
+
+/* Phase 6.4：移动端单列（面板在上可滚动，画布在下铺满）——
+   修复 390/430 视口下 300px 面板 + 画布最小内容宽导致的横向溢出。
+   Phase 6.6.2：真实移动控制模式——首层仅 生成/示例/输入/更多，
+   源面板默认收起（workbench--mobile-panel 展开），画布成为视觉主体。 */
+@media (max-width: 760px) {
+  .workbench {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(320px, 1fr);
+  }
+  .workbench__panel {
+    display: none;
+  }
+  .workbench--mobile-panel .workbench__panel {
+    display: flex;
+    max-height: 48vh;
+    overflow-y: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--ds-border, #e2e8f0);
+  }
+  .workbench__main {
+    min-width: 0;
+  }
+  .toolbar {
+    gap: 8px;
+  }
+  .toolbar__generate {
+    padding: 5px 12px;
+    font-size: 12.5px;
+  }
+  .toolbar__mobile-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .toolbar__mobile-toggle {
+    padding: 4px 8px !important;
+    font-size: 12px;
+  }
+  .toolbar__more {
+    display: none;
+  }
+  .toolbar--more-open .toolbar__more {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    width: 100%;
+    padding-top: 10px;
+    border-top: 1px dashed var(--ds-border, #e2e8f0);
+  }
+  .toolbar--more-open .toolbar__sep {
+    display: none;
+  }
+  .toolbar--more-open .toolbar__group {
+    flex-wrap: wrap;
+  }
+  .toolbar--more-open .toolbar__meta {
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+  /* palette 随「更多」显示：移动端不再常驻占位，展开时为横向滚动条 */
+  .workbench__stage {
+    flex-direction: column;
+  }
+  .palette {
+    display: none;
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    border-right: none;
+    border-bottom: 1px solid var(--ds-border, #e2e8f0);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 8px 10px;
+  }
+  .toolbar--more-open ~ .workbench__stage .palette {
+    display: flex;
+  }
+  .palette__item {
+    flex: none;
+    flex-direction: row;
+    gap: 5px;
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  .palette__collapse {
+    display: none;
+  }
+  .palette__divider {
+    height: auto;
+    width: 1px;
+    margin: 2px 4px;
+    align-self: stretch;
+  }
+}
+
+/* Phase 6.4.3：示例库下拉（与 ghost 按钮同高同风格） */
+.toolbar__examples {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--ds-border, #d5dbe6);
+  border-radius: 6px;
+  background: transparent;
+  font-size: 12.5px;
+  color: var(--ds-text-secondary, #5b6879);
 }
 </style>

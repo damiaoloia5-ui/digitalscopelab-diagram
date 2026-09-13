@@ -1,5 +1,10 @@
 # 数据库设计
 
+> **ADR-026 拆分后（2026-09-07）**：Diagram 业务库（SQLite）与全部 Prisma schema
+> 已随 api-server 移至 **digitalscopelab-api 仓**。本文保留为拆分前的设计参考；
+> 当前数据库事实见 api 仓 docs/DATABASE.md 与工作区根 DEPLOYMENT_TOPOLOGY.md §6。
+> 本仓（diagram）无服务端数据库——编辑器草稿在浏览器 IndexedDB，云端保存走统一 API。
+
 > SQLite + Prisma（`apps/api-server/prisma/`）。所有模型保持 PostgreSQL / MySQL 迁移友好：
 > 枚举用 String + 应用层常量；JSON 用 TEXT + 边界 zod 校验；无级联删除；时间用 DateTime。
 > **任何结构变更必须走 `prisma migrate dev` 生成 migration，禁止手工改库。**

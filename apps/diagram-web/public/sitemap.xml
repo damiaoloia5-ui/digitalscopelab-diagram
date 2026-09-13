@@ -1,52 +1,55 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Phase 6.7 审计修复：本 sitemap 服务 /editor/*（部署将 diagram-web 静态资源挂在
+     /editor/ 下）；全部 URL 补 /editor 前缀，与 router 的 canonical 口径一致，
+     不再输出会命中根路由 404 的地址。 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://diagram.digitalscopelab.com/</loc>
+    <loc>https://diagram.digitalscopelab.com/editor/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://diagram.digitalscopelab.com/sql-to-er-diagram</loc>
+    <loc>https://diagram.digitalscopelab.com/editor/sql-to-er-diagram</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://diagram.digitalscopelab.com/diagram/uml-class</loc>
+    <loc>https://diagram.digitalscopelab.com/editor/diagram/uml-class</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://diagram.digitalscopelab.com/diagram/uml-use-case</loc>
+    <loc>https://diagram.digitalscopelab.com/editor/diagram/uml-use-case</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://diagram.digitalscopelab.com/diagram/uml-sequence</loc>
+    <loc>https://diagram.digitalscopelab.com/editor/diagram/uml-sequence</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://diagram.digitalscopelab.com/diagram/uml-activity</loc>
+    <loc>https://diagram.digitalscopelab.com/editor/diagram/uml-activity</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://diagram.digitalscopelab.com/diagram/flowchart</loc>
+    <loc>https://diagram.digitalscopelab.com/editor/diagram/flowchart</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://diagram.digitalscopelab.com/diagram/dfd</loc>
+    <loc>https://diagram.digitalscopelab.com/editor/diagram/dfd</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://diagram.digitalscopelab.com/diagram/architecture</loc>
+    <loc>https://diagram.digitalscopelab.com/editor/diagram/architecture</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://diagram.digitalscopelab.com/diagram/functional-module</loc>
+    <loc>https://diagram.digitalscopelab.com/editor/diagram/functional-module</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

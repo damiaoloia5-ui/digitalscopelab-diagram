@@ -12,11 +12,15 @@ const MAX_AREA = 16384 * 16384
 /** 缩放下限：再小的图也没必要导出（超过此界限属于异常文档，应由调用方报错） */
 export const PNG_MIN_SCALE = 0.1
 
-export function pngScaleFor(width: number, height: number): number {
+/**
+ * 目标倍率下的可行缩放：期望 base 倍（默认 2x），按浏览器画布上限封顶、
+ * 下限兜底——任何倍率下都不会产出超出画布上限的尺寸。
+ */
+export function pngScaleFor(width: number, height: number, base = PNG_BASE_SCALE): number {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-    return PNG_BASE_SCALE
+    return base
   }
   const byDimension = Math.min(MAX_DIMENSION / width, MAX_DIMENSION / height)
   const byArea = Math.sqrt(MAX_AREA / (width * height))
-  return Math.max(PNG_MIN_SCALE, Math.min(PNG_BASE_SCALE, byDimension, byArea))
+  return Math.max(PNG_MIN_SCALE, Math.min(base, byDimension, byArea))
 }

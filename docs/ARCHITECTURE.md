@@ -2,34 +2,29 @@
 
 > 本文描述当前仓库的**真实**结构。随架构演进同步更新，禁止写入尚未实现的设计。
 > 2026-09-06 生态架构审计后全量同步（含 ADR-019~022 决策固化）。
+> 2026-09-07 ADR-026 仓拆分：本文范围收窄至 **digitalscopelab-diagram**（Diagram 产品）；
+> 统一 API 见 digitalscopelab-api 仓，管理后台见 digitalscopelab-admin 仓。
+> 文中未及注明的 api-server/admin-web 表述均指拆分前的 platform 时期。
 
 ## 总览
 
-DigitalScopeLab 采用 pnpm workspace 管理的 Monorepo：三个 Vue 3 前端应用 + 一个 Express API 服务 + 七个共享包。所有内部包以 TypeScript 源码形式被消费（不产出独立构建产物），由 Vite / tsx / tsup / Vitest 在各自环节完成编译。
+本仓为 pnpm workspace：两个 Vue 3 前端应用 + 六个共享包。所有内部包以 TypeScript 源码形式被消费（不产出独立构建产物），由 Vite / Vitest 在各自环节完成编译。
 
 ```
-digitalscopelab-platform/
+digitalscopelab-diagram/
 ├── apps/
-│   ├── main-web/        Diagram 产品门户（Vue 3 · Vite · 5173）
-│   │                    ※ 定位见 ADR-020：不再承担生态总站（apex 归 digitalscopelab-main），
-│   │                      未来演进为 Diagram 产品 Landing Page；diagram-web 是编辑器本体
-│   ├── diagram-web/     DigitalScope Diagram 编辑器（Vue 3 · Pinia · elkjs · Vite · 5174）
-│   ├── admin-web/       管理后台（Vue 3 · Pinia · Vite · 5175）——运营总览/用户/项目
-│   │                    统计/审计日志/站点配置六页面；将演进为 DigitalScope Admin（ADR-022）
-│   └── api-server/      统一 API 服务（Express 5 · Prisma 6 · SQLite · 3000）
+│   ├── main-web/        Diagram 产品 Landing（Vue 3 · Vite · 5173；部署于 diagram.* 根）
+│   └── diagram-web/     DigitalScope Diagram 编辑器（Vue 3 · Pinia · elkjs · Vite · 5174 · base /editor/）
 ├── packages/
-│   ├── types/           统一 API 契约类型（响应信封、错误码、Auth/Admin DTO）
-│   ├── utils/           纯工具函数（脱敏、时长格式化、截断、环境列表解析）
-│   ├── config/          共享 tsconfig 基线 + 平台版本号（自动生成）+ 运行时公共配置解析
-│   ├── api-client/      统一 API 客户端（fetch 封装、信封解包、credentials include）
+│   ├── diagram-core/    Diagram 领域核心——所有者（sql/ uml/ 解析器 + document/ schema·迁移·命令栈；
+│   │                    api 仓持受控镜像用于云端校验，ADR-027）
+│   ├── ui/              跨应用设计令牌与基础组件——所有者（admin 仓持镜像）
 │   ├── analytics/       埋点客户端（批量缓冲 + sendBeacon + 事件白名单）
-│   ├── ui/              跨应用设计令牌与基础组件（DsButton/DsTag/DsCard/DsLogo…）
-│   └── diagram-core/    Diagram 领域核心（sql/ uml/ 解析器 + document/ schema·迁移·命令栈）
-├── docs/                工程文档 + decisions/（ADR 索引与缺口说明见其 README）
-├── deploy/              部署参考（nginx / pm2 / staging·production 清单）
-├── releases/            发布工件（source / release tar.gz）
-├── backups/             SQLite 备份
-└── scripts/             工程脚本（版本同步、发布打包、备份、健康检查、冒烟）
+│   ├── api-client/      统一 API 客户端（†镜像，所有者=api 仓）
+│   ├── types/           统一 API 契约类型（†镜像，所有者=api 仓）
+│   └── config/          共享 tsconfig 基线 + 版本号（自动生成）+ 运行时公共配置解析
+├── docs/                工程文档 + decisions/（ADR 正本，001–027）
+└── scripts/             工程脚本（版本同步、发布打包、产物校验）
 ```
 
 ## 依赖关系

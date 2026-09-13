@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+
 import { publicConfig } from '@/config'
 import { useI18n } from '@/locales'
 import UserMenu from '@/components/UserMenu.vue'
@@ -15,10 +17,23 @@ withDefaults(
 
 const mainUrl =
   import.meta.env.VITE_MAIN_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5173' : '/')
+
+/**
+ * Phase 6.6.3（C4）：移动端（≤760px）导航/语言/登录收进「菜单」抽屉——
+ * 首屏只保留品牌 + 菜单两键，辅助信息不再与工作台控件争夺顶部空间。
+ */
+const mobileNavOpen = ref(false)
+
+function onSheetLocaleClick(): void {
+  toggle()
+  mobileNavOpen.value = false
+}
 </script>
 
 <template>
   <div class="layout">
+    <!-- Phase 6.7 审计修复：键盘跳转主内容（a11y P1） -->
+    <a class="skip-link" href="#main-content">{{ t.nav.skipToContent }}</a>
     <header class="site-header">
       <span
         v-if="publicConfig.environment === 'staging'"
@@ -57,10 +72,58 @@ const mainUrl =
           </button>
           <UserMenu />
         </nav>
+
+        <!-- 移动端菜单键（≤760px）：辅助导航/语言/登录进入抽屉 -->
+        <button
+          type="button"
+          class="site-header__menu"
+          :aria-expanded="mobileNavOpen"
+          :aria-label="t.nav.siteNav"
+          @click="mobileNavOpen = !mobileNavOpen"
+        >
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path
+              d="M3 5h14M3 10h14M3 15h14"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 移动端抽屉：与桌面 nav 同源内容 -->
+      <div v-if="mobileNavOpen" class="site-header__sheet" :aria-label="t.nav.siteNav">
+        <RouterLink
+          to="/sql-to-er-diagram"
+          class="site-header__sheet-link"
+          @click="mobileNavOpen = false"
+        >
+          {{ t.nav.sqlToEr }}
+        </RouterLink>
+        <a
+          :href="mainUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="site-header__sheet-link"
+          @click="mobileNavOpen = false"
+        >
+          {{ t.nav.backToMain }}
+        </a>
+        <button
+          type="button"
+          class="site-header__sheet-link site-header__sheet-link--button"
+          @click="onSheetLocaleClick"
+        >
+          {{ t.common.languageName }}
+        </button>
+        <div class="site-header__sheet-user" @click.stop>
+          <UserMenu />
+        </div>
       </div>
     </header>
 
-    <main :class="fullBleed ? 'layout__main--full' : 'ds-container'">
+    <main id="main-content" :class="fullBleed ? 'layout__main--full' : 'ds-container'">
       <slot />
     </main>
 
@@ -93,6 +156,7 @@ main {
 .site-header {
   background-color: var(--ds-color-surface);
   border-bottom: 1px solid var(--ds-color-line);
+  position: relative;
 }
 
 .site-header__inner {
@@ -144,6 +208,64 @@ main {
   color: var(--ds-color-primary-strong);
 }
 
+/* ---- 移动端菜单键 / 抽屉（Phase 6.6.3 C4） ---- */
+.site-header__menu {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 8px;
+  background: none;
+  color: var(--ds-color-text-secondary);
+  cursor: pointer;
+}
+
+.site-header__sheet {
+  display: none;
+  flex-direction: column;
+  border-top: 1px solid var(--ds-color-line);
+  background-color: var(--ds-color-surface);
+  padding: 6px 16px 12px;
+}
+
+.site-header__sheet-link {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 4px;
+  border: none;
+  border-bottom: 1px solid var(--ds-color-line-soft, rgba(0, 0, 0, 0.05));
+  background: none;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--ds-color-text-secondary);
+  cursor: pointer;
+}
+
+.site-header__sheet-link--button {
+  font-family: inherit;
+}
+
+.site-header__sheet-user {
+  padding-top: 10px;
+}
+
+@media (max-width: 760px) {
+  .site-header__nav {
+    display: none;
+  }
+
+  .site-header__menu {
+    display: inline-flex;
+  }
+
+  .site-header__sheet {
+    display: flex;
+  }
+}
+
 .site-footer {
   padding: 22px 0;
   border-top: 1px solid var(--ds-color-line);
@@ -163,5 +285,18 @@ main {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.5px;
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  z-index: 1000;
+  padding: 8px 14px;
+  background: var(--ds-color-primary);
+  color: #fff;
+  border-radius: 0 0 6px 0;
+  font-size: 13px;
+}
+.skip-link:focus {
+  left: 0;
 }
 </style>

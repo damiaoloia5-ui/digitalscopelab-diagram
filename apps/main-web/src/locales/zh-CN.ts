@@ -9,6 +9,7 @@ const zhCN = {
     enterDiagram: '进入 Diagram',
     home: '首页',
     primaryNav: '主导航',
+    skipToContent: '跳到主要内容',
   },
   toggle: {
     label: 'English',
@@ -26,10 +27,34 @@ const zhCN = {
     ctaModules: '了解产品能力',
     ctaDiagram: '进入 DigitalScope Diagram',
     metaTech: 'monorepo · vue · express · prisma',
+    demoSqlLabel: 'SQL 输入',
+    demoErLabel: 'ER 输出',
+    demoAlt: 'DigitalScope Diagram 生成的 ER 图：teachers 与 courses 实体及 1:N 关系',
+    demoCaption: '以上为编辑器真实输出截取',
     sectionModules: '产品能力',
     sectionModulesSub: '以下为本产品当前的真实交付状态，未交付的能力不会伪装成可用。',
     sectionPrinciples: '工程原则',
     sectionPrinciplesSub: '这个平台如何被构建，决定了它能走多远。',
+    sectionQuickstart: '三步上手',
+    sectionQuickstartSub: '从 SQL 或脚本到专业图表，全程无需登录。',
+    quickstart: [
+      {
+        index: '01',
+        title: '粘贴你的源',
+        description: '把建表 SQL、Java 源码或流程脚本贴进左侧编辑器——示例库可直接载入真实样例。',
+      },
+      {
+        index: '02',
+        title: '一键生成',
+        description: '确定性解析器即刻产出布局规整的图：主外键、基数标注、继承关系全部就位。',
+      },
+      {
+        index: '03',
+        title: '精修与导出',
+        description: '拖拽调整、自动布局、三级校验；导出 PNG（透明/3x）、SVG 或 JSON 文档。',
+      },
+    ],
+    quickstartCta: '打开 SQL → ER 工作台 →',
     modules: {
       editor: {
         kind: '核心产品',

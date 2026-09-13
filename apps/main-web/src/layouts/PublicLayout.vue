@@ -16,6 +16,8 @@ const year = new Date().getFullYear()
 
 <template>
   <div class="layout">
+    <!-- Phase 6.7 审计修复：键盘跳转主内容（a11y P1） -->
+    <a class="skip-link" href="#main-content">{{ t.nav.skipToContent }}</a>
     <header class="site-header">
       <span v-if="publicConfig.environment === 'staging'" class="env-flag" title="Staging"
         >STAGING</span
@@ -44,7 +46,7 @@ const year = new Date().getFullYear()
       </div>
     </header>
 
-    <main>
+    <main id="main-content">
       <slot />
     </main>
 
@@ -197,5 +199,26 @@ main {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.5px;
+}
+</style>
+
+<!-- Phase 6.4：移动端 1px 取整溢出兜底（无元素实际超宽，clip 无副作用） -->
+<style>
+html,
+body {
+  overflow-x: clip;
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  z-index: 1000;
+  padding: 8px 14px;
+  background: var(--ds-color-primary);
+  color: #fff;
+  border-radius: 0 0 6px 0;
+  font-size: 13px;
+}
+.skip-link:focus {
+  left: 0;
 }
 </style>

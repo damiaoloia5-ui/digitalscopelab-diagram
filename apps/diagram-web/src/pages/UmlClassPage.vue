@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 
 import { parseJavaToClassDiagram } from '@digitalscopelab/diagram-core'
+import { JAVA_EXAMPLES } from '@/config/examples'
 
 import GraphEditorShell from '@/components/graph/GraphEditorShell.vue'
 import { provideGraphEditor } from '@/composables/graph-editor-context'
@@ -36,6 +37,15 @@ const useClassEditor = createGraphEditorStore({
 const editor = useClassEditor()
 provideGraphEditor(editor)
 
+/** Phase 6.4.3 示例库（Java 源） */
+const javaExamples = computed(() =>
+  JAVA_EXAMPLES.map((example) => ({
+    id: example.id,
+    label: (t.value.pages.umlClass.examples as Record<string, string>)[example.id] ?? example.id,
+    source: example.source,
+  })),
+)
+
 // 确保 store 初始化（draft 恢复由 shell onMounted 触发）
 onMounted(() => {
   if (editor.document === null && editor.source.trim().length === 0 && !editor.initialized) {
@@ -45,5 +55,5 @@ onMounted(() => {
 </script>
 
 <template>
-  <GraphEditorShell diagram-type="UML_CLASS" />
+  <GraphEditorShell diagram-type="UML_CLASS" :examples="javaExamples" />
 </template>

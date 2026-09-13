@@ -47,6 +47,7 @@ const zhCN = {
     login: '登录',
     logout: '退出登录',
     primaryNav: '主导航',
+    skipToContent: '跳到主要内容',
     brandAria: 'DigitalScope Diagram 首页',
     siteNav: '站点导航',
     envFlagTitle: 'Staging 环境',
@@ -123,6 +124,22 @@ const zhCN = {
     fillSampleScript: '填充示例脚本',
     blankCanvas: '空白画布',
     sampleDocument: '示例文档',
+    examplesLabel: '示例库…',
+    moreLabel: '更多',
+    generateShort: '生成',
+    inputPanelLabel: '输入',
+    shortcutsLabel: '快捷键（?）',
+    shortcutsTitle: '画布快捷键',
+    shortcuts: [
+      { keys: 'Ctrl/⌘ + Z', action: '撤销' },
+      { keys: 'Ctrl/⌘ + Shift + Z', action: '重做' },
+      { keys: 'Ctrl/⌘ + Y', action: '重做' },
+      { keys: 'Delete / Backspace', action: '删除选中元素' },
+      { keys: '空格 + 拖拽', action: '平移画布' },
+      { keys: '滚轮', action: '缩放画布' },
+      { keys: '拖拽节点', action: '移动节点（自动对齐网格）' },
+      { keys: '?', action: '打开/关闭本面板' },
+    ],
     saveToCloud: '保存到云端',
     importJson: '导入 JSON',
     scriptPlaceholder:
@@ -146,6 +163,8 @@ const zhCN = {
     directionVertical: '方向：纵向',
     snapToGrid: '吸附网格',
     exportPng: '导出 PNG',
+    exportPngTransparent: '导出 PNG（透明背景）',
+    exportPng3x: '导出 PNG（3x 高清）',
     exportSvg: '导出 SVG',
     exportJson: '导出 JSON',
     zoomIn: '放大',
@@ -518,6 +537,18 @@ const zhCN = {
       placeholder: '粘贴 CREATE TABLE 语句（支持多表、外键、注释）…',
       generating: '生成中…',
       generate: '生成 ER 图',
+      examplesLabel: '示例库…',
+      examples: {
+        school: '示例 · 学校选课（4 表）',
+        blog: '示例 · 博客 CMS（5 表，M:N）',
+        shop: '示例 · 电商订单（4 表）',
+      },
+      exportPngTransparent: 'PNG · 透明背景（适合嵌入深色文档）',
+      exportPng3x: 'PNG · 3x 高清',
+      emptyCanvasTitle: '画布还是空的',
+      emptyCanvasHint:
+        '在左侧输入 SQL（或粘贴你的建表语句），点「生成 ER 图」即可出图；也可以先看看示例。',
+      emptyCanvasAction: '载入示例并生成',
       fillSample: '填充示例',
       clear: '清空',
       loginToSave: '登录后可云端保存',
@@ -532,6 +563,10 @@ const zhCN = {
       pngExportFailed: 'PNG 导出失败',
     },
     umlClass: {
+      examples: {
+        animal: '示例 · 动物继承体系',
+        shapes: '示例 · 图形接口与实现',
+      },
       title: 'Java 源码在线生成 UML 类图 · DigitalScope Diagram',
       description:
         '在线把 Java 源码转换为标准 UML 类图：自动识别类/接口/枚举/抽象类、字段与方法可见性、继承/实现/关联/依赖关系，支持编辑、自动布局与导出，游客免费使用。',
@@ -568,6 +603,10 @@ const zhCN = {
         '在线绘制软件架构图：20 种预置组件与自定义组件、分组/分层边界、协议标注连接，支持导出 SVG/PNG，游客免费使用。',
     },
     flowchart: {
+      examples: {
+        publish: '示例 · 内容发布流程',
+        deploy: '示例 · 构建发布流程',
+      },
       title: '流程脚本在线生成流程图 · DigitalScope Diagram',
       description:
         '用流程脚本在线生成标准流程图：起止/过程/决策/输入输出/文档符号与分支标签，支持编辑、自动布局与导出，游客免费使用。',

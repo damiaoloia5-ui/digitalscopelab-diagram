@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { parseFlowchartScript } from '@digitalscopelab/diagram-core'
+import { FLOWCHART_EXAMPLES } from '@/config/examples'
 
 import GraphEditorShell from '@/components/graph/GraphEditorShell.vue'
 import { provideGraphEditor } from '@/composables/graph-editor-context'
@@ -31,9 +33,19 @@ const useFlowchartEditor = createGraphEditorStore({
   },
 })
 
-provideGraphEditor(useFlowchartEditor())
+const editor = useFlowchartEditor()
+provideGraphEditor(editor)
+
+/** Phase 6.4.3 示例库（流程脚本） */
+const flowchartExamples = computed(() =>
+  FLOWCHART_EXAMPLES.map((example) => ({
+    id: example.id,
+    label: (t.value.pages.flowchart.examples as Record<string, string>)[example.id] ?? example.id,
+    source: example.source,
+  })),
+)
 </script>
 
 <template>
-  <GraphEditorShell diagram-type="FLOWCHART" />
+  <GraphEditorShell diagram-type="FLOWCHART" :examples="flowchartExamples" />
 </template>

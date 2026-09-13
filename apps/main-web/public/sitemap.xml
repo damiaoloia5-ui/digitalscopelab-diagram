@@ -1,19 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- 生产域名（Staging 构建如需独立 sitemap，在构建时替换 loc 域名） -->
+<!-- Phase 6.7 审计修复：本 sitemap 服务 diagram.digitalscopelab.com 根（= main-web Landing）。
+     根域名只有 Landing 一个公开页面；工具页全部位于 /editor/*（部署拓扑），
+     其 URL 由 diagram-web 的 /editor/sitemap.xml 提供，不再在此重复/错列
+     （此前无 /editor 前缀的 URL 会命中根路由的 404）。 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://digitalscopelab.com/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
   <url>
     <loc>https://diagram.digitalscopelab.com/</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://diagram.digitalscopelab.com/sql-to-er-diagram</loc>
+    <loc>https://diagram.digitalscopelab.com/editor/</loc>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.9</priority>
   </url>
 </urlset>

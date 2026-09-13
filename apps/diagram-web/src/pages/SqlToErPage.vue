@@ -9,8 +9,10 @@ import SaveToCloudDialog from '@/components/SaveToCloudDialog.vue'
 import { tracker } from '@digitalscopelab/analytics'
 
 import { exportJson, exportPng, exportSvg } from '@/services/export'
+import { SQL_EXAMPLES } from '@/config/examples'
 
 import ErCanvas from '@/components/er/ErCanvas.vue'
+import ShortcutsHelp from '@/components/common/ShortcutsHelp.vue'
 import PropertyPanel from '@/components/er/PropertyPanel.vue'
 import DiagramLayout from '@/layouts/DiagramLayout.vue'
 import { useI18n } from '@/locales'
@@ -64,6 +66,9 @@ CREATE TABLE enrollments (
 ) COMMENT='选课';`
 
 const panelCollapsed = ref(false)
+/** Phase 6.6.2 移动端（≤860px）：输入面板 / 更多（导出等）开关（桌面端不生效） */
+const mobilePanelOpen = ref(false)
+const mobileMoreOpen = ref(false)
 const draftTime = computed(() => {
   const savedAt = editor.pendingDraft?.savedAt
   return savedAt === undefined ? '' : new Date(savedAt).toLocaleString(locale.value)
@@ -129,10 +134,12 @@ function showExportError(error: unknown): void {
   }, 6000)
 }
 
-function handleExportPng(): void {
+function handleExportPng(options?: { transparent?: boolean; scale?: number }): void {
   const projection = editor.relationalProjection
   if (editor.document === null || projection === null) return
-  exportPng(projection, editor.document.metadata.name, exportSemantics()).catch(showExportError)
+  exportPng(projection, editor.document.metadata.name, exportSemantics(), options).catch(
+    showExportError,
+  )
   tracker().track({ type: 'export_png', props: { diagramType: 'ER' } })
 }
 
@@ -158,6 +165,25 @@ function onCloudSaved(diagramId: string): void {
 
 function fillSample(): void {
   editor.sql = SAMPLE_SQL
+}
+
+/** 空画布引导 CTA：载入示例并立即生成（Phase 6.4.2） */
+function loadSampleAndGenerate(): void {
+  fillSample()
+  generate()
+}
+
+/** Phase 6.4.3 示例库：按 id 载入真实 SQL 示例（ school 即页面默认样例口径） */
+const sqlExamples = SQL_EXAMPLES
+function loadSqlExample(event: Event): void {
+  const id = (event.target as HTMLSelectElement).value
+  const example = SQL_EXAMPLES.find((item) => item.id === id)
+  if (example !== undefined) editor.sql = example.source
+}
+
+function exampleLabel(id: string): string {
+  const labels = t.value.pages.sqlToEr.examples as Record<string, string>
+  return labels[id] ?? id
 }
 
 function generate(): void {
@@ -191,7 +217,15 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
 
 onMounted(() => {
   tracker().track({ type: 'page_view', props: { page: 'sql-to-er' } })
-  void editor.initFromDraft()
+  void editor.initFromDraft().then(() => {
+    // Phase 6.4.2 首访体验：无草稿且非云端打开时，预填示例并自动生成——
+    // 与图形工作台「首访即出图」对齐（核心转化页不再空画布开场）。
+    const openFromCloud = typeof route.query.diagram === 'string' && route.query.diagram.length > 0
+    if (!openFromCloud && editor.document === null && editor.sql.trim().length === 0) {
+      editor.sql = SAMPLE_SQL
+      editor.generateFromSql(SAMPLE_SQL)
+    }
+  })
   window.addEventListener('beforeunload', onBeforeUnload)
 
   // 从云端打开图表（/sql-to-er-diagram?diagram=xxx）：
@@ -217,7 +251,54 @@ onBeforeUnmount(() => {
 
 <template>
   <DiagramLayout full-bleed>
-    <div class="workbench" :class="{ 'workbench--collapsed': panelCollapsed }">
+    <div
+      class="workbench"
+      :class="{
+        'workbench--collapsed': panelCollapsed,
+        'workbench--mobile-input': mobilePanelOpen,
+        'workbench--mobile-more': mobileMoreOpen,
+      }"
+    >
+      <!-- Phase 6.6.2 移动端首层（≤860px）：生成 / 示例 / 输入 / 更多 -->
+      <div class="workbench__mobile-bar">
+        <DsButton
+          class="workbench__mobile-generate"
+          :disabled="editor.sql.trim().length === 0 || editor.generating"
+          @click="generate"
+        >
+          {{ editor.generating ? t.pages.sqlToEr.generating : t.pages.sqlToEr.generate }}
+        </DsButton>
+        <select
+          class="workbench__examples"
+          :aria-label="t.pages.sqlToEr.examplesLabel"
+          :title="t.pages.sqlToEr.examplesLabel"
+          @change="loadSqlExample"
+        >
+          <option value="" disabled selected>{{ t.pages.sqlToEr.examplesLabel }}</option>
+          <option v-for="example in sqlExamples" :key="example.id" :value="example.id">
+            {{ exampleLabel(example.id) }}
+          </option>
+        </select>
+        <button
+          type="button"
+          class="workbench__mobile-toggle"
+          :class="{ 'is-active': mobilePanelOpen }"
+          :aria-expanded="mobilePanelOpen"
+          @click="mobilePanelOpen = !mobilePanelOpen"
+        >
+          {{ t.editor.inputPanelLabel }}
+        </button>
+        <button
+          type="button"
+          class="workbench__mobile-toggle"
+          :class="{ 'is-active': mobileMoreOpen }"
+          :aria-expanded="mobileMoreOpen"
+          @click="mobileMoreOpen = !mobileMoreOpen"
+        >
+          {{ t.editor.moreLabel }} ▾
+        </button>
+      </div>
+
       <!-- 左侧：SQL 输入 -->
       <aside class="workbench__panel">
         <header class="workbench__panel-head">
@@ -268,15 +349,26 @@ onBeforeUnmount(() => {
             class="workbench__file-input"
             @change="onImportFile"
           />
-          <DsButton
-            :disabled="editor.sql.trim().length === 0 || editor.generating"
-            @click="generate"
-          >
-            {{ editor.generating ? t.pages.sqlToEr.generating : t.pages.sqlToEr.generate }}
-          </DsButton>
-          <DsButton variant="ghost" size="sm" @click="fillSample">{{
-            t.pages.sqlToEr.fillSample
-          }}</DsButton>
+          <!-- 生成与示例在移动端由顶部首层栏承担（避免双份强主操作） -->
+          <span class="workbench__desktop-only">
+            <DsButton
+              :disabled="editor.sql.trim().length === 0 || editor.generating"
+              @click="generate"
+            >
+              {{ editor.generating ? t.pages.sqlToEr.generating : t.pages.sqlToEr.generate }}
+            </DsButton>
+            <select
+              class="workbench__examples"
+              :aria-label="t.pages.sqlToEr.examplesLabel"
+              :title="t.pages.sqlToEr.examplesLabel"
+              @change="loadSqlExample"
+            >
+              <option value="" disabled selected>{{ t.pages.sqlToEr.examplesLabel }}</option>
+              <option v-for="example in sqlExamples" :key="example.id" :value="example.id">
+                {{ exampleLabel(example.id) }}
+              </option>
+            </select>
+          </span>
           <DsButton variant="ghost" size="sm" @click="((editor.sql = ''), editor.clear())">{{
             t.pages.sqlToEr.clear
           }}</DsButton>
@@ -304,9 +396,25 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-if="editor.hasResult" class="workbench__exports">
+          <ShortcutsHelp />
           <span class="workbench__exports-label">{{ t.common.export }}</span>
           <button type="button" class="workbench__export" @click="handleExportSvg">SVG</button>
-          <button type="button" class="workbench__export" @click="handleExportPng">PNG</button>
+          <button
+            type="button"
+            class="workbench__export"
+            :title="t.pages.sqlToEr.exportPngTransparent"
+            @click="handleExportPng({ transparent: true })"
+          >
+            PNG
+          </button>
+          <button
+            type="button"
+            class="workbench__export"
+            :title="t.pages.sqlToEr.exportPng3x"
+            @click="handleExportPng({ scale: 3 })"
+          >
+            PNG 3x
+          </button>
           <button type="button" class="workbench__export" @click="handleExportJson">JSON</button>
           <span class="workbench__exports-label">{{ t.common.import }}</span>
           <button type="button" class="workbench__export" @click="triggerImport">
@@ -359,6 +467,14 @@ onBeforeUnmount(() => {
       <main class="workbench__canvas">
         <ErCanvas />
         <PropertyPanel />
+        <!-- Phase 6.4.2：空画布引导（清空或解析失败后的落点） -->
+        <div v-if="editor.document === null" class="empty-canvas" aria-live="polite">
+          <p class="empty-canvas__title">{{ t.pages.sqlToEr.emptyCanvasTitle }}</p>
+          <p class="empty-canvas__hint">{{ t.pages.sqlToEr.emptyCanvasHint }}</p>
+          <DsButton size="sm" @click="loadSampleAndGenerate">
+            {{ t.pages.sqlToEr.emptyCanvasAction }}
+          </DsButton>
+        </div>
       </main>
 
       <SaveToCloudDialog
@@ -407,7 +523,8 @@ onBeforeUnmount(() => {
 }
 
 .workbench__title {
-  font-size: 16px;
+  font-size: 17px;
+  font-weight: 650;
 }
 
 .workbench__subtitle {
@@ -553,23 +670,24 @@ onBeforeUnmount(() => {
   margin-right: 2px;
 }
 
+/* C3 视觉统一：导出等工具按钮改为弱化样式（与图形工作台 L3 一致） */
 .workbench__export {
-  padding: 5px 10px;
-  border: 1px solid var(--ds-color-line);
-  border-radius: 8px;
-  background-color: var(--ds-color-surface);
+  padding: 5px 8px;
+  border: none;
+  border-radius: 7px;
+  background-color: transparent;
   font-size: 12px;
   font-family: var(--ds-font-mono);
-  color: var(--ds-color-text-secondary);
+  color: var(--ds-color-text-muted);
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
+    background-color 0.15s ease,
     color 0.15s ease;
 }
 
 .workbench__export:hover {
-  border-color: color-mix(in srgb, var(--ds-color-primary) 40%, var(--ds-color-line));
   color: var(--ds-color-primary-strong);
+  background-color: color-mix(in srgb, var(--ds-color-primary) 8%, transparent);
 }
 
 .workbench__issues {
@@ -645,10 +763,79 @@ onBeforeUnmount(() => {
   position: relative;
 }
 
+/* Phase 6.6.2：移动端首层栏（桌面隐藏） */
+.workbench__mobile-bar {
+  display: none;
+}
+
+.workbench__mobile-bar > * {
+  flex: none;
+}
+
+.workbench__mobile-toggle {
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 8px;
+  background-color: var(--ds-color-surface);
+  font-size: 12.5px;
+  color: var(--ds-color-text-secondary);
+  cursor: pointer;
+}
+
+.workbench__mobile-toggle.is-active {
+  border-color: var(--ds-color-primary);
+  color: var(--ds-color-primary-strong);
+}
+
 @media (max-width: 860px) {
   .workbench {
     flex-direction: column;
     height: auto;
+  }
+
+  .workbench__mobile-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--ds-color-line);
+    background-color: var(--ds-color-surface);
+    overflow-x: auto;
+  }
+
+  .workbench__desktop-only {
+    display: none;
+  }
+
+  /* 输入区（编辑器 + 动作 + 云端）默认收起，「输入」展开 */
+  .workbench__editor,
+  .workbench__actions,
+  .workbench__cloud {
+    display: none;
+  }
+
+  .workbench--mobile-input .workbench__editor {
+    display: block;
+    height: 240px;
+    flex: none;
+  }
+
+  .workbench--mobile-input .workbench__actions {
+    display: flex;
+  }
+
+  .workbench--mobile-input .workbench__cloud {
+    display: flex;
+  }
+
+  /* 导出等工具默认收起，「更多」展开 */
+  .workbench__exports {
+    display: none;
+  }
+
+  .workbench--mobile-more .workbench__exports {
+    display: flex;
   }
 
   .workbench__panel {
@@ -689,13 +876,49 @@ onBeforeUnmount(() => {
     text-decoration: underline;
   }
 
-  .workbench__editor {
-    height: 240px;
-    flex: none;
-  }
-
   .workbench__canvas {
-    height: 60vh;
+    height: 64vh;
   }
+}
+
+/* Phase 6.4.3：示例库下拉 */
+.workbench__examples {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--ds-border, #d5dbe6);
+  border-radius: 6px;
+  background: transparent;
+  font-size: 12.5px;
+  color: var(--ds-text-secondary, #5b6879);
+}
+
+/* Phase 6.4.2：空画布引导浮层 */
+.empty-canvas {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.empty-canvas > * {
+  pointer-events: auto;
+}
+
+.empty-canvas__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ds-text-primary, #1c2434);
+}
+
+.empty-canvas__hint {
+  margin: 0 0 8px;
+  max-width: 40ch;
+  font-size: 13px;
+  color: var(--ds-text-secondary, #5b6879);
 }
 </style>

@@ -13,7 +13,7 @@ import {
 } from '../components/er/edge-routing'
 import { measureEntityNode, truncateText } from '../components/er/measure'
 import { currentDictionary } from '../locales'
-import { pngScaleFor } from './png-scale'
+import { PNG_BASE_SCALE, pngScaleFor } from './png-scale'
 
 /**
  * 导出服务（全部在客户端生成，符合"云端只存 JSON"的存储策略）。
@@ -73,16 +73,23 @@ export interface SvgSemanticsInput {
   }>
 }
 
-export function buildSvg(view: RelationalProjection, semantics?: SvgSemanticsInput): string {
+export function buildSvg(
+  view: RelationalProjection,
+  semantics?: SvgSemanticsInput,
+  options?: { transparent?: boolean },
+): string {
   const bounds = computeBounds(view)
   const parts: string[] = []
 
   parts.push(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil(bounds.width)}" height="${Math.ceil(bounds.height)}" viewBox="${bounds.minX} ${bounds.minY} ${Math.ceil(bounds.width)} ${Math.ceil(bounds.height)}" font-family="Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">`,
   )
-  parts.push(
-    `<rect x="${bounds.minX}" y="${bounds.minY}" width="${Math.ceil(bounds.width)}" height="${Math.ceil(bounds.height)}" fill="#ffffff"/>`,
-  )
+  // Phase 6.4.4：默认白底；transparent 时不画背景矩形（浅色文字由描边兜底可读性）
+  if (options?.transparent !== true) {
+    parts.push(
+      `<rect x="${bounds.minX}" y="${bounds.minY}" width="${Math.ceil(bounds.width)}" height="${Math.ceil(bounds.height)}" fill="#ffffff"/>`,
+    )
+  }
 
   // 边（laneIndex 与画布一致，导出不丢 parallel 错峰；扇出排序与中点基数标签同画布）
   const laneById = laneIndexByEdgePair(view)
@@ -188,8 +195,9 @@ export async function exportPng(
   view: RelationalProjection,
   name: string,
   semantics?: SvgSemanticsInput,
+  options?: { transparent?: boolean; scale?: number },
 ): Promise<void> {
-  const svg = buildSvg(view, semantics)
+  const svg = buildSvg(view, semantics, options)
   const bounds = computeBounds(view)
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
   const url = URL.createObjectURL(blob)
@@ -203,14 +211,16 @@ export async function exportPng(
     })
 
     const canvas = document.createElement('canvas')
-    // 常规 2x；超大画布按浏览器画布上限自动降档（16384 边长 / 16384² 面积）
-    const scale = pngScaleFor(bounds.width, bounds.height)
+    // 默认 2x（options.scale 可提升）；超大画布按浏览器画布上限自动降档
+    const scale = pngScaleFor(bounds.width, bounds.height, options?.scale ?? PNG_BASE_SCALE)
     canvas.width = Math.max(1, Math.ceil(bounds.width * scale))
     canvas.height = Math.max(1, Math.ceil(bounds.height * scale))
     const context = canvas.getContext('2d')
     if (context === null) throw new Error(currentDictionary().errors.canvasUnavailable)
-    context.fillStyle = '#ffffff'
-    context.fillRect(0, 0, canvas.width, canvas.height)
+    if (options?.transparent !== true) {
+      context.fillStyle = '#ffffff'
+      context.fillRect(0, 0, canvas.width, canvas.height)
+    }
     context.scale(scale, scale)
     context.drawImage(image, 0, 0, bounds.width, bounds.height)
 

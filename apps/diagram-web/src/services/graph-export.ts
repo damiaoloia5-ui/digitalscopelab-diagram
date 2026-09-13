@@ -4,7 +4,7 @@ import type { GraphConnection, GraphDiagramType, GraphElement } from '@digitalsc
 import { computeParallelIndexes, routeBounds, routeGraphEdge } from './graph-edge-routing'
 import { measureGraphElement } from './graph-measure'
 import { currentDictionary } from '../locales'
-import { pngScaleFor } from './png-scale'
+import { PNG_BASE_SCALE, pngScaleFor } from './png-scale'
 
 /**
  * 图形图种导出（F2 / ADR-013）：从画布 SVG 克隆生成 WYSIWYG 产物。
@@ -128,20 +128,26 @@ export function downloadSvg(svgText: string, filename: string): void {
   triggerDownload(new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' }), filename)
 }
 
-export async function downloadPng(svgText: string, filename: string): Promise<void> {
+export async function downloadPng(
+  svgText: string,
+  filename: string,
+  options?: { transparent?: boolean; scale?: number },
+): Promise<void> {
   const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   try {
     const image = await loadImage(url)
-    // 常规 2x；超大画布按浏览器画布上限自动降档（16384 边长 / 16384² 面积）
-    const scale = pngScaleFor(image.width, image.height)
+    // 默认 2x（可经 options.scale 提升）；超大画布按浏览器画布上限自动降档
+    const scale = pngScaleFor(image.width, image.height, options?.scale ?? PNG_BASE_SCALE)
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(image.width * scale))
     canvas.height = Math.max(1, Math.round(image.height * scale))
     const context = canvas.getContext('2d')
     if (context === null) throw new Error(currentDictionary().errors.canvasContextUnavailable)
-    context.fillStyle = '#ffffff'
-    context.fillRect(0, 0, canvas.width, canvas.height)
+    if (options?.transparent !== true) {
+      context.fillStyle = '#ffffff'
+      context.fillRect(0, 0, canvas.width, canvas.height)
+    }
     context.drawImage(image, 0, 0, canvas.width, canvas.height)
     const pngBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
     if (pngBlob === null) throw new Error(currentDictionary().errors.pngEncodeFailed)

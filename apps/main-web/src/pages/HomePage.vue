@@ -6,6 +6,7 @@ import { APP_VERSION } from '@digitalscopelab/config'
 import { DsButton, DsCard, DsTag } from '@digitalscopelab/ui'
 
 import PublicLayout from '@/layouts/PublicLayout.vue'
+import HeroDemoWindow from '@/components/HeroDemoWindow.vue'
 import { useI18n } from '@/locales'
 
 const { t } = useI18n()
@@ -59,27 +60,30 @@ onMounted(() => {
           </p>
         </div>
 
-        <!-- 取景标记装饰 -->
-        <svg class="hero__scope" viewBox="0 0 320 320" fill="none" aria-hidden="true">
-          <circle cx="160" cy="160" r="120" stroke="rgba(255,255,255,0.14)" stroke-width="1" />
-          <circle
-            cx="160"
-            cy="160"
-            r="86"
-            stroke="rgba(255,255,255,0.22)"
-            stroke-width="1.4"
-            stroke-dasharray="6 8"
-          />
-          <circle cx="160" cy="160" r="52" stroke="rgba(47,179,160,0.55)" stroke-width="1.6" />
-          <path
-            d="M160 8v36M160 276v36M8 160h36M276 160h36"
-            stroke="rgba(255,255,255,0.3)"
-            stroke-width="1.4"
-          />
-          <path d="M160 118v84M118 160h84" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
-          <circle cx="160" cy="160" r="4" fill="#2fb3a0" />
-          <circle cx="244" cy="94" r="3" fill="rgba(255,255,255,0.5)" />
-        </svg>
+        <!-- 产品演示窗口（真实 SQL 示例 + 真实编辑器输出截图）；取景标记降级为背景纹样 -->
+        <div class="hero__visual">
+          <svg class="hero__scope" viewBox="0 0 320 320" fill="none" aria-hidden="true">
+            <circle cx="160" cy="160" r="120" stroke="rgba(255,255,255,0.14)" stroke-width="1" />
+            <circle
+              cx="160"
+              cy="160"
+              r="86"
+              stroke="rgba(255,255,255,0.22)"
+              stroke-width="1.4"
+              stroke-dasharray="6 8"
+            />
+            <circle cx="160" cy="160" r="52" stroke="rgba(47,179,160,0.55)" stroke-width="1.6" />
+            <path
+              d="M160 8v36M160 276v36M8 160h36M276 160h36"
+              stroke="rgba(255,255,255,0.3)"
+              stroke-width="1.4"
+            />
+            <path d="M160 118v84M118 160h84" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+            <circle cx="160" cy="160" r="4" fill="#2fb3a0" />
+            <circle cx="244" cy="94" r="3" fill="rgba(255,255,255,0.5)" />
+          </svg>
+          <HeroDemoWindow class="hero__demo" />
+        </div>
       </div>
     </section>
 
@@ -112,6 +116,28 @@ onMounted(() => {
       </div>
     </section>
 
+    <!-- Phase 6.4.6：三步上手（新用户路径具象化） -->
+    <section id="quickstart" class="quickstart">
+      <div class="ds-container">
+        <header class="section-header">
+          <h2 class="section-title">{{ t.home.sectionQuickstart }}</h2>
+          <p class="section-subtitle">{{ t.home.sectionQuickstartSub }}</p>
+        </header>
+        <ol class="quickstart__steps">
+          <li v-for="step in t.home.quickstart" :key="step.index" class="quickstart__step">
+            <span class="quickstart__index">{{ step.index }}</span>
+            <h3 class="quickstart__title">{{ step.title }}</h3>
+            <p class="quickstart__desc">{{ step.description }}</p>
+          </li>
+        </ol>
+        <div class="quickstart__cta">
+          <DsButton :href="`${diagramUrl}/sql-to-er-diagram`" external>
+            {{ t.home.quickstartCta }}
+          </DsButton>
+        </div>
+      </div>
+    </section>
+
     <!-- 工程原则 -->
     <section id="principles" class="principles">
       <div class="ds-container">
@@ -130,6 +156,53 @@ onMounted(() => {
     </section>
   </PublicLayout>
 </template>
+
+<style scoped>
+/* Phase 6.4.6：三步上手 */
+.quickstart {
+  padding-block: 88px;
+  background-color: var(--ds-color-surface);
+}
+
+.quickstart__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.quickstart__step {
+  padding: 24px;
+  border: 1px solid var(--ds-color-border);
+  border-radius: 12px;
+  background: var(--ds-color-surface-raised);
+}
+
+.quickstart__index {
+  font-family: var(--ds-font-mono);
+  font-size: 13px;
+  color: var(--ds-color-primary);
+}
+
+.quickstart__title {
+  margin: 10px 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.quickstart__desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ds-color-text-muted);
+}
+
+.quickstart__cta {
+  margin-top: 28px;
+}
+</style>
 
 <style scoped>
 /* ---------- Hero ---------- */
@@ -225,10 +298,27 @@ onMounted(() => {
   color: rgba(255, 255, 255, 0.25);
 }
 
-.hero__scope {
+.hero__visual {
+  position: relative;
   flex: none;
-  width: clamp(220px, 28vw, 340px);
+  width: clamp(360px, 36vw, 500px);
   margin-left: auto;
+}
+
+/* 取景标记：背景纹样（衬在演示窗口后方） */
+.hero__scope {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 120%;
+  transform: translate(-50%, -50%);
+  opacity: 0.4;
+  z-index: 0;
+}
+
+.hero__demo {
+  position: relative;
+  z-index: 1;
 }
 
 /* ---------- 区块通用 ---------- */
@@ -334,6 +424,19 @@ onMounted(() => {
 }
 
 @media (max-width: 880px) {
+  .hero__inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 32px;
+  }
+
+  .hero__visual {
+    width: 100%;
+    max-width: 520px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
   .hero__scope {
     display: none;
   }
