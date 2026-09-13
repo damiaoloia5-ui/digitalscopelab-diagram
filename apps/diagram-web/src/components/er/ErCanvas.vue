@@ -20,6 +20,7 @@ import { useI18n } from '@/locales'
 const editor = useEditorStore()
 const { t } = useI18n()
 const root = ref<HTMLElement | null>(null)
+const chenCanvas = ref<InstanceType<typeof ChenCanvas> | null>(null)
 
 const viewportView = computed(() => editor.view)
 const projection = computed(() => editor.relationalProjection)
@@ -122,7 +123,18 @@ const panStart = ref({ x: 0, y: 0, viewportX: 0, viewportY: 0 })
 const spaceHeld = ref(false)
 const draggingNode = ref<{ nodeId: string; startX: number; startY: number } | null>(null)
 
+/** 交互元素边界（D01）：toolbar 按钮/输入控件保留原生指针行为，画布逻辑不得截获 */
+const INTERACTIVE_SELECTOR = 'button, a, input, textarea, select, [contenteditable="true"]'
+
+function isInteractiveTarget(target: EventTarget | null): boolean {
+  const element = target as Element | null
+  if (element === null || typeof element.closest !== 'function') return false
+  return element.closest(INTERACTIVE_SELECTOR) !== null
+}
+
 function onPointerDown(event: PointerEvent): void {
+  if (isInteractiveTarget(event.target)) return
+
   const target = event.target as SVGElement
   const nodeElement = target.closest('.er-node')
 
@@ -197,7 +209,8 @@ function onKeydown(event: KeyboardEvent): void {
   const typing =
     target.tagName === 'TEXTAREA' || target.tagName === 'INPUT' || target.isContentEditable
 
-  if (event.code === 'Space' && !typing && !spaceHeld.value) {
+  // Space 是按钮的原生激活键：焦点在交互元素上时不进入画布平移模式（D01 按键吞噬）
+  if (event.code === 'Space' && !typing && !spaceHeld.value && !isInteractiveTarget(target)) {
     spaceHeld.value = true
     event.preventDefault()
     return
@@ -255,6 +268,9 @@ const zoomPercent = computed(() => Math.round((viewportView.value?.viewport.zoom
 function zoomCenter(factor: number): void {
   editor.zoomAt(editor.canvasSize.width / 2, editor.canvasSize.height / 2, factor)
 }
+
+/** 供页面导出链路取 Chen 画布原生 SVG（D07：按 notation 导出） */
+defineExpose({ chenCanvas })
 </script>
 
 <template>
@@ -280,7 +296,7 @@ function zoomCenter(factor: number): void {
     </svg>
 
     <!-- Chen 表示法：专用画布（同一语义数据） -->
-    <ChenCanvas v-if="editor.notation === 'chen'" class="er-canvas__chen" />
+    <ChenCanvas v-if="editor.notation === 'chen'" ref="chenCanvas" class="er-canvas__chen" />
 
     <svg
       v-else-if="projection !== null"
@@ -363,6 +379,7 @@ function zoomCenter(factor: number): void {
       </button>
       <span class="er-canvas__tool-divider"></span>
       <button
+        v-if="editor.notation === 'relational'"
         type="button"
         class="er-canvas__tool er-canvas__tool--wide"
         :title="t.editor.autoLayoutLr"

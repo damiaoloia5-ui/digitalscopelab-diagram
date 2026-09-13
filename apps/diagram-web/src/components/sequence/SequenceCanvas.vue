@@ -10,10 +10,17 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-import type { SequenceFragment, SequenceParticipant } from '@digitalscopelab/diagram-core'
+import type { SequenceParticipant } from '@digitalscopelab/diagram-core'
 
 import { useSequenceEditorStore } from '@/stores/sequence-editor'
 import { measureSequenceParticipantBox, sequenceMessageY } from '@/services/graph-layout'
+import {
+  SEQUENCE_CANVAS,
+  buildSequenceScene,
+  type SceneActivation,
+  type SceneFragment,
+} from '@/render/scene'
+import { TEXT_TOKENS, fontProps } from '@/render/font-tokens'
 import { useI18n } from '@/locales'
 
 const editor = useSequenceEditorStore()
@@ -21,7 +28,12 @@ const { t } = useI18n()
 const host = ref<HTMLElement | null>(null)
 const root = ref<SVGSVGElement | null>(null)
 
-const HEADER_BOTTOM = 104
+const HEADER_BOTTOM = SEQUENCE_CANVAS.headerBottom
+
+/** 共享渲染场景（T05）：激活/片段几何与导出/fit 同源 */
+const scene = computed(() =>
+  editor.document === null ? null : buildSequenceScene(editor.document),
+)
 
 const transform = computed(() => {
   const viewport = editor.viewport
@@ -29,10 +41,7 @@ const transform = computed(() => {
 })
 
 function centerXOf(participantId: string): number {
-  const position = editor.positions[participantId]
-  const participant = editor.participants.find((item) => item.id === participantId)
-  if (position === undefined || participant === undefined) return 0
-  return position.x + measureSequenceParticipantBox(participant).width / 2
+  return scene.value?.participants.find((item) => item.id === participantId)?.centerX ?? 0
 }
 
 function yOf(order: number): number {
@@ -47,53 +56,9 @@ function previewDx(participantId: string): number {
   return editor.dragPreview?.participantId === participantId ? editor.dragPreview.dx : 0
 }
 
-interface RenderedFragment {
-  fragment: SequenceFragment
-  x: number
-  width: number
-  y: number
-  height: number
-  label: string
-}
+const renderedFragments = computed<SceneFragment[]>(() => scene.value?.fragments ?? [])
 
-const renderedFragments = computed<RenderedFragment[]>(() => {
-  const document = editor.document
-  if (document === null) return []
-  return editor.fragments.map((fragment) => {
-    const span =
-      fragment.participantIds.length > 0
-        ? fragment.participantIds
-        : editor.participants.map((p) => p.id)
-    const xs = span.map((id) => centerXOf(id)).filter((x) => x > 0)
-    const minX = xs.length > 0 ? Math.min(...xs) - 70 : 40
-    const maxX = xs.length > 0 ? Math.max(...xs) + 70 : 300
-    // 顶部 44px 留给标签页签（P3：此前 26px 导致标签与首条消息文字重叠）
-    const y = yOf(fragment.fromOrder) - 44
-    const height = Math.max(64, yOf(fragment.toOrder) - y + 48)
-    const typeLabel = fragment.type === 'alt' ? 'alt' : fragment.type === 'opt' ? 'opt' : 'loop'
-    const label = fragment.condition.length > 0 ? `${typeLabel}｜${fragment.condition}` : typeLabel
-    return { fragment, x: minX, width: maxX - minX, y, height, label }
-  })
-})
-
-interface RenderedActivation {
-  id: string
-  participantId: string
-  x: number
-  y: number
-  height: number
-}
-
-const renderedActivations = computed<RenderedActivation[]>(() => {
-  if (editor.document === null) return []
-  return editor.activations.map((activation) => ({
-    id: activation.id,
-    participantId: activation.participantId,
-    x: centerXOf(activation.participantId) - 6,
-    y: yOf(activation.fromOrder) - 8,
-    height: Math.max(28, yOf(activation.toOrder) - yOf(activation.fromOrder) + 16),
-  }))
-})
+const renderedActivations = computed<SceneActivation[]>(() => scene.value?.activations ?? [])
 
 /* ---------------- 尺寸与 fit ---------------- */
 
@@ -256,8 +221,6 @@ onBeforeUnmount(() => {
 })
 
 defineExpose({ root, beginAddMessage })
-
-const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
 </script>
 
 <template>
@@ -294,16 +257,16 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
         <!-- 组合片段（最底层） -->
         <g
           v-for="rendered in renderedFragments"
-          :key="rendered.fragment.id"
+          :key="rendered.id"
           class="seq-hit"
-          :data-fragment-id="rendered.fragment.id"
+          :data-fragment-id="rendered.id"
           :opacity="
-            editor.selectedFragmentId !== null && editor.selectedFragmentId !== rendered.fragment.id
+            editor.selectedFragmentId !== null && editor.selectedFragmentId !== rendered.id
               ? 0.6
               : 1
           "
           @pointerdown.stop
-          @click.stop="editor.select({ fragmentId: rendered.fragment.id })"
+          @click.stop="editor.select({ fragmentId: rendered.id })"
         >
           <rect
             :x="rendered.x"
@@ -312,7 +275,7 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
             :height="rendered.height"
             fill="rgba(148, 163, 184, 0.06)"
             stroke="#64748b"
-            :stroke-width="editor.selectedFragmentId === rendered.fragment.id ? 2 : 1.2"
+            :stroke-width="editor.selectedFragmentId === rendered.id ? 2 : 1.2"
             stroke-dasharray="7 4"
             rx="4"
           />
@@ -336,7 +299,7 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
           <text
             :x="rendered.x + 22"
             :y="rendered.y + 16.5"
-            :font="`600 12px system-ui, sans-serif`"
+            v-bind="fontProps(TEXT_TOKENS.labelBold)"
             fill="#475569"
           >
             {{ rendered.label }}
@@ -401,7 +364,7 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
             <text
               :x="centerXOf(message.sourceParticipantId) + 42"
               :y="yOf(message.order) + 12"
-              :font="FONT"
+              v-bind="fontProps(TEXT_TOKENS.node)"
               fill="#1e293b"
             >
               {{ message.label }}
@@ -434,7 +397,7 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
               "
               :y="yOf(message.order) - 10"
               text-anchor="middle"
-              :font="FONT"
+              v-bind="fontProps(TEXT_TOKENS.node)"
               fill="#1e293b"
             >
               {{ message.label }}
@@ -510,7 +473,7 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
             :x="measureBox(participant).width / 2"
             :y="participant.kind === 'actor' ? 58 : 24"
             text-anchor="middle"
-            font="11px system-ui, sans-serif"
+            v-bind="fontProps(TEXT_TOKENS.stereotype)"
             fill="#64748b"
           >
             «{{ participant.stereotype }}»
@@ -519,7 +482,7 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
             :x="measureBox(participant).width / 2"
             :y="measureBox(participant).height + 2"
             text-anchor="middle"
-            :font="`600 13px system-ui, sans-serif`"
+            v-bind="fontProps(TEXT_TOKENS.nodeTitle)"
             fill="#0f172a"
           >
             {{ participant.name }}

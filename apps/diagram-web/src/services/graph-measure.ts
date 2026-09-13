@@ -1,8 +1,13 @@
 import type { GraphElement } from '@digitalscopelab/diagram-core'
 
+import { measureTextWidth } from '@/geometry/text-measure'
+import { TEXT_TOKENS } from '@/render/font-tokens'
+
 /**
  * 图形图种节点尺寸度量（F2 / ADR-013）。
  * 画布渲染、自动布局、导出取景共用同一份几何，保证三者一致。
+ * 文字宽度统一经 geometry/text-measure（浏览器=真实字体，Node=确定性启发式），
+ * 与渲染层 font-tokens 同源（T04 / D05）。
  */
 
 export interface NodeSize {
@@ -10,8 +15,6 @@ export interface NodeSize {
   height: number
 }
 
-const CHAR_WIDTH = 7.6
-const MIN_WIDTH = 120
 const PADDING_X = 16
 const ROW_HEIGHT = 20
 const COMPARTMENT_GAP = 1
@@ -20,7 +23,7 @@ export interface ClassMemberRow {
   text: string
 }
 
-/** 类图：三隔间（名称/属性/方法），宽度取最长行 */
+/** 类图：三隔间（名称/属性/方法），宽度取最长行（成员为等宽字体，与渲染 token 同源） */
 export function measureClassElement(element: GraphElement): NodeSize {
   const data = element.data as {
     name?: string
@@ -41,10 +44,10 @@ export function measureClassElement(element: GraphElement): NodeSize {
   const methodTexts = (data.methods ?? []).map((method) => methodText(method, method.visibility))
 
   const longest = Math.max(
-    MIN_WIDTH,
-    textWidth(nameText),
-    ...(attributeTexts.length > 0 ? attributeTexts : ['']).map(textWidth),
-    ...(methodTexts.length > 0 ? methodTexts : ['']).map(textWidth),
+    120,
+    measureTextWidth(nameText, TEXT_TOKENS.nodeTitle) + PADDING_X * 2,
+    ...(attributeTexts.length > 0 ? attributeTexts : ['']).map(memberRowWidth),
+    ...(methodTexts.length > 0 ? methodTexts : ['']).map(memberRowWidth),
   )
   const height =
     36 +
@@ -84,10 +87,12 @@ function visibilityGlyph(visibility?: string): string {
 }
 
 function textWidth(text: string): number {
-  // CJK 字符按 2 倍宽度估算
-  let units = 0
-  for (const ch of text) units += /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch) ? 2 : 1
-  return units * CHAR_WIDTH + PADDING_X * 2
+  return measureTextWidth(text, TEXT_TOKENS.node) + PADDING_X * 2
+}
+
+/** 类成员行（等宽字体渲染） */
+function memberRowWidth(text: string): number {
+  return measureTextWidth(text, TEXT_TOKENS.member) + PADDING_X * 2
 }
 
 /** 时序图参与者：宽度按名称 + 构造型，高度固定 */

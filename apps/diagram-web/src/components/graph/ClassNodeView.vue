@@ -9,6 +9,7 @@ import { computed } from 'vue'
 import type { GraphElement } from '@digitalscopelab/diagram-core'
 
 import { measureClassElement } from '@/services/graph-measure'
+import { TEXT_TOKENS, fontProps } from '@/render/font-tokens'
 
 const props = defineProps<{ element: GraphElement }>()
 
@@ -99,9 +100,6 @@ function glyph(visibility?: string): string {
   if (visibility === 'package') return '~'
   return '+'
 }
-
-const FONT = "13px ui-monospace, 'Cascadia Mono', Consolas, monospace"
-const HEADER_FONT = "600 13px system-ui, -apple-system, 'Segoe UI', sans-serif"
 </script>
 
 <template>
@@ -122,7 +120,7 @@ const HEADER_FONT = "600 13px system-ui, -apple-system, 'Segoe UI', sans-serif"
       :x="size.width / 2"
       y="15"
       text-anchor="middle"
-      :font="`12px system-ui, sans-serif`"
+      v-bind="fontProps(TEXT_TOKENS.label)"
       fill="#64748b"
     >
       {{ header.stereotype }}
@@ -131,7 +129,7 @@ const HEADER_FONT = "600 13px system-ui, -apple-system, 'Segoe UI', sans-serif"
       :x="size.width / 2"
       :y="header.stereotype ? 30 : 23"
       text-anchor="middle"
-      :font="HEADER_FONT"
+      v-bind="fontProps(TEXT_TOKENS.nodeTitle)"
       :font-style="header.isAbstract ? 'italic' : 'normal'"
       fill="#1e293b"
     >
@@ -144,7 +142,7 @@ const HEADER_FONT = "600 13px system-ui, -apple-system, 'Segoe UI', sans-serif"
       :key="row.id"
       x="10"
       :y="attributesY + 14 + index * 20"
-      :font="FONT"
+      v-bind="fontProps(TEXT_TOKENS.member)"
       fill="#334155"
     >
       {{ row.text }}
@@ -156,7 +154,7 @@ const HEADER_FONT = "600 13px system-ui, -apple-system, 'Segoe UI', sans-serif"
       :key="row.id"
       x="10"
       :y="methodsY + 15 + index * 20"
-      :font="FONT"
+      v-bind="fontProps(TEXT_TOKENS.member)"
       fill="#334155"
     >
       {{ row.text }}

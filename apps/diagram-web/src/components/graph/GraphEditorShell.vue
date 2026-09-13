@@ -74,6 +74,7 @@ const MANUAL_TYPES = new Set([
   'ARCHITECTURE',
   'FUNCTIONAL_MODULE',
 ])
+const isManual = computed(() => MANUAL_TYPES.has(props.diagramType))
 const workbenchSubtitle = computed(() =>
   MANUAL_TYPES.has(props.diagramType)
     ? t.value.editor.subtitleManual
@@ -420,7 +421,11 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           </span>
         </div>
 
-        <div class="workbench__editor">
+        <!-- T16/D17：手绘图种不暴露开发式源码面板，也不呈现禁用的生成按钮 -->
+        <div v-if="isManual" class="workbench__manual-note">
+          <p>{{ t.editor.manualPanelHint }}</p>
+        </div>
+        <div v-else class="workbench__editor">
           <textarea
             v-model="editor.source"
             class="workbench__textarea"
@@ -429,10 +434,14 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           ></textarea>
         </div>
 
-        <div v-if="editor.parseError !== null" class="workbench__import-error" role="alert">
+        <div
+          v-if="!isManual && editor.parseError !== null"
+          class="workbench__import-error"
+          role="alert"
+        >
           {{ editor.parseError }}
         </div>
-        <div v-if="editor.parseWarnings.length > 0" class="workbench__warnings">
+        <div v-if="!isManual && editor.parseWarnings.length > 0" class="workbench__warnings">
           <p v-for="warning in editor.parseWarnings" :key="warning">{{ warning }}</p>
         </div>
 
@@ -444,7 +453,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
             class="workbench__file-input"
             @change="onImportFile"
           />
-          <DsButton variant="ghost" size="sm" @click="fillSampleSource">
+          <DsButton v-if="!isManual" variant="ghost" size="sm" @click="fillSampleSource">
             {{ t.editor.fillSampleSource }}
           </DsButton>
           <select
@@ -502,8 +511,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           role="toolbar"
           :aria-label="configTitle"
         >
-          <!-- L1 · 唯一强主操作：生成 -->
+          <!-- L1 · 唯一强主操作：生成（手绘图种无 parser，不呈现假生成按钮） -->
           <button
+            v-if="!isManual"
             type="button"
             class="toolbar__generate"
             :disabled="editor.source.trim().length === 0 || editor.generating"
@@ -515,8 +525,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
                 : t.editor.generate.replace('{title}', configTitle)
             }}
           </button>
-
-          <span class="toolbar__sep" aria-hidden="true" />
+          <span v-if="!isManual" class="toolbar__sep" aria-hidden="true" />
 
           <!-- 移动端首层（≤760px 可见）：示例 / 输入面板 / 更多 -->
           <div class="toolbar__mobile-actions">
@@ -820,6 +829,17 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
   font-size: 12px;
   text-decoration: underline;
 }
+.workbench__manual-note {
+  margin: 10px 14px;
+  padding: 12px 14px;
+  border: 1px dashed var(--ds-border, #e2e8f0);
+  border-radius: 10px;
+  background: var(--ds-bg-subtle, #f8fafc);
+  color: var(--ds-color-text-secondary, #475569);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
 .workbench__editor {
   flex: 1;
   padding: 0 16px;

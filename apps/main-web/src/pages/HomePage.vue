@@ -2,11 +2,11 @@
 import { computed, onMounted } from 'vue'
 
 import { tracker } from '@digitalscopelab/analytics'
-import { APP_VERSION } from '@digitalscopelab/config'
 import { DsButton, DsCard, DsTag } from '@digitalscopelab/ui'
 
 import PublicLayout from '@/layouts/PublicLayout.vue'
 import HeroDemoWindow from '@/components/HeroDemoWindow.vue'
+import { DIAGRAM_CAPABILITIES, capabilityTotals } from '@/config/diagram-capabilities'
 import { useI18n } from '@/locales'
 
 const { t } = useI18n()
@@ -16,20 +16,18 @@ const diagramUrl =
     import.meta.env.VITE_DIAGRAM_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5174' : '')
   ).replace(/\/$/, '') + '/editor'
 
-interface PlatformModule {
-  name: string
-  kind: string
-  description: string
-  href?: string
-}
+const totals = capabilityTotals()
 
-const modules = computed<PlatformModule[]>(() => [
-  { ...t.value.home.modules.editor, href: diagramUrl },
-  { ...t.value.home.modules.cloud, href: `${diagramUrl}/projects` },
-  { ...t.value.home.modules.infra },
-])
+/** 图种入口来自能力注册表（A24：只列真实可用入口，不设假产品卡） */
+const capabilities = computed(() =>
+  DIAGRAM_CAPABILITIES.map((capability) => ({
+    ...capability,
+    href: `${diagramUrl}/${capability.slug}`,
+    meta: t.value.home.capabilities[capability.localeKey as keyof typeof t.value.home.capabilities],
+  })),
+)
 
-const principles = computed(() => t.value.home.principles)
+const faq = computed(() => t.value.home.faq)
 
 onMounted(() => {
   tracker().track({ type: 'page_view', props: { page: 'diagram-landing' } })
@@ -52,11 +50,13 @@ onMounted(() => {
             <DsButton variant="glass" :href="diagramUrl" external>{{ t.home.ctaDiagram }}</DsButton>
           </div>
           <p class="hero__meta">
-            <code>v{{ APP_VERSION }}</code>
+            <span>{{ t.home.heroMetaTypes.replace('{types}', String(totals.types)) }}</span>
             <span class="hero__meta-divider">/</span>
-            <code>api&nbsp;/health</code>
+            <span>{{
+              t.home.heroMetaRepresentations.replace('{count}', String(totals.representations))
+            }}</span>
             <span class="hero__meta-divider">/</span>
-            <span>{{ t.home.metaTech }}</span>
+            <span>{{ t.home.heroMetaExport }}</span>
           </p>
         </div>
 
@@ -87,7 +87,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <!-- 产品能力 -->
+    <!-- 支持的图表类型（能力注册表驱动；只列真实入口） -->
     <section id="modules" class="modules">
       <div class="ds-container">
         <header class="section-header">
@@ -95,21 +95,23 @@ onMounted(() => {
           <p class="section-subtitle">{{ t.home.sectionModulesSub }}</p>
         </header>
         <div class="modules__grid">
-          <DsCard v-for="item in modules" :key="item.name" class="modules__item" interactive>
+          <DsCard v-for="item in capabilities" :key="item.typeId" class="modules__item" interactive>
             <div class="modules__item-head">
-              <span class="modules__item-kind">{{ item.kind }}</span>
-              <DsTag tone="success" dot>RC</DsTag>
+              <span class="modules__item-kind">{{ item.meta.kind }}</span>
+              <DsTag v-if="item.mode === 'generate'" tone="info">{{
+                t.home.capabilityGenerate
+              }}</DsTag>
+              <DsTag v-else tone="neutral">{{ t.home.capabilityManual }}</DsTag>
             </div>
-            <h3 class="modules__item-name">{{ item.name }}</h3>
-            <p class="modules__item-desc">{{ item.description }}</p>
+            <h3 class="modules__item-name">{{ item.meta.name }}</h3>
+            <p class="modules__item-desc">{{ item.meta.description }}</p>
             <a
-              v-if="item.href"
               class="modules__item-link"
               :href="item.href"
               target="_blank"
               rel="noopener noreferrer"
             >
-              {{ t.home.modules.editor.link }} <span aria-hidden="true">→</span>
+              {{ t.home.capabilityOpen }} <span aria-hidden="true">→</span>
             </a>
           </DsCard>
         </div>
@@ -138,18 +140,18 @@ onMounted(() => {
       </div>
     </section>
 
-    <!-- 工程原则 -->
-    <section id="principles" class="principles">
+    <!-- 常见问题（产品边界：免费、隐私、导出） -->
+    <section id="faq" class="principles">
       <div class="ds-container">
         <header class="section-header">
-          <h2 class="section-title">{{ t.home.sectionPrinciples }}</h2>
-          <p class="section-subtitle">{{ t.home.sectionPrinciplesSub }}</p>
+          <h2 class="section-title">{{ t.home.sectionFaq }}</h2>
+          <p class="section-subtitle">{{ t.home.sectionFaqSub }}</p>
         </header>
         <div class="principles__grid">
-          <article v-for="principle in principles" :key="principle.index" class="principles__item">
-            <span class="principles__index">{{ principle.index }}</span>
-            <h3 class="principles__title">{{ principle.title }}</h3>
-            <p class="principles__desc">{{ principle.description }}</p>
+          <article v-for="item in faq" :key="item.index" class="principles__item">
+            <span class="principles__index">{{ item.index }}</span>
+            <h3 class="principles__title">{{ item.title }}</h3>
+            <p class="principles__desc">{{ item.description }}</p>
           </article>
         </div>
       </div>

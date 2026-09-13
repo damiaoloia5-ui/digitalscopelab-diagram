@@ -5,15 +5,20 @@ import type { ChenGraph } from '@digitalscopelab/diagram-core'
 import { projectChen } from '@digitalscopelab/diagram-core'
 
 import { useEditorStore } from '@/stores/editor'
+import { TEXT_TOKENS, fontProps } from '@/render/font-tokens'
 import { useI18n } from '@/locales'
 
 /**
- * Chen ER 画布（R7）：矩形/双矩形实体、菱形/双菱形关系、属性椭圆族（key/multivalued/derived/composite）、
- * 单双线参与、端点基数标签。几何与导出共用 chen 几何模块。
+ * Chen ER 画布（R7 / T08 重构）：矩形/双矩形实体、菱形/双菱形关系、
+ * 属性椭圆族（key/multivalued/derived/composite）、双平行参与线、端点基数标签。
+ * 全部形状使用内联表现属性（scoped CSS 只留 cursor），克隆导出自包含；
+ * 几何（bounds/布局）与导出共用 chen 几何模块。
  */
 
 const editor = useEditorStore()
 const { t } = useI18n()
+
+const svg = ref<SVGSVGElement | null>(null)
 
 const graph = computed<ChenGraph | null>(() => {
   const document = editor.document
@@ -35,17 +40,31 @@ function posOf(id: string): { x: number; y: number } {
   return positions.value[id] ?? { x: 0, y: 0 }
 }
 
-function attrKindClass(kind: string): string {
-  return `chen-attr--${kind}`
-}
-
 function previewTransform(elementId: string): string {
   const position = posOf(elementId)
   const offset = editor.previewOffsetOf(elementId)
   return `translate(${position.x + offset.dx} ${position.y + offset.dy})`
 }
 
-/** 属性到 owner 的连线 */
+/* ---------------- 连线几何 ---------------- */
+
+/** 参与线双线：主线方向的正交偏移 ±3px（total participation = 两条平行线） */
+function parallelLines(
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+): Array<{ x1: number; y1: number; x2: number; y2: number }> {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const length = Math.hypot(dx, dy) || 1
+  const nx = (-dy / length) * 3
+  const ny = (dx / length) * 3
+  return [
+    { x1: a.x + nx, y1: a.y + ny, x2: b.x + nx, y2: b.y + ny },
+    { x1: a.x - nx, y1: a.y - ny, x2: b.x - nx, y2: b.y - ny },
+  ]
+}
+
+/** 属性到 owner 的连线（复合属性连向父属性，形成属性树） */
 interface AttributeLink {
   attributeId: string
   ownerId: string
@@ -56,21 +75,24 @@ const attributeLinks = computed<AttributeLink[]>(() => {
   if (graph.value === null) return []
   return graph.value.attributes.map((attribute) => ({
     attributeId: attribute.id,
-    ownerId: attribute.ownerElementId,
+    ownerId: attribute.compositeParentId ?? attribute.ownerElementId,
     dashed: attribute.kind === 'derived',
   }))
 })
 
-/** 实体-关系连线（含 participation 双线与基数标签） */
+/** 实体-关系连线（含 participation 双线几何与基数标签） */
 interface RelationshipLink {
   relationshipId: string
   sourceEntityId: string
   targetEntityId: string
-  sourceDoubled: boolean
-  targetDoubled: boolean
+  sourceLines: Array<{ x1: number; y1: number; x2: number; y2: number }>
+  targetLines: Array<{ x1: number; y1: number; x2: number; y2: number }>
+  sourceSingle: { x1: number; y1: number; x2: number; y2: number }
+  targetSingle: { x1: number; y1: number; x2: number; y2: number }
   sourceLabel: string
   targetLabel: string
-  midpoint: { x: number; y: number }
+  sourceLabelAt: { x: number; y: number }
+  targetLabelAt: { x: number; y: number }
 }
 
 const relationshipLinks = computed<RelationshipLink[]>(() => {
@@ -78,24 +100,37 @@ const relationshipLinks = computed<RelationshipLink[]>(() => {
   return graph.value.relationships.map((relationship) => {
     const source = posOf(relationship.source.entityId)
     const destination = posOf(relationship.target.entityId)
+    const diamond = posOf(relationship.id)
+    const sourceSingle = { x1: source.x, y1: source.y, x2: diamond.x, y2: diamond.y }
+    const targetSingle = { x1: diamond.x, y1: diamond.y, x2: destination.x, y2: destination.y }
     return {
       relationshipId: relationship.id,
       sourceEntityId: relationship.source.entityId,
       targetEntityId: relationship.target.entityId,
-      sourceDoubled: relationship.source.participation === 'total',
-      targetDoubled: relationship.target.participation === 'total',
+      sourceLines: parallelLines(source, diamond),
+      targetLines: parallelLines(diamond, destination),
+      sourceSingle,
+      targetSingle,
       sourceLabel: relationship.source.label,
       targetLabel: relationship.target.label,
-      midpoint: {
-        x: (source.x + destination.x) / 2,
-        y: (source.y + destination.y) / 2,
-      },
+      sourceLabelAt: { x: (source.x + diamond.x) / 2, y: (source.y + diamond.y) / 2 - 8 },
+      targetLabelAt: { x: (diamond.x + destination.x) / 2, y: (diamond.y + destination.y) / 2 - 8 },
     }
   })
 })
-/* ---------------- 形状拖拽（写入 chen 视图坐标） ---------------- */
 
-const rootElement = ref<HTMLElement | null>(null)
+/* ---------------- 形状几何 ---------------- */
+
+function diamondPoints(width: number, height: number): string {
+  return [`${-width},0`, `0,${-height}`, `${width},0`, `0,${height}`].join(' ')
+}
+
+function truncate(value: string, max: number): string {
+  return value.length > max ? `${value.slice(0, max - 1)}…` : value
+}
+
+/* ---------------- 形状拖拽（统一入口：选择 + 拖拽 + 指针捕获） ---------------- */
+
 const dragShape = ref<{ elementId: string; startX: number; startY: number } | null>(null)
 
 function onPointerDown(event: PointerEvent): void {
@@ -104,6 +139,7 @@ function onPointerDown(event: PointerEvent): void {
   const elementId = shape.getAttribute('data-chen-id')
   if (elementId === null) return
   event.preventDefault()
+  editor.selectNode(elementId)
   dragShape.value = { elementId, startX: event.clientX, startY: event.clientY }
   editor.beginDrag(elementId)
   ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
@@ -124,7 +160,7 @@ function onPointerUp(): void {
   dragShape.value = null
 }
 
-/* ---------------- 平移 / 缩放（与 relational 画布一致） ---------------- */
+/* ---------------- 平移 / 缩放 ---------------- */
 
 function onWheel(event: WheelEvent): void {
   event.preventDefault()
@@ -135,11 +171,12 @@ function onWheel(event: WheelEvent): void {
     event.deltaY < 0 ? 1.12 : 1 / 1.12,
   )
 }
+
+defineExpose({ svg })
 </script>
 
 <template>
   <div
-    ref="rootElement"
     class="chen-canvas"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
@@ -149,12 +186,14 @@ function onWheel(event: WheelEvent): void {
   >
     <svg
       v-if="graph !== null"
+      ref="svg"
       class="chen-canvas__svg"
+      xmlns="http://www.w3.org/2000/svg"
       role="img"
       :aria-label="t.editor.chenCanvasAria"
     >
       <g :transform="transform">
-        <!-- 属性连线（derived 虚线） -->
+        <!-- 属性连线（derived 虚线；复合属性连向父属性） -->
         <line
           v-for="link in attributeLinks"
           :key="`al-${link.attributeId}`"
@@ -162,112 +201,179 @@ function onWheel(event: WheelEvent): void {
           :y1="posOf(link.ownerId).y"
           :x2="posOf(link.attributeId).x"
           :y2="posOf(link.attributeId).y"
-          class="chen-link"
-          :class="{ 'chen-link--dashed': link.dashed }"
+          stroke="#6f7b90"
+          stroke-width="1.4"
+          :stroke-dasharray="link.dashed ? '5 5' : undefined"
         />
 
-        <!-- 实体-关系连线（total participation 双线） -->
+        <!-- 实体-关系连线（total participation = 双平行线；基数标签） -->
         <g v-for="link in relationshipLinks" :key="`rl-${link.relationshipId}`">
-          <line
-            :x1="posOf(link.sourceEntityId).x"
-            :y1="posOf(link.sourceEntityId).y"
-            :x2="posOf(link.relationshipId).x"
-            :y2="posOf(link.relationshipId).y"
-            class="chen-link"
-            :class="{ 'chen-link--double': link.sourceDoubled }"
-          />
-          <line
-            :x1="posOf(link.relationshipId).x"
-            :y1="posOf(link.relationshipId).y"
-            :x2="posOf(link.targetEntityId).x"
-            :y2="posOf(link.targetEntityId).y"
-            class="chen-link"
-            :class="{ 'chen-link--double': link.targetDoubled }"
-          />
+          <template v-if="link.sourceLines.length === 2">
+            <line
+              v-for="(line, index) in link.sourceLines"
+              :key="`sl-${index}`"
+              v-bind="line"
+              stroke="#6f7b90"
+              stroke-width="1.3"
+            />
+          </template>
+          <template v-if="link.targetLines.length === 2">
+            <line
+              v-for="(line, index) in link.targetLines"
+              :key="`tl-${index}`"
+              v-bind="line"
+              stroke="#6f7b90"
+              stroke-width="1.3"
+            />
+          </template>
           <text
-            class="chen-link__label"
-            :x="(posOf(link.sourceEntityId).x + posOf(link.relationshipId).x) / 2"
-            :y="(posOf(link.sourceEntityId).y + posOf(link.relationshipId).y) / 2 - 8"
+            v-bind="fontProps(TEXT_TOKENS.label)"
+            :x="link.sourceLabelAt.x"
+            :y="link.sourceLabelAt.y"
+            fill="#5b6879"
+            text-anchor="middle"
+            paint-order="stroke"
+            stroke="#fbfcfe"
+            stroke-width="3"
+            :font-family="`ui-monospace, 'Cascadia Mono', Consolas, monospace`"
           >
             {{ link.sourceLabel }}
           </text>
           <text
-            class="chen-link__label"
-            :x="(posOf(link.relationshipId).x + posOf(link.targetEntityId).x) / 2"
-            :y="(posOf(link.relationshipId).y + posOf(link.targetEntityId).y) / 2 - 8"
+            v-bind="fontProps(TEXT_TOKENS.label)"
+            :x="link.targetLabelAt.x"
+            :y="link.targetLabelAt.y"
+            fill="#5b6879"
+            text-anchor="middle"
+            paint-order="stroke"
+            stroke="#fbfcfe"
+            stroke-width="3"
+            :font-family="`ui-monospace, 'Cascadia Mono', Consolas, monospace`"
           >
             {{ link.targetLabel }}
           </text>
         </g>
 
-        <!-- 关系菱形 -->
+        <!-- 关系菱形（identifying = 内外双菱形） -->
         <g
           v-for="relationship in graph.relationships"
           :key="relationship.id"
           class="chen-shape"
           :data-chen-id="relationship.id"
-          @pointerdown.stop="editor.selectNode(relationship.id)"
+          style="cursor: grab"
         >
           <g :transform="previewTransform(relationship.id)">
             <polygon
               v-if="relationship.identifying"
-              :points="diamondPoints({ x: 4, y: 0 })"
-              class="chen-diamond chen-diamond--identifying"
+              :points="diamondPoints(100, 56)"
+              fill="#f4f7ff"
+              stroke="#2456e6"
+              stroke-width="1.6"
             />
-            <polygon :points="diamondPoints({ x: 0, y: 0 })" class="chen-diamond" />
-            <text x="0" y="5" class="chen-diamond__text">
+            <polygon
+              :points="
+                diamondPoints(
+                  relationship.identifying ? 84 : 94,
+                  relationship.identifying ? 46 : 52,
+                )
+              "
+              :fill="relationship.identifying ? '#ffffff' : '#f4f7ff'"
+              stroke="#2456e6"
+              :stroke-width="relationship.identifying ? 1.4 : 1.6"
+            />
+            <text
+              v-bind="fontProps(TEXT_TOKENS.nodeTitle)"
+              x="0"
+              y="4.5"
+              fill="#1d3fae"
+              text-anchor="middle"
+            >
               {{ truncate(relationship.name, 12) }}
             </text>
           </g>
         </g>
 
-        <!-- 实体矩形 -->
+        <!-- 实体矩形（weak = 外框 + 内框双矩形） -->
         <g
           v-for="entity in graph.entities"
           :key="entity.id"
-          class="chen-shape chen-entity"
+          class="chen-shape"
           :data-chen-id="entity.id"
-          @pointerdown.stop="editor.selectNode(entity.id)"
+          style="cursor: grab"
         >
           <g :transform="previewTransform(entity.id)">
             <rect
-              v-if="entity.weak"
-              x="-76"
-              y="-23"
-              width="152"
-              height="46"
-              rx="4"
-              class="chen-entity__rect chen-entity__rect--weak"
+              x="-80"
+              y="-27"
+              width="160"
+              height="54"
+              rx="6"
+              fill="#ffffff"
+              stroke="#1f2f4d"
+              stroke-width="1.6"
             />
-            <rect x="-80" y="-27" width="160" height="54" rx="6" class="chen-entity__rect" />
-            <text x="0" y="5" class="chen-entity__text">{{ truncate(entity.name, 14) }}</text>
+            <rect
+              v-if="entity.weak"
+              x="-73"
+              y="-20"
+              width="146"
+              height="40"
+              rx="3"
+              fill="none"
+              stroke="#1f2f4d"
+              stroke-width="1.4"
+            />
+            <text
+              v-bind="fontProps(TEXT_TOKENS.nodeTitle)"
+              x="0"
+              y="5"
+              fill="#101830"
+              text-anchor="middle"
+              :font-size="14"
+            >
+              {{ truncate(entity.name, 14) }}
+            </text>
           </g>
         </g>
 
-        <!-- 属性椭圆 -->
-        <g v-for="attribute in graph.attributes" :key="attribute.id" class="chen-shape">
+        <!-- 属性椭圆（multivalued = 同心双椭圆；derived 虚线；key 下划线） -->
+        <g
+          v-for="attribute in graph.attributes"
+          :key="attribute.id"
+          class="chen-shape"
+          :data-chen-id="attribute.id"
+          style="cursor: grab"
+        >
           <g :transform="previewTransform(attribute.id)">
             <ellipse
               v-if="attribute.kind === 'multivalued'"
-              cx="4"
+              cx="0"
               cy="0"
-              rx="72"
-              ry="30"
-              class="chen-attr chen-attr--multivalued"
+              rx="80"
+              ry="33"
+              fill="none"
+              stroke="#8a94a8"
+              stroke-width="1.5"
             />
             <ellipse
               cx="0"
               cy="0"
-              rx="72"
-              ry="30"
-              class="chen-attr"
-              :class="attrKindClass(attribute.kind)"
+              :rx="attribute.kind === 'multivalued' ? 70 : 72"
+              :ry="attribute.kind === 'multivalued' ? 27 : 30"
+              fill="#ffffff"
+              :stroke="attribute.kind === 'key' ? '#b8860b' : '#8a94a8'"
+              :stroke-width="
+                attribute.kind === 'key' || attribute.kind === 'multivalued' ? 1.5 : 1.3
+              "
+              :stroke-dasharray="attribute.kind === 'derived' ? '5 4' : undefined"
             />
             <text
+              v-bind="fontProps(TEXT_TOKENS.node)"
               x="0"
               y="4"
-              class="chen-attr__text"
-              :class="{ 'chen-attr__text--key': attribute.kind === 'key' }"
+              :fill="attribute.kind === 'key' ? '#8a6508' : '#232b3d'"
+              text-anchor="middle"
+              :text-decoration="attribute.kind === 'key' ? 'underline' : undefined"
             >
               {{ truncate(attribute.name, 12) }}
             </text>
@@ -279,25 +385,6 @@ function onWheel(event: WheelEvent): void {
     <div v-else class="chen-canvas__hint">{{ t.editor.chenHint }}</div>
   </div>
 </template>
-
-<script lang="ts">
-function diamondPoints(center: { x: number; y: number }): string {
-  const w = 88
-  const h = 46
-  return [
-    `${center.x - w},${center.y}`,
-    `${center.x},${center.y - h}`,
-    `${center.x + w},${center.y}`,
-    `${center.x},${center.y + h}`,
-  ].join(' ')
-}
-
-function truncate(value: string, max: number): string {
-  return value.length > max ? `${value.slice(0, max - 1)}…` : value
-}
-
-export default { name: 'ChenCanvas' }
-</script>
 
 <style scoped>
 .chen-canvas {
@@ -323,98 +410,5 @@ export default { name: 'ChenCanvas' }
   justify-content: center;
   color: var(--ds-color-text-muted);
   font-size: 13px;
-}
-
-.chen-link {
-  stroke: #6f7b90;
-  stroke-width: 1.4;
-}
-
-.chen-link--dashed {
-  stroke-dasharray: 5 5;
-}
-
-.chen-link--double {
-  stroke-width: 3.4;
-}
-
-.chen-link__label {
-  font-size: 11px;
-  font-family: var(--ds-font-mono);
-  fill: #5b6879;
-  text-anchor: middle;
-  paint-order: stroke;
-  stroke: #fbfcfe;
-  stroke-width: 3;
-}
-
-.chen-shape {
-  cursor: grab;
-}
-
-.chen-entity__rect {
-  fill: #ffffff;
-  stroke: #1f2f4d;
-  stroke-width: 1.6;
-}
-
-.chen-entity__rect--weak {
-  fill: none;
-  stroke-width: 1.4;
-}
-
-.chen-entity__text {
-  font-size: 14px;
-  font-weight: 600;
-  fill: #101830;
-  text-anchor: middle;
-}
-
-.chen-diamond {
-  fill: #f4f7ff;
-  stroke: #2456e6;
-  stroke-width: 1.6;
-}
-
-.chen-diamond--identifying {
-  fill: none;
-  stroke-width: 1.4;
-}
-
-.chen-diamond__text {
-  font-size: 12.5px;
-  font-weight: 600;
-  fill: #1d3fae;
-  text-anchor: middle;
-}
-
-.chen-attr {
-  fill: #ffffff;
-  stroke: #8a94a8;
-  stroke-width: 1.3;
-}
-
-.chen-attr--key {
-  stroke: #b8860b;
-  stroke-width: 1.5;
-}
-
-.chen-attr--multivalued {
-  stroke-width: 1.5;
-  fill: none;
-}
-
-.chen-attr--derived {
-  stroke-dasharray: 5 4;
-}
-
-.chen-attr__text {
-  font-size: 12px;
-  fill: #232b3d;
-  text-anchor: middle;
-}
-
-.chen-attr__text--key {
-  text-decoration: underline;
 }
 </style>

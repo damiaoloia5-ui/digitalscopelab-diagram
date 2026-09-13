@@ -9,13 +9,12 @@ import { computed } from 'vue'
 import type { GraphElement } from '@digitalscopelab/diagram-core'
 
 import { measureFlowchartElement } from '@/services/graph-measure'
+import { TEXT_TOKENS, fontProps } from '@/render/font-tokens'
 
 const props = defineProps<{ element: GraphElement }>()
 
 const size = computed(() => measureFlowchartElement(props.element))
 const label = computed(() => (props.element.data as { name?: string }).name ?? '')
-
-const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
 
 /** 平行四边形斜偏移 */
 const skew = computed(() => Math.min(18, size.value.width * 0.14))
@@ -82,7 +81,7 @@ const skew = computed(() => Math.min(18, size.value.width * 0.14))
       :x="size.width / 2"
       :y="size.height / 2 + 4.5"
       text-anchor="middle"
-      :font="FONT"
+      v-bind="fontProps(TEXT_TOKENS.node)"
       fill="#1e293b"
     >
       {{ label }}
@@ -92,7 +91,7 @@ const skew = computed(() => Math.min(18, size.value.width * 0.14))
       :x="size.width / 2"
       :y="size.height / 2 + 4.5"
       text-anchor="middle"
-      :font="`600 13px system-ui, sans-serif`"
+      v-bind="fontProps(TEXT_TOKENS.nodeTitle)"
       fill="#1e293b"
     >
       {{ label }}

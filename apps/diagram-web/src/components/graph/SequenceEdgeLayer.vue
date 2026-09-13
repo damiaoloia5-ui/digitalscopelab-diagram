@@ -7,6 +7,8 @@
  */
 import { computed } from 'vue'
 
+import { TEXT_TOKENS, fontProps } from '@/render/font-tokens'
+
 import type { GraphConnection, GraphElement } from '@digitalscopelab/diagram-core'
 
 import { measureSequenceElement } from '@/services/graph-measure'
@@ -59,8 +61,6 @@ function headBottom(elementId: string): number | null {
   if (position === undefined) return null
   return position.y + 52
 }
-
-const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
 </script>
 
 <template>
@@ -127,7 +127,7 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
         "
         :y="sequenceMessageY(orderOf(connection)) - 6"
         text-anchor="middle"
-        :font="FONT"
+        v-bind="fontProps(TEXT_TOKENS.node)"
         fill="#1e293b"
       >
         {{ labelOf(connection) }}
@@ -153,7 +153,7 @@ const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
       <text
         :x="(centerX(connection.sourceElementId) ?? 0) + 34"
         :y="sequenceMessageY(orderOf(connection)) + 10"
-        :font="FONT"
+        v-bind="fontProps(TEXT_TOKENS.node)"
         fill="#1e293b"
       >
         {{ labelOf(connection) }}

@@ -40,6 +40,11 @@ export function currentDictionary(): LocaleSchema {
   return dictionaries[locale.value]
 }
 
+/** T17：URL 语言树驱动 locale（/en → en-US，其余 zh-CN） */
+export function setLocaleFromUrl(value: 'zh-CN' | 'en-US'): void {
+  if (locale.value !== value) locale.value = value
+}
+
 export function useI18n() {
   return {
     locale,

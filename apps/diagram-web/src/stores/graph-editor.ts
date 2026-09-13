@@ -516,7 +516,7 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
         const { positions: next } = await computeGraphLayout(current)
         const moves = Object.entries(next).map(([elementId, to]) => ({
           elementId,
-          from: current.views.relational.positions[elementId] ?? { x: 0, y: 0 },
+          from: current.views.relational.positions[elementId],
           to,
         }))
         if (moves.length === 0) return

@@ -3,9 +3,17 @@ import { publicConfig } from '@/config'
 import { APP_VERSION } from '@digitalscopelab/config'
 import { DsButton, DsLogo } from '@digitalscopelab/ui'
 
+import { useRouter } from 'vue-router'
+
 import { useI18n } from '@/locales'
 
-const { t, toggle, locale } = useI18n()
+const { t, locale } = useI18n()
+const router = useRouter()
+
+/** T17：语言切换走 URL（/ ↔ /en），可分享、可索引 */
+function toggleLocale(): void {
+  void router.push(locale.value === 'zh-CN' ? '/en' : '/')
+}
 
 const diagramUrl =
   (
@@ -33,10 +41,10 @@ const year = new Date().getFullYear()
         <nav class="site-header__nav" :aria-label="t.nav.primaryNav">
           <a :href="diagramUrl" target="_blank" rel="noopener noreferrer">Diagram</a>
           <a href="#modules">{{ t.nav.modules }}</a>
-          <a href="#principles">{{ t.nav.principles }}</a>
+          <a href="#faq">{{ t.nav.faq }}</a>
         </nav>
         <div class="site-header__actions">
-          <button type="button" class="locale-toggle" :title="t.toggle.title" @click="toggle">
+          <button type="button" class="locale-toggle" :title="t.toggle.title" @click="toggleLocale">
             {{ t.toggle.label }}
           </button>
           <DsButton size="sm" variant="secondary" :href="diagramUrl" external>
@@ -61,7 +69,7 @@ const year = new Date().getFullYear()
           >
           <span class="site-footer__dot" aria-hidden="true">·</span>
           <span
-            >{{ t.footer.currentVersion }} <code>v{{ APP_VERSION }}</code> · Release Candidate</span
+            >{{ t.footer.currentVersion }} <code>v{{ APP_VERSION }}</code></span
           >
           <span class="site-footer__dot" aria-hidden="true">·</span>
           <code>{{ locale }}</code>

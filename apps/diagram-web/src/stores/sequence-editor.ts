@@ -6,6 +6,7 @@ import {
   addSequenceFragmentCommand,
   addSequenceMessageCommand,
   addSequenceParticipantCommand,
+  applyLayoutCommand,
   createCommandStack,
   createGraphDocument,
   deserializeDocument,
@@ -38,6 +39,7 @@ import type { DiagramDetail } from '@digitalscopelab/types'
 import { api } from '@/api'
 import { currentDictionary } from '@/locales'
 import { computeGraphLayout } from '@/services/graph-layout'
+import { buildSequenceScene } from '@/render/scene'
 import {
   clearDraft,
   graphDraftKey,
@@ -433,24 +435,23 @@ export const useSequenceEditorStore = defineStore('sequence-editor', () => {
     if (current === null || current.semantic.participants.length === 0) return
     const { width, height } = canvasSize.value
     if (width <= 0 || height <= 0) return
-    const xs = current.semantic.participants.map(
-      (participant) => current.views.relational.positions[participant.id]?.x ?? 0,
-    )
-    const minX = Math.min(...xs, 0)
-    const maxX = Math.max(...xs.map((x) => x + 160), 800)
-    const maxY = 150 + (maxOrder.value + 1) * 64 + 80
+    // T05/A08：fit 与导出共用同一场景 bounds（参与者/消息/片段全量取景）
+    const { bounds } = buildSequenceScene(current)
     const padding = 60
     const zoom = Math.min(
       1.2,
       Math.max(
         0.15,
-        Math.min((width - padding * 2) / (maxX - minX), (height - padding * 2) / maxY),
+        Math.min(
+          (width - padding * 2) / Math.max(1, bounds.maxX - bounds.minX),
+          (height - padding * 2) / Math.max(1, bounds.maxY - bounds.minY),
+        ),
       ),
     )
     setViewport({
       zoom,
-      x: width / 2 - ((minX + maxX) / 2) * zoom,
-      y: height / 2 - (maxY / 2) * zoom,
+      x: width / 2 - ((bounds.minX + bounds.maxX) / 2) * zoom,
+      y: height / 2 - ((bounds.minY + bounds.maxY) / 2) * zoom,
     })
   }
 
@@ -513,47 +514,18 @@ export const useSequenceEditorStore = defineStore('sequence-editor', () => {
     layoutRunning.value = true
     try {
       const { positions: next } = await computeGraphLayout(current)
+      // async 过期保护（A06）：布局期间文档被替换（导入/撤销/新示例）则丢弃本次结果，
+      // 防止旧布局写入新文档。
+      if (document.value !== current) return
       const moves = Object.entries(next).map(([participantId, to]) => ({
         elementId: participantId,
-        from: current.views.relational.positions[participantId] ?? { x: 0, y: PARTICIPANT_Y },
+        from: current.views.relational.positions[participantId],
         to,
       }))
       if (moves.length === 0) return
-      const byId = new Map(moves.map((move) => [move.elementId, move]))
-      applyCommand({
-        label: '自动布局',
-        apply: (doc) => ({
-          ...doc,
-          views: {
-            ...doc.views,
-            relational: {
-              ...doc.views.relational,
-              positions: Object.fromEntries(
-                Object.entries(doc.views.relational.positions).map(([id, position]) => [
-                  id,
-                  byId.get(id) ? { ...position, x: byId.get(id)!.to.x } : position,
-                ]),
-              ),
-            },
-          },
-          metadata: { ...doc.metadata, updatedAt: new Date().toISOString() },
-        }),
-        revert: (doc) => ({
-          ...doc,
-          views: {
-            ...doc.views,
-            relational: {
-              ...doc.views.relational,
-              positions: Object.fromEntries(
-                Object.entries(doc.views.relational.positions).map(([id, position]) => [
-                  id,
-                  byId.get(id) ? { ...position, x: byId.get(id)!.from.x } : position,
-                ]),
-              ),
-            },
-          },
-        }),
-      })
+      // D03 修复：以 next 的完整键集写入（旧实现只遍历旧 positions，
+      // 新示例/新参与者的坐标永远缺失）。revert 恢复原 map（含删除新增键）。
+      applyCommand(applyLayoutCommand('relational', moves))
       fitView()
     } finally {
       layoutRunning.value = false

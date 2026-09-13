@@ -10,6 +10,7 @@ import {
   moveElementCommand,
   parseSqlToErModel,
   positionOf,
+  projectChen,
   projectRelational,
   serializeDocument,
   setNotationCommand,
@@ -33,7 +34,7 @@ import {
   WORKBENCH_DRAFT_KEY,
   type WorkbenchDraft,
 } from '@/services/draft'
-import { computeChenLayout } from '@/services/chen-layout'
+import { computeChenLayout, chenBounds } from '@/services/chen-layout'
 import { computeLayout, type LayoutDirection } from '@/services/layout'
 
 /**
@@ -124,6 +125,8 @@ export const useEditorStore = defineStore('editor', () => {
     if (current === null) return
     const next = commandStack.undo(current)
     if (!isErDocument(next)) return
+    document.value = next
+    // 先写回文档，再按新文档校正选中态（撤销后实体可能已不存在）
     if (selectedNodeId.value !== null && selectedEntity.value === null) selectedNodeId.value = null
     syncStackFlags()
   }
@@ -133,6 +136,8 @@ export const useEditorStore = defineStore('editor', () => {
     if (current === null) return
     const next = commandStack.redo(current)
     if (!isErDocument(next)) return
+    document.value = next
+    if (selectedNodeId.value !== null && selectedEntity.value === null) selectedNodeId.value = null
     syncStackFlags()
   }
 
@@ -204,22 +209,38 @@ export const useEditorStore = defineStore('editor', () => {
 
   function fitView(): void {
     const current = document.value
-    const projection = relationalProjection.value
-    if (current === null || projection === null || projection.nodes.length === 0) return
+    if (current === null) return
     const { width, height } = canvasSize.value
     if (width <= 0 || height <= 0) return
 
-    let minX = Number.POSITIVE_INFINITY
-    let minY = Number.POSITIVE_INFINITY
-    let maxX = Number.NEGATIVE_INFINITY
-    let maxY = Number.NEGATIVE_INFINITY
-    for (const node of projection.nodes) {
-      const metrics = measureEntityNode(node)
-      const position = positionOf(current, node.id)
-      minX = Math.min(minX, position.x)
-      minY = Math.min(minY, position.y)
-      maxX = Math.max(maxX, position.x + metrics.width)
-      maxY = Math.max(maxY, position.y + metrics.height)
+    // T08/D09：按 notation 分派取景——Chen 用完整场景 bounds（含关系/属性），
+    // relational 沿用实体投影测量
+    let minX: number
+    let minY: number
+    let maxX: number
+    let maxY: number
+    if (notation.value === 'chen') {
+      const graph = projectChen(current)
+      const box = chenBounds(graph, current.views.chen.positions)
+      minX = box.minX
+      minY = box.minY
+      maxX = box.minX + box.width
+      maxY = box.minY + box.height
+    } else {
+      const projection = relationalProjection.value
+      if (projection === null || projection.nodes.length === 0) return
+      minX = Number.POSITIVE_INFINITY
+      minY = Number.POSITIVE_INFINITY
+      maxX = Number.NEGATIVE_INFINITY
+      maxY = Number.NEGATIVE_INFINITY
+      for (const node of projection.nodes) {
+        const metrics = measureEntityNode(node)
+        const position = positionOf(current, node.id)
+        minX = Math.min(minX, position.x)
+        minY = Math.min(minY, position.y)
+        maxX = Math.max(maxX, position.x + metrics.width)
+        maxY = Math.max(maxY, position.y + metrics.height)
+      }
     }
 
     const padding = 60
@@ -325,14 +346,18 @@ export const useEditorStore = defineStore('editor', () => {
           const to = positions.get(node.id)
           return to === undefined
             ? null
-            : { elementId: node.id, from: positionOf(current, node.id), to }
+            : {
+                elementId: node.id,
+                from: current.views[notation.value].positions[node.id],
+                to,
+              }
         })
         .filter(
           (
             move,
           ): move is {
             elementId: string
-            from: { x: number; y: number }
+            from: { x: number; y: number } | undefined
             to: { x: number; y: number }
           } => move !== null,
         )
@@ -357,7 +382,7 @@ export const useEditorStore = defineStore('editor', () => {
       const { positions } = await computeChenLayout(current)
       const moves = Object.entries(positions).map(([elementId, to]) => ({
         elementId,
-        from: current.views.chen.positions[elementId] ?? { x: 0, y: 0 },
+        from: current.views.chen.positions[elementId],
         to,
       }))
       if (moves.length === 0) return

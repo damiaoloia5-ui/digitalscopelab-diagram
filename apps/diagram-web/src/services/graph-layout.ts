@@ -6,6 +6,8 @@ import type {
 import { graphSemanticOf, isSequenceDocument } from '@digitalscopelab/diagram-core'
 
 import { CONTAINER_KINDS, measureGraphElement } from './graph-measure'
+import { measureTextWidth } from '@/geometry/text-measure'
+import { TEXT_TOKENS } from '@/render/font-tokens'
 
 /**
  * 统一图形布局接口（F2 / ADR-015）：
@@ -29,7 +31,127 @@ export async function computeGraphLayout(
   if (isSequenceDocument(document)) return layoutSequenceDocument(document)
   const semantic = graphSemanticOf(document)
   if (semantic.elements.length === 0) return { positions: {} }
+  // T14/D13：功能结构 = 层级分解树（父对子树居中、同层对齐），不用通用有向图
+  if (document.type === 'FUNCTIONAL_MODULE') return layoutFunctionalTree(document)
   return layoutLayered(document)
+}
+
+/* ---------------- 功能结构树（T14 / D13 / A22） ---------------- */
+
+const TREE_NODE_GAP = 48
+const TREE_LEVEL_GAP = 88
+
+/**
+ * 层级树布局：子树宽度自底向上、坐标自顶向下。
+ * - 父节点对子树整体居中（≤布局精度）；同层严格对齐；
+ * - 多根形成森林（根间水平排开）；多父节点保持首个父级（DAG 不在本策略范围）；
+ * - contains 连线由正交路由渲染（母线效果由居中+对齐自然产生）；
+ * - LR 方向 = TB 结果的坐标旋转（保留用户显式选择）。
+ */
+function layoutFunctionalTree(document: GraphDocumentV2): GraphLayoutResult {
+  const semantic = graphSemanticOf(document)
+  const elementById = new Map(semantic.elements.map((element) => [element.id, element]))
+  const sizeOf = (id: string) => {
+    const element = elementById.get(id)
+    if (element === undefined) return { width: 0, height: 0 }
+    return measureGraphElement(document.type, element)
+  }
+
+  const parentOf = new Map<string, string>()
+  const childIds = new Set<string>()
+  for (const connection of semantic.connections) {
+    if (connection.kind !== 'contains') continue
+    if (
+      !elementById.has(connection.sourceElementId) ||
+      !elementById.has(connection.targetElementId)
+    ) {
+      continue
+    }
+    if (parentOf.has(connection.targetElementId)) continue // 多父：保持树性，取首个
+    if (connection.sourceElementId === connection.targetElementId) continue // 自环忽略
+    parentOf.set(connection.targetElementId, connection.sourceElementId)
+    childIds.add(connection.targetElementId)
+  }
+  const childrenOf = new Map<string, string[]>()
+  for (const [child, parent] of parentOf) {
+    childrenOf.set(parent, [...(childrenOf.get(parent) ?? []), child])
+  }
+
+  // 防御：contains 环的成员不进入树（保持有限计算）
+  const inCycle = new Set<string>()
+  for (const start of parentOf.keys()) {
+    const seen = new Set<string>()
+    let cursor: string | undefined = start
+    while (cursor !== undefined && parentOf.has(cursor)) {
+      if (seen.has(cursor)) {
+        inCycle.add(cursor)
+        break
+      }
+      seen.add(cursor)
+      cursor = parentOf.get(cursor)
+    }
+  }
+
+  const roots = semantic.elements
+    .filter((element) => !parentOf.has(element.id) && !inCycle.has(element.id))
+    .map((element) => element.id)
+
+  const subtreeWidth = new Map<string, number>()
+  const widthOf = (id: string): number => {
+    const cached = subtreeWidth.get(id)
+    if (cached !== undefined) return cached
+    const children = (childrenOf.get(id) ?? []).filter((child) => !inCycle.has(child))
+    let width: number
+    if (children.length === 0) {
+      width = sizeOf(id).width
+    } else {
+      const childrenBlock =
+        children.reduce((sum, child) => sum + widthOf(child), 0) +
+        (children.length - 1) * TREE_NODE_GAP
+      width = Math.max(sizeOf(id).width, childrenBlock)
+    }
+    subtreeWidth.set(id, width)
+    return width
+  }
+
+  const positions: Record<string, { x: number; y: number }> = {}
+  const place = (id: string, left: number, level: number): void => {
+    const size = sizeOf(id)
+    const width = subtreeWidth.get(id) ?? size.width
+    positions[id] = { x: left + (width - size.width) / 2, y: PADDING + level * TREE_LEVEL_GAP }
+    const children = (childrenOf.get(id) ?? []).filter((child) => !inCycle.has(child))
+    if (children.length === 0) return
+    const childrenBlock =
+      children.reduce((sum, child) => sum + (subtreeWidth.get(child) ?? sizeOf(child).width), 0) +
+      (children.length - 1) * TREE_NODE_GAP
+    let cursor = left + (width - childrenBlock) / 2
+    for (const child of children) {
+      place(child, cursor, level + 1)
+      cursor += (subtreeWidth.get(child) ?? sizeOf(child).width) + TREE_NODE_GAP
+    }
+  }
+
+  // 环成员无根可挂：置于森林末尾独立摆放（诊断由校验层报告）
+  const rootsWithOrphans = [...roots]
+  for (const orphan of inCycle) {
+    if (!rootsWithOrphans.includes(orphan)) rootsWithOrphans.push(orphan)
+  }
+
+  let cursorX = PADDING
+  for (const root of rootsWithOrphans) {
+    widthOf(root) // 自底向上先填充子树宽度（place 依赖）
+    place(root, cursorX, 0)
+    cursorX += (subtreeWidth.get(root) ?? sizeOf(root).width) + TREE_NODE_GAP
+  }
+
+  if (document.settings.direction === 'LR') {
+    // 旋转：TB → LR（x/y 互换，重新垫 PADDING）
+    for (const id of Object.keys(positions)) {
+      const position = positions[id]!
+      positions[id] = { x: position.y, y: position.x }
+    }
+  }
+  return { positions }
 }
 
 async function layoutLayered(document: GraphDocumentV2): Promise<GraphLayoutResult> {
@@ -55,13 +177,46 @@ async function layoutLayered(document: GraphDocumentV2): Promise<GraphLayoutResu
     },
   })
 
+  const sizeOfElement = (element: (typeof semantic.elements)[number]) => {
+    const size = measureGraphElement(document.type, element)
+    return { width: size.width, height: size.height }
+  }
+
+  // T13/T15（D12/D14）：泳道 lane 与架构 group 作为真实复合父节点进入 ELK，
+  // 成员在容器内布局（不再事后包络/取模折叠 → 泳道互不覆盖、组内不重叠）
+  const compound = compoundMembersOf(document, semantic)
+  const elementById = new Map(semantic.elements.map((element) => [element.id, element]))
+  const containerChildren = new Set<string>()
+  for (const members of compound.values()) {
+    for (const memberId of members) containerChildren.add(memberId)
+  }
+
+  const children: Array<Record<string, unknown>> = []
+  for (const element of semantic.elements) {
+    if (CONTAINER_KINDS.has(element.kind)) {
+      if (!compound.has(element.id)) continue // boundary 等仍走包络
+      children.push({
+        id: element.id,
+        ...sizeOfElement(element),
+        layoutOptions: {
+          'elk.padding': `[${CONTAINER_LABEL},${CONTAINER_PADDING},${CONTAINER_PADDING},${CONTAINER_PADDING}]`,
+        },
+        children: (compound.get(element.id) ?? []).map((memberId) => {
+          const member = elementById.get(memberId)
+          if (member === undefined) return null
+          return { id: memberId, ...sizeOfElement(member) }
+        }),
+      })
+      continue
+    }
+    if (containerChildren.has(element.id)) continue // 已作为复合子节点
+    children.push({ id: element.id, ...sizeOfElement(element) })
+  }
+
   const graph = {
     id: 'root',
     layoutOptions: { 'elk.padding': `[${PADDING},${PADDING},${PADDING},${PADDING}]` },
-    children: semantic.elements.map((element) => {
-      const size = measureGraphElement(document.type, element)
-      return { id: element.id, width: size.width, height: size.height }
-    }),
+    children,
     edges: semantic.connections.map((connection, index) => {
       const isHierarchy =
         document.type === 'UML_CLASS' &&
@@ -81,68 +236,54 @@ async function layoutLayered(document: GraphDocumentV2): Promise<GraphLayoutResu
     }),
   }
 
-  const result = await elk.layout(graph)
+  const result = await elk.layout(graph as unknown as Parameters<typeof elk.layout>[0])
   const positions: Record<string, { x: number; y: number }> = {}
-  for (const child of result.children ?? []) {
-    if (child.x === undefined || child.y === undefined) continue
-    positions[child.id] = { x: child.x, y: child.y }
+  // 复合输出展平：子节点坐标是父坐标系相对值，逐层累加为绝对坐标
+  const flatten = (
+    nodes: Array<{ id: string; x?: number; y?: number; children?: unknown[] }> | undefined,
+    offsetX: number,
+    offsetY: number,
+  ): void => {
+    for (const child of nodes ?? []) {
+      if (child.x === undefined || child.y === undefined) continue
+      const absoluteX = child.x + offsetX
+      const absoluteY = child.y + offsetY
+      positions[child.id] = { x: absoluteX, y: absoluteY }
+      flatten(
+        child.children as Array<{ id: string; x?: number; y?: number; children?: unknown[] }>,
+        absoluteX,
+        absoluteY,
+      )
+    }
   }
+  flatten(result.children, 0, 0)
 
-  // 架构图：同组成员聚合成水平层带（一眼可读的分层结构）
-  if (document.type === 'ARCHITECTURE') applyArchitectureBands(semantic, positions)
-
-  // 容器包络：boundary=全部用例；lane=laneId 成员；group=groupId 成员
+  // 容器包络：boundary=全部用例（lane/group 已由复合布局定位，包络对齐成员）
   applyContainerEnvelopes(document, semantic, positions)
   return { positions }
 }
 
-/**
- * 架构图分层重排（P5）：按 groupId 把组件归入水平带（声明顺序自上而下），
- * 带内保持 ELK 相对布局。这让「客户端层/应用层/数据层/外部系统」成为
- * 真实的水平分层，而不是散点 + 事后画框。
- */
-function applyArchitectureBands(
+/** 复合容器成员表：UML_ACTIVITY lane（laneId）与 ARCHITECTURE group（groupId） */
+function compoundMembersOf(
+  document: GraphDocumentV2,
   semantic: ReturnType<typeof graphSemanticOf>,
-  positions: Record<string, { x: number; y: number }>,
-): void {
-  const groups = semantic.elements.filter((element) => element.kind === 'group')
-  if (groups.length === 0) return
-  const bandHeight = 260
-  const ungrouped: string[] = []
-  const grouped = new Map<string, string[]>()
-
-  for (const element of semantic.elements) {
-    if (CONTAINER_KINDS.has(element.kind)) continue
-    const groupId = element.data.groupId
-    if (typeof groupId === 'string' && groupId.length > 0 && groups.some((g) => g.id === groupId)) {
-      const list = grouped.get(groupId) ?? []
-      list.push(element.id)
-      grouped.set(groupId, list)
-    } else {
-      ungrouped.push(element.id)
-    }
+): Map<string, string[]> {
+  const result = new Map<string, string[]>()
+  if (document.type !== 'UML_ACTIVITY' && document.type !== 'ARCHITECTURE') return result
+  for (const container of semantic.elements) {
+    const byLane = container.kind === 'lane' && document.type === 'UML_ACTIVITY'
+    const byGroup = container.kind === 'group' && document.type === 'ARCHITECTURE'
+    if (!byLane && !byGroup) continue
+    const members = semantic.elements
+      .filter((element) => {
+        if (CONTAINER_KINDS.has(element.kind)) return false
+        if (byLane) return element.data.laneId === container.id
+        return element.data.groupId === container.id
+      })
+      .map((element) => element.id)
+    result.set(container.id, members)
   }
-
-  let bandY = PADDING
-  const maxWidth = 900
-  for (const group of groups) {
-    const members = grouped.get(group.id) ?? []
-    for (const memberId of members) {
-      const position = positions[memberId]
-      if (position === undefined) continue
-      positions[memberId] = {
-        x: position.x % maxWidth,
-        y: bandY + (position.y % (bandHeight - 60)),
-      }
-    }
-    bandY += bandHeight
-  }
-  // 未分组组件放最后一带
-  for (const memberId of ungrouped) {
-    const position = positions[memberId]
-    if (position === undefined) continue
-    positions[memberId] = { x: position.x % maxWidth, y: bandY + (position.y % (bandHeight - 60)) }
-  }
+  return result
 }
 
 const CONTAINER_PADDING = 28
@@ -196,7 +337,6 @@ function applyContainerEnvelopes(
 /* ---------------- 时序图专用布局 ---------------- */
 
 const SEQUENCE_HEADER_HEIGHT = 150
-const SEQUENCE_PARTICIPANT_GAP = 190
 const MESSAGE_ROW_HEIGHT = 64
 const MESSAGE_START_Y = SEQUENCE_HEADER_HEIGHT
 
@@ -210,7 +350,8 @@ export function sequenceContentHeight(maxOrder: number): number {
 }
 
 export function sequenceParticipantSpacing(): number {
-  return SEQUENCE_PARTICIPANT_GAP
+  // T09：间距随测量宽度自适应；此值仅作为通道下界供 UI 参考
+  return SEQUENCE_MIN_CHANNEL
 }
 
 export function sequenceHeaderHeight(): number {
@@ -219,18 +360,22 @@ export function sequenceHeaderHeight(): number {
 
 /* ---------------- 时序图专用布局（C3：SequenceSemanticModel） ---------------- */
 
+/** 相邻参与者之间的最小通道宽（自消息回环 + 基数标签需要空间） */
+const SEQUENCE_MIN_CHANNEL = 84
+
 export function layoutSequenceDocument(document: SequenceDocumentV2): GraphLayoutResult {
   const positions: Record<string, { x: number; y: number }> = {}
   const order = sequenceParticipantOrder(document)
-  order.forEach((participantId, index) => {
+  // T09/D06：中心间距由测量宽度驱动（旧实现固定 190，长名称头盒互相重叠）。
+  // 相邻规则：下一个盒子在前一个盒子右侧 + 通道宽；不再假设等宽。
+  let cursorX = PADDING
+  for (const participantId of order) {
     const participant = document.semantic.participants.find((item) => item.id === participantId)
-    if (participant === undefined) return
+    if (participant === undefined) continue
     const size = measureSequenceParticipantBox(participant)
-    positions[participantId] = {
-      x: PADDING + index * SEQUENCE_PARTICIPANT_GAP + (SEQUENCE_PARTICIPANT_GAP - size.width) / 2,
-      y: PADDING,
-    }
-  })
+    positions[participantId] = { x: cursorX, y: PADDING }
+    cursorX += size.width + SEQUENCE_MIN_CHANNEL
+  }
   return { positions }
 }
 
@@ -259,14 +404,13 @@ export function measureSequenceParticipantBox(participant: SequenceParticipant):
   width: number
   height: number
 } {
-  const rows = [
-    participant.stereotype ? `«${participant.stereotype}»` : '',
-    participant.name,
-  ].filter((row) => row.length > 0)
-  let units = 0
-  for (const row of rows) {
-    for (const ch of row) units += /[一-鿿 -〿＀-￯]/.test(ch) ? 2 : 1
-  }
-  const width = Math.max(110, units * 7.6 + 32)
+  // 修正（T04/D06）：各行（构造型/名称）用各自渲染 token 分别测量取最大值——
+  // 历史实现把两行字符合计，且 CJK 正则误含 ASCII 区间导致英文双计宽。
+  const stereotypeWidth =
+    participant.stereotype !== undefined && participant.stereotype.length > 0
+      ? measureTextWidth(`«${participant.stereotype}»`, TEXT_TOKENS.stereotype)
+      : 0
+  const nameWidth = measureTextWidth(participant.name, TEXT_TOKENS.nodeTitle)
+  const width = Math.max(110, stereotypeWidth, nameWidth) + 24
   return { width, height: participant.kind === 'actor' ? 64 : 52 }
 }

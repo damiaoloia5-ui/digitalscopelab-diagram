@@ -7,5 +7,5 @@
 window.__DIGITALSCOPE_CONFIG__ = {
   environment: 'production',
   apiBaseUrl: 'https://api.digitalscopelab.com',
-  siteUrl: 'https://digitalscopelab.com',
+  siteUrl: 'https://diagram.digitalscopelab.com',
 }

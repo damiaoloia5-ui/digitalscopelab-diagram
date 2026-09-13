@@ -31,12 +31,16 @@ export async function computeChenLayout(document: DiagramDocumentV2): Promise<Ch
   const graph = projectChenForLayout(document)
   const positions: Record<string, { x: number; y: number }> = {}
 
-  // 1) 实体 + 关系（作为节点）二部图 → ELK
+  // 1) 实体 + 关系（作为节点）incidence 二部图 → ELK
+  // D09 修正：边必须 entity→relationship→entity（关系是中间节点）。
+  // 旧实现 entity→entity 直连使关系节点在 ELK 中孤立，布局断开。
   const { default: ELK } = await import('elkjs/lib/elk.bundled.js')
+  // D09 修正：ELK 方向枚举是 RIGHT/DOWN，不是 LR/TB（旧值使方向参数失效）
+  const direction = document.settings.chen.direction === 'TB' ? 'DOWN' : 'RIGHT'
   const elk = new ELK({
     defaultLayoutOptions: {
       'elk.algorithm': 'layered',
-      'elk.direction': document.settings.chen.direction,
+      'elk.direction': direction,
       'elk.spacing.nodeNode': '150',
       'elk.layered.spacing.nodeNodeBetweenLayers': '260',
       'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
@@ -44,31 +48,41 @@ export async function computeChenLayout(document: DiagramDocumentV2): Promise<Ch
   })
 
   const entityWidth = (entity: ChenEntity) => measureEntityWidth(entity)
+  const nodeSizes = new Map<string, { width: number; height: number }>()
   const graphInput = {
     id: 'chen-root',
     children: [
-      ...graph.entities.map((entity) => ({
-        id: entity.id,
-        width: Math.max(entityWidth(entity), 170),
-        height: 60,
-      })),
-      ...graph.relationships.map((relationship) => ({
-        id: relationship.id,
-        width: 190,
-        height: 100,
-      })),
+      ...graph.entities.map((entity) => {
+        const size = { width: Math.max(entityWidth(entity), 170), height: 60 }
+        nodeSizes.set(entity.id, size)
+        return { id: entity.id, ...size }
+      }),
+      ...graph.relationships.map((relationship) => {
+        const size = { width: 200, height: 112 }
+        nodeSizes.set(relationship.id, size)
+        return { id: relationship.id, ...size }
+      }),
     ],
-    edges: graph.relationships.map((relationship) => ({
-      id: `layout-${relationship.id}`,
-      sources: [relationship.source.entityId],
-      targets: [relationship.target.entityId],
-    })),
+    edges: graph.relationships.flatMap((relationship) => [
+      {
+        id: `layout-src-${relationship.id}`,
+        sources: [relationship.source.entityId],
+        targets: [relationship.id],
+      },
+      {
+        id: `layout-tgt-${relationship.id}`,
+        sources: [relationship.id],
+        targets: [relationship.target.entityId],
+      },
+    ]),
   }
 
   const layout = await elk.layout(graphInput)
+  // D09 修正：ELK 输出 top-left；Chen 视图契约是形状中心（ChenCanvas/chenBounds 均按中心消费）
   for (const child of layout.children ?? []) {
     if (child.x === undefined || child.y === undefined) continue
-    positions[child.id] = { x: child.x, y: child.y }
+    const size = nodeSizes.get(child.id) ?? { width: 160, height: 60 }
+    positions[child.id] = { x: child.x + size.width / 2, y: child.y + size.height / 2 }
   }
 
   // 2) 关系菱形放中点（ELK 已给位置时遵循；缺省回退中点）

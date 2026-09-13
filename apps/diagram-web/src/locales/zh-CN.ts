@@ -56,9 +56,9 @@ const zhCN = {
     footer: 'DigitalScope Diagram · DigitalScopeLab 产品矩阵成员',
   },
   notFound: {
-    title: '页面未找到 · DigitalScope Diagram',
+    title: '404 · 页面未找到 · DigitalScope Diagram',
     heading: '页面未找到',
-    description: '这个页面还不存在——也许它正在 diagram-core 里被构建。',
+    description: '你访问的页面不存在，或者它已经被移动。回到首页继续绘制图表。',
     link: '回到 Diagram 入口',
   },
   auth: {
@@ -113,6 +113,7 @@ const zhCN = {
     workbenchTitle: '{title}工作台',
     subtitleGenerate: '粘贴{source}生成，或从空白画布开始',
     subtitleManual: '从调色板添加元素并连线，或打开示例模板开始',
+    manualPanelHint: '此图种为手动编辑：使用调色板添加元素并连线；也可打开示例模板后直接修改。',
     expandPanel: '展开面板',
     collapsePanel: '收起面板',
     draftFound: '检测到 {time} 的未完成草稿',
@@ -124,6 +125,8 @@ const zhCN = {
     fillSampleScript: '填充示例脚本',
     blankCanvas: '空白画布',
     sampleDocument: '示例文档',
+    showSource: '源码',
+    hideSource: '收起源码',
     examplesLabel: '示例库…',
     moreLabel: '更多',
     generateShort: '生成',

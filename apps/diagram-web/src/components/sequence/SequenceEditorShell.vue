@@ -15,11 +15,11 @@ import SequenceCanvas from './SequenceCanvas.vue'
 import SequenceInspector from './SequenceInspector.vue'
 import {
   buildExportSvg,
-  computeGraphBounds,
   downloadJson,
   downloadPng,
   downloadSvg,
   exportFilename,
+  sequenceExportBounds,
 } from '@/services/graph-export'
 import { useSequenceEditorStore } from '@/stores/sequence-editor'
 import { useUserStore } from '@/stores/user'
@@ -40,6 +40,7 @@ let exportErrorTimer = 0
 const fileInput = ref<HTMLInputElement | null>(null)
 const canvasRef = ref<InstanceType<typeof SequenceCanvas> | null>(null)
 const panelCollapsed = ref(false)
+const mobilePanelOpen = ref(false)
 
 const SAMPLE_SOURCE = `participant 用户
 participant 登录页
@@ -122,10 +123,8 @@ function currentSvgText(): string | null {
   const svg = canvasRef.value?.root ?? null
   const document = editor.document
   if (svg === null || document === null) return null
-  const bounds = computeGraphBounds('UML_SEQUENCE', [], editor.positions, {
-    maxY: 150 + (editor.maxOrder + 1) * 64 + 60,
-  })
-  return buildExportSvg(svg, bounds, document.metadata.name)
+  // T05/D04：导出取景使用共享场景 bounds（参与者/消息/自消息/激活/片段全部入框）
+  return buildExportSvg(svg, sequenceExportBounds(document), document.metadata.name)
 }
 
 function handleExportSvg(): void {
@@ -286,7 +285,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 
 <template>
   <DiagramLayout full-bleed>
-    <div class="workbench" :class="{ 'workbench--collapsed': panelCollapsed }">
+    <div
+      class="workbench"
+      :class="{
+        'workbench--collapsed': panelCollapsed,
+        'workbench--mobile-panel': mobilePanelOpen,
+      }"
+    >
       <!-- 左：交互脚本 -->
       <aside class="workbench__panel">
         <header class="workbench__panel-head">
@@ -377,6 +382,17 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       <!-- 中：工具栏 + 画布 -->
       <main class="workbench__main">
         <header class="toolbar">
+          <div class="toolbar__mobile-actions">
+            <button
+              type="button"
+              class="toolbar__mobile-toggle"
+              :class="{ 'is-active': mobilePanelOpen }"
+              :aria-expanded="mobilePanelOpen"
+              @click="mobilePanelOpen = !mobilePanelOpen"
+            >
+              {{ mobilePanelOpen ? t.editor.hideSource : t.editor.showSource }}
+            </button>
+          </div>
           <div class="toolbar__group">
             <button type="button" :disabled="!editor.canUndo" @click="editor.undo()">
               {{ t.editor.undo }}
@@ -734,5 +750,45 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
   .workbench :deep(.inspector) {
     display: none;
   }
+}
+
+/* T16 / A26 / R07：移动端单列堆叠；源码面板变为可开合抽屉，页面不出横向滚动 */
+@media (max-width: 760px) {
+  .workbench {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(320px, 1fr);
+    min-width: 0;
+  }
+  .workbench__panel {
+    display: none;
+  }
+  .workbench--mobile-panel .workbench__panel {
+    display: flex;
+    max-height: 46vh;
+    overflow-y: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--ds-border, #e2e8f0);
+  }
+  .workbench__main {
+    min-width: 0;
+  }
+  .toolbar {
+    gap: 8px;
+  }
+  .toolbar__mobile-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .toolbar__mobile-toggle {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+}
+
+/* 桌面隐藏移动开关 */
+.toolbar__mobile-actions {
+  display: none;
 }
 </style>

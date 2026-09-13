@@ -9,6 +9,14 @@ import SaveToCloudDialog from '@/components/SaveToCloudDialog.vue'
 import { tracker } from '@digitalscopelab/analytics'
 
 import { exportJson, exportPng, exportSvg } from '@/services/export'
+import {
+  buildExportSvg,
+  downloadPng as downloadGraphPng,
+  downloadSvg as downloadGraphSvg,
+  exportFilename,
+} from '@/services/graph-export'
+import { chenBounds } from '@/services/chen-layout'
+import { projectChen } from '@digitalscopelab/diagram-core'
 import { SQL_EXAMPLES } from '@/config/examples'
 
 import ErCanvas from '@/components/er/ErCanvas.vue'
@@ -66,6 +74,8 @@ CREATE TABLE enrollments (
 ) COMMENT='选课';`
 
 const panelCollapsed = ref(false)
+
+const erCanvas = ref<InstanceType<typeof ErCanvas> | null>(null)
 /** Phase 6.6.2 移动端（≤860px）：输入面板 / 更多（导出等）开关（桌面端不生效） */
 const mobilePanelOpen = ref(false)
 const mobileMoreOpen = ref(false)
@@ -134,19 +144,61 @@ function showExportError(error: unknown): void {
   }, 6000)
 }
 
+/** D07：Chen 表示法导出取景（含关系/属性/标签的完整场景 bounds + padding） */
+function chenExportBounds(): { minX: number; minY: number; width: number; height: number } | null {
+  const document = editor.document
+  const svg = erCanvas.value?.chenCanvas?.svg ?? null
+  if (document === null || svg === null) return null
+  const box = chenBounds(projectChen(document), document.views.chen.positions)
+  const padding = 48
+  return {
+    minX: box.minX - padding,
+    minY: box.minY - padding,
+    width: box.width + padding * 2,
+    height: box.height + padding * 2,
+  }
+}
+
+/** D07：Chen 表示法导出当前 SVG 文本（克隆画布，含内联表现属性） */
+function chenSvgText(): string | null {
+  const document = editor.document
+  const svg = erCanvas.value?.chenCanvas?.svg ?? null
+  const bounds = chenExportBounds()
+  if (document === null || svg === null || bounds === null) return null
+  return buildExportSvg(svg, bounds, document.metadata.name)
+}
+
 function handleExportPng(options?: { transparent?: boolean; scale?: number }): void {
+  const document = editor.document
+  if (document === null) return
+  if (editor.notation === 'chen') {
+    const svgText = chenSvgText()
+    if (svgText !== null) {
+      downloadGraphPng(svgText, exportFilename(document.metadata.name, 'png'), options)
+      tracker().track({ type: 'export_png', props: { diagramType: 'ER', notation: 'chen' } })
+      return
+    }
+  }
   const projection = editor.relationalProjection
-  if (editor.document === null || projection === null) return
-  exportPng(projection, editor.document.metadata.name, exportSemantics(), options).catch(
-    showExportError,
-  )
+  if (projection === null) return
+  exportPng(projection, document.metadata.name, exportSemantics(), options).catch(showExportError)
   tracker().track({ type: 'export_png', props: { diagramType: 'ER' } })
 }
 
 function handleExportSvg(): void {
+  const document = editor.document
+  if (document === null) return
+  if (editor.notation === 'chen') {
+    const svgText = chenSvgText()
+    if (svgText !== null) {
+      downloadGraphSvg(svgText, exportFilename(document.metadata.name, 'svg'))
+      tracker().track({ type: 'export_svg', props: { diagramType: 'ER', notation: 'chen' } })
+      return
+    }
+  }
   const projection = editor.relationalProjection
-  if (editor.document === null || projection === null) return
-  exportSvg(projection, editor.document.metadata.name, exportSemantics())
+  if (projection === null) return
+  exportSvg(projection, document.metadata.name, exportSemantics())
   tracker().track({ type: 'export_svg', props: { diagramType: 'ER' } })
 }
 
@@ -465,7 +517,7 @@ onBeforeUnmount(() => {
 
       <!-- 右侧：画布 -->
       <main class="workbench__canvas">
-        <ErCanvas />
+        <ErCanvas ref="erCanvas" />
         <PropertyPanel />
         <!-- Phase 6.4.2：空画布引导（清空或解析失败后的落点） -->
         <div v-if="editor.document === null" class="empty-canvas" aria-live="polite">

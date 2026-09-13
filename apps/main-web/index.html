@@ -4,8 +4,8 @@
     <script src="/config.js"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Phase 6.7 审计修复：canonical 指向本站（diagram.digitalscopelab.com 根 = 本 Landing），
-         此前误指向 apex 主站会被爬虫判为跨站 canonical 导致落地页去索引；描述 meta 去重。 -->
+    <!-- T17：canonical 指向本站（diagram.digitalscopelab.com 根 = 本 Landing）；
+         hreflang 双语 URL（zh 默认 /，en /en）。 -->
     <meta
       name="description"
       content="DigitalScope Diagram —— 面向软件工程的在线图表工作台。SQL 在线生成 ER 图，MySQL 建表语句一键转换实体关系图。"
@@ -13,6 +13,9 @@
     <meta name="theme-color" content="#0a0f1c" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://diagram.digitalscopelab.com/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://diagram.digitalscopelab.com/" />
+    <link rel="alternate" hreflang="en-US" href="https://diagram.digitalscopelab.com/en" />
+    <link rel="alternate" hreflang="x-default" href="https://diagram.digitalscopelab.com/" />
     <meta property="og:title" content="DigitalScope Diagram · 面向软件工程的在线图表平台" />
     <meta
       property="og:description"
@@ -20,10 +23,33 @@
     />
     <meta property="og:site_name" content="DigitalScope Diagram" />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
     <title>DigitalScope Diagram · 面向软件工程的数字图表平台</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <!-- T17/A27：静态兜底正文（JS 禁用/爬虫可见；挂载后由 Vue 替换） -->
+      <main>
+        <h1>DigitalScope Diagram · 在线软件工程图表工作台</h1>
+        <p>
+          覆盖 9 类 10 种专业图表：SQL 生成 ER 实体关系图（关系型与 Chen 双表示法）、Java 生成 UML
+          类图、脚本生成时序图与流程图，以及用例图、活动图、数据流图、架构图、功能结构图编辑器。游客免费，浏览器本地生成与导出。
+        </p>
+        <ul>
+          <li><a href="/editor/sql-to-er-diagram">SQL → ER 实体关系图</a></li>
+          <li><a href="/editor/diagram/uml-class">Java → UML 类图</a></li>
+          <li><a href="/editor/diagram/uml-sequence">UML 时序图</a></li>
+          <li><a href="/editor/diagram/flowchart">流程图</a></li>
+          <li><a href="/editor/diagram/uml-use-case">用例图</a></li>
+          <li><a href="/editor/diagram/uml-activity">活动图</a></li>
+          <li><a href="/editor/diagram/dfd">数据流图</a></li>
+          <li><a href="/editor/diagram/architecture">架构图</a></li>
+          <li><a href="/editor/diagram/functional-module">功能结构图</a></li>
+        </ul>
+        <p><a href="/en" hreflang="en-US">English version</a></p>
+      </main>
+    </div>
+    <noscript>本站图表编辑器需要启用 JavaScript；上述图种入口在启用 JavaScript 后可用。</noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

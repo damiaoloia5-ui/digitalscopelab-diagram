@@ -177,7 +177,22 @@ function upsertJsonLd(id: string, data: object | null): void {
 function applyPageMeta(meta: RouteMeta, path: string): void {
   const dict = currentDictionary()
   if (meta.notFound === true) {
+    // T17/D18：404 清理上一页残留 canonical/OG/JSON-LD，并 noindex
     document.title = dict.notFound.title
+    upsertMeta('meta[name="description"]', () => {
+      const element = document.createElement('meta')
+      element.name = 'description'
+      return element
+    }).content = dict.notFound.description ?? dict.notFound.title
+    upsertMeta('meta[name="robots"]', () => {
+      const element = document.createElement('meta')
+      element.name = 'robots'
+      return element
+    }).content = 'noindex'
+    document.querySelector('link[rel="canonical"]')?.remove()
+    document.querySelector('meta[property="og:title"]')?.remove()
+    document.querySelector('meta[property="og:url"]')?.remove()
+    upsertJsonLd('webapp', null)
     return
   }
   const page = meta.page

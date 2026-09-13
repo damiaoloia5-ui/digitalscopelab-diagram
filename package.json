@@ -23,6 +23,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && pnpm -r typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "version:sync": "node scripts/sync-version.mjs",
     "package:source": "node scripts/package-source.mjs",
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.25.0",
+    "@playwright/test": "^1.63.0",
     "@types/node": "^22.20.1",
     "eslint": "^9.25.0",
     "eslint-config-prettier": "^10.1.2",

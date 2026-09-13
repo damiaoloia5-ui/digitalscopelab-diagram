@@ -8,7 +8,7 @@ import type { FunctionalComponent } from 'vue'
 
 import type { GraphElement } from '@digitalscopelab/diagram-core'
 
-const FONT = "13px system-ui, -apple-system, 'Segoe UI', sans-serif"
+import { TEXT_TOKENS, fontProps } from '@/render/font-tokens'
 
 interface ViewProps {
   element: GraphElement
@@ -31,7 +31,7 @@ function label(
       x,
       y,
       'text-anchor': anchor,
-      font: `${bold ? '600 ' : ''}${FONT}`,
+      ...fontProps(bold ? TEXT_TOKENS.nodeTitle : TEXT_TOKENS.node),
       fill,
     },
     text,
@@ -44,6 +44,8 @@ export const UseCaseNodeView: FunctionalComponent<ViewProps> = (props) => {
   if (element.kind === 'actor') {
     const cx = width / 2
     return h('g', [
+      // 几何占位（透明）：使 DOM 盒 = 测量盒，端点/命中区域与几何契约一致（A21）
+      h('rect', { x: 0, y: 0, width, height, fill: 'transparent' }),
       h('circle', { cx, cy: 10, r: 8, fill: '#fff', stroke: '#0f766e', 'stroke-width': 1.6 }),
       h('line', { x1: cx, y1: 18, x2: cx, y2: 40, stroke: '#0f766e', 'stroke-width': 1.6 }),
       h('line', {
@@ -162,7 +164,7 @@ export const ActivityNodeView: FunctionalComponent<ViewProps> = (props) => {
             x: 16,
             y: 21,
             'text-anchor': 'start',
-            font: `600 ${FONT}`,
+            ...fontProps(TEXT_TOKENS.nodeTitle),
             fill: '#334155',
           },
           name,
@@ -212,7 +214,7 @@ export const DfdNodeView: FunctionalComponent<ViewProps> = (props) => {
                 x: width / 2,
                 y: height / 2 - 8,
                 'text-anchor': 'middle',
-                font: `600 ${FONT}`,
+                ...fontProps(TEXT_TOKENS.nodeTitle),
                 fill: '#0369a1',
               },
               number,
@@ -236,7 +238,11 @@ export const DfdNodeView: FunctionalComponent<ViewProps> = (props) => {
           'stroke-width': 1.6,
         }),
         number.length > 0
-          ? h('text', { x: 4, y: height / 2 - 2, font: `600 ${FONT}`, fill: '#7c3aed' }, number)
+          ? h(
+              'text',
+              { x: 4, y: height / 2 - 2, ...fontProps(TEXT_TOKENS.nodeTitle), fill: '#7c3aed' },
+              number,
+            )
           : null,
         label(
           text,

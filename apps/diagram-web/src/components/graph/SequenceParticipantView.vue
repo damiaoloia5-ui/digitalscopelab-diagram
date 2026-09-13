@@ -5,6 +5,8 @@
  */
 import { computed } from 'vue'
 
+import { TEXT_TOKENS, fontProps } from '@/render/font-tokens'
+
 import type { GraphElement } from '@digitalscopelab/diagram-core'
 
 import { measureSequenceElement } from '@/services/graph-measure'
@@ -14,8 +16,6 @@ const props = defineProps<{ element: GraphElement }>()
 const size = computed(() => measureSequenceElement(props.element))
 const name = computed(() => (props.element.data as { name?: string }).name ?? '')
 const stereotype = computed(() => (props.element.data as { stereotype?: string }).stereotype ?? '')
-
-const FONT = "600 13px system-ui, -apple-system, 'Segoe UI', sans-serif"
 
 /** 参与者名称画在盒内；actor 名称画在人形下方 */
 const nameY = computed(() =>
@@ -87,12 +87,18 @@ const stereotypeY = computed(() =>
       :x="size.width / 2"
       :y="stereotypeY"
       text-anchor="middle"
-      :font="`11px system-ui, sans-serif`"
+      v-bind="fontProps(TEXT_TOKENS.stereotype)"
       fill="#64748b"
     >
       «{{ stereotype }}»
     </text>
-    <text :x="size.width / 2" :y="nameY" text-anchor="middle" :font="FONT" fill="#0f172a">
+    <text
+      :x="size.width / 2"
+      :y="nameY"
+      text-anchor="middle"
+      v-bind="fontProps(TEXT_TOKENS.nodeTitle)"
+      fill="#0f172a"
+    >
       {{ name }}
     </text>
   </g>

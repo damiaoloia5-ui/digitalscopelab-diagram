@@ -1,6 +1,7 @@
 import type { GraphConnection, GraphDiagramType, GraphElement } from '@digitalscopelab/diagram-core'
 
 import { CONTAINER_KINDS, measureGraphElement } from './graph-measure'
+import { portShapeOf, projectAnchorToShape, type Point, type PortShape } from '../geometry/ports'
 
 /**
  * 图形图种连线几何（C2 升级：避障正交路由，ADR-015）。
@@ -26,7 +27,7 @@ export interface Rect {
 }
 
 export interface EdgeGeometry {
-  points: Array<{ x: number; y: number }>
+  points: Array<Point>
   sourceMarker: 'none' | 'diamond' | 'filled-diamond'
   targetMarker: 'none' | 'triangle' | 'arrow' | 'filled-triangle'
   dashed: boolean
@@ -80,6 +81,9 @@ export function routeGraphEdge(
 
   const sourceRect = elementRect(type, source, sourcePosition)
   const targetRect = elementRect(type, target, targetPosition)
+  // T06/A12：端点求交用真实形状（圆/椭圆/菱形），不是外接矩形
+  const sourceShape = portShapeOf(type, source)
+  const targetShape = portShapeOf(type, target)
 
   const style: Pick<EdgeGeometry, 'sourceMarker' | 'targetMarker' | 'dashed'> =
     type === 'UML_CLASS' ? classEdgeStyle(connection.kind) : defaultEdgeStyle(connection.kind)
@@ -92,7 +96,14 @@ export function routeGraphEdge(
     connection.sourceElementId,
     connection.targetElementId,
   ])
-  const route = routeOrthogonal(sourceRect, targetRect, obstacles, options.parallelIndex ?? 0)
+  const route = routeOrthogonal(
+    sourceRect,
+    targetRect,
+    obstacles,
+    options.parallelIndex ?? 0,
+    sourceShape,
+    targetShape,
+  )
   return { ...style, points: route }
 }
 
@@ -100,6 +111,10 @@ export function routeGraphEdge(
 function defaultEdgeStyle(
   kind: string,
 ): Pick<EdgeGeometry, 'sourceMarker' | 'targetMarker' | 'dashed'> {
+  // T14/D13：contains 是组成关系（无方向语义），不画箭头——功能树母线效果
+  if (kind === 'contains') {
+    return { sourceMarker: 'none', targetMarker: 'none', dashed: false }
+  }
   if (kind === 'include' || kind === 'extend' || kind === 'generalization') {
     return {
       sourceMarker: 'none',
@@ -143,28 +158,37 @@ interface Anchor {
   dy: number
 }
 
-function anchorOf(rect: Rect, side: Side): Anchor {
+function anchorOf(rect: Rect, side: Side, shape: PortShape): Anchor {
+  let raw: Anchor
   switch (side) {
     case 'top':
-      return { x: rect.x + rect.width / 2, y: rect.y, dx: 0, dy: -1 }
+      raw = { x: rect.x + rect.width / 2, y: rect.y, dx: 0, dy: -1 }
+      break
     case 'bottom':
-      return { x: rect.x + rect.width / 2, y: rect.y + rect.height, dx: 0, dy: 1 }
+      raw = { x: rect.x + rect.width / 2, y: rect.y + rect.height, dx: 0, dy: 1 }
+      break
     case 'left':
-      return { x: rect.x, y: rect.y + rect.height / 2, dx: -1, dy: 0 }
+      raw = { x: rect.x, y: rect.y + rect.height / 2, dx: -1, dy: 0 }
+      break
     case 'right':
-      return { x: rect.x + rect.width, y: rect.y + rect.height / 2, dx: 1, dy: 0 }
+      raw = { x: rect.x + rect.width, y: rect.y + rect.height / 2, dx: 1, dy: 0 }
+      break
   }
+  const projected = projectAnchorToShape(rect, shape, { x: raw.x, y: raw.y })
+  return { ...projected, dx: raw.dx, dy: raw.dy }
 }
 
-/** source(from 侧) → target(to 侧) 的三段正交候选路径 */
+/** source(from 侧) → target(to 侧) 的三段正交候选路径（端点投影到真实形状边界） */
 function candidateRoute(
   source: Rect,
   target: Rect,
   from: Side,
   to: Side,
-): Array<{ x: number; y: number }> {
-  const a = anchorOf(source, from)
-  const b = anchorOf(target, to)
+  sourceShape: PortShape = 'rect',
+  targetShape: PortShape = 'rect',
+): Array<Point> {
+  const a = anchorOf(source, from, sourceShape)
+  const b = anchorOf(target, to, targetShape)
   const escapeA = { x: a.x + a.dx * MARGIN, y: a.y + a.dy * MARGIN }
   const escapeB = { x: b.x + b.dx * MARGIN, y: b.y + b.dy * MARGIN }
 
@@ -259,35 +283,41 @@ function collectObstacles(
   return rects
 }
 
-/** 主入口：16 候选 → 过滤碰撞 → 最短；全碰撞时回退简单路由 */
+/** 主入口：16 候选 → 过滤碰撞 → 最短；全碰撞时回退简单路由（全部段保持正交） */
 function routeOrthogonal(
   source: Rect,
   target: Rect,
   obstacles: Rect[],
   lane: number,
-): Array<{ x: number; y: number }> {
+  sourceShape: PortShape = 'rect',
+  targetShape: PortShape = 'rect',
+): Array<Point> {
   // 对齐优先（P6）：源目标垂直/水平对齐时先试直线——主干链呈现纯横/竖线，
-  // 这是流程图与功能树“规整感”的主要来源
+  // 这是流程图与功能树“规整感”的主要来源。
+  // D10 修正：阈值从 8px 收紧到 0.01px——近对齐（如差 5px）时不再返回斜线，
+  // 而是取源中心线作为共享轴（两端点仍落在各自边界上，差值由目标边界吸收）。
   const sourceCx = source.x + source.width / 2
   const targetCx = target.x + target.width / 2
   const sourceCy = source.y + source.height / 2
   const targetCy = target.y + target.height / 2
-  const straightVertical = Math.abs(sourceCx - targetCx) < 8 && targetCy > sourceCy
-  const straightHorizontal = Math.abs(sourceCy - targetCy) < 8 && targetCx > sourceCx
+  const straightVertical = Math.abs(sourceCx - targetCx) < 0.01 && targetCy > sourceCy
+  const straightHorizontal = Math.abs(sourceCy - targetCy) < 0.01 && targetCx > sourceCx
   if (straightVertical || straightHorizontal) {
-    const from = straightVertical
+    const raw = straightVertical
       ? { x: sourceCx, y: source.y + source.height }
       : { x: source.x + source.width, y: sourceCy }
-    const to = straightVertical ? { x: targetCx, y: target.y } : { x: target.x, y: targetCy }
+    const toRaw = straightVertical ? { x: targetCx, y: target.y } : { x: target.x, y: targetCy }
+    const from = projectAnchorToShape(source, sourceShape, raw)
+    const to = projectAnchorToShape(target, targetShape, toRaw)
     const straight = [from, to]
     if (!routeIntersects(straight, obstacles)) return applyLane(straight, lane)
   }
 
-  let best: Array<{ x: number; y: number }> | null = null
+  let best: Array<Point> | null = null
   let bestLength = Number.POSITIVE_INFINITY
   for (const from of SIDES) {
     for (const to of SIDES) {
-      const candidate = candidateRoute(source, target, from, to)
+      const candidate = candidateRoute(source, target, from, to, sourceShape, targetShape)
       if (candidate.length < 2) continue
       if (routeIntersects(candidate, obstacles)) continue
       const length = routeLength(candidate)
@@ -298,23 +328,54 @@ function routeOrthogonal(
     }
   }
   if (best !== null) return applyLane(best, lane)
-  return simpleRoute(source, target)
+  return simpleRoute(source, target, sourceShape, targetShape)
 }
 
-/** 平行边偏移：中段（除首尾锚点）沿正交方向平移 lane × LANE_OFFSET */
-function applyLane(
-  points: Array<{ x: number; y: number }>,
-  lane: number,
-): Array<{ x: number; y: number }> {
+/**
+ * 平行边偏移：中段（除首尾锚点）沿正交方向平移 lane × LANE_OFFSET。
+ * D10 修正：两点直线的平行边不再整体平移（端点会离开节点边界），
+ * 而是展开为 逃逸→偏移中段→回边 的正交路径，端点保持贴边。
+ */
+function applyLane(points: Array<Point>, lane: number): Array<Point> {
   if (lane === 0) return points
-  // 两点直线（对齐优先路由）：整体垂直于连线方向平移——平行边仍可分辨
+  const offset = lane * LANE_OFFSET
   if (points.length === 2) {
     const [a, b] = [points[0]!, points[1]!]
     const vertical = Math.abs(a.x - b.x) < Math.abs(a.y - b.y)
-    const offset = lane * LANE_OFFSET
-    return points.map((point) =>
-      vertical ? { x: point.x + offset, y: point.y } : { x: point.x, y: point.y + offset },
-    )
+    if (vertical) {
+      // 垂直直线：先垂直逃逸，再水平偏移中段，最后垂直回到端点（每段正交）
+      const top = a.y <= b.y ? a : b
+      const bottom = a.y <= b.y ? b : a
+      const escapeTop = top.y + MARGIN
+      const escapeBottom = bottom.y - MARGIN
+      if (escapeBottom > escapeTop) {
+        return [
+          top,
+          { x: top.x, y: escapeTop },
+          { x: top.x + offset, y: escapeTop },
+          { x: bottom.x + offset, y: escapeBottom },
+          { x: bottom.x, y: escapeBottom },
+          bottom,
+        ]
+      }
+      // 边太短无法逃逸：保留共线但整体贴近（极端情形，仍正交）
+      return points.map((point) => ({ x: point.x + offset, y: point.y }))
+    }
+    const left = a.x <= b.x ? a : b
+    const right = a.x <= b.x ? b : a
+    const escapeLeft = left.x + MARGIN
+    const escapeRight = right.x - MARGIN
+    if (escapeRight > escapeLeft) {
+      return [
+        left,
+        { x: escapeLeft, y: left.y },
+        { x: escapeLeft, y: left.y + offset },
+        { x: escapeRight, y: right.y + offset },
+        { x: escapeRight, y: right.y },
+        right,
+      ]
+    }
+    return points.map((point) => ({ x: point.x, y: point.y + offset }))
   }
   if (points.length < 3) return points
   // 以最长线段方向决定偏移轴
@@ -332,41 +393,68 @@ function applyLane(
   const a = points[longestIndex - 1]!
   const b = points[longestIndex]!
   const horizontal = Math.abs(a.x - b.x) > Math.abs(a.y - b.y)
-  const offset = lane * LANE_OFFSET
-  return points.map((point, index) => {
+  const shifted = points.map((point, index) => {
     if (index === 0 || index === points.length - 1) return point
     return horizontal ? { x: point.x, y: point.y + offset } : { x: point.x + offset, y: point.y }
   })
+  // 偏移后端点连接段可能变斜线（端点不动、中间点偏移）：
+  // 在首/末连接段插入轴对齐折点，恢复严格正交（D10 补充修正）。
+  const result: Array<Point> = [shifted[0]!]
+  const second = shifted[1]!
+  if (Math.abs(shifted[0]!.x - second.x) > 0.01 && Math.abs(shifted[0]!.y - second.y) > 0.01) {
+    result.push({ x: second.x, y: shifted[0]!.y })
+  }
+  result.push(...shifted.slice(1, -1))
+  const last = shifted[shifted.length - 1]!
+  const secondLast = shifted[shifted.length - 2]!
+  if (Math.abs(secondLast.x - last.x) > 0.01 && Math.abs(secondLast.y - last.y) > 0.01) {
+    result.push({ x: secondLast.x, y: last.y })
+  }
+  result.push(last)
+  return dedupe(result)
 }
 
-/** 回退：简单 H-V 路由（保证任何布局都可渲染） */
-function simpleRoute(source: Rect, target: Rect): Array<{ x: number; y: number }> {
+/** 回退：简单 H-V 路由（保证任何布局都可渲染；D10 修正：亚像素残差吸附，不出斜线） */
+function simpleRoute(
+  source: Rect,
+  target: Rect,
+  sourceShape: PortShape = 'rect',
+  targetShape: PortShape = 'rect',
+): Array<Point> {
   const sourceBelow = source.y > target.y + target.height
   const targetBelow = target.y > source.y + source.height
   if (sourceBelow || targetBelow) {
-    const from = {
+    const rawFrom = {
       x: source.x + source.width / 2,
       y: sourceBelow ? source.y : source.y + source.height,
     }
-    const to = {
+    const rawTo = {
       x: target.x + target.width / 2,
       y: sourceBelow ? target.y + target.height : target.y,
     }
+    // 垂直回退的 x 残差吸附到共享轴（两锚点均仍落在各自边界内）
+    const sharedX = (rawFrom.x + rawTo.x) / 2
+    const from = projectAnchorToShape(source, sourceShape, { ...rawFrom, x: sharedX })
+    const to = projectAnchorToShape(target, targetShape, { ...rawTo, x: sharedX })
     const midY = (from.y + to.y) / 2
     return [from, { x: from.x, y: midY }, { x: to.x, y: midY }, to]
   }
   const sourceCenterX = source.x + source.width / 2
   const targetCenterX = target.x + target.width / 2
   const sourceOnLeft = sourceCenterX <= targetCenterX
-  const from = {
+  const rawFrom = {
     x: sourceOnLeft ? source.x + source.width : source.x,
     y: source.y + source.height / 2,
   }
-  const to = {
+  const rawTo = {
     x: sourceOnLeft ? target.x : target.x + target.width,
     y: target.y + target.height / 2,
   }
-  if (Math.abs(from.y - to.y) < 2) return [from, to]
+  // D10 修正：|Δy| < 2 时不再返回近水平斜线，吸附共享 y（仍贴两边）
+  const sharedY = (rawFrom.y + rawTo.y) / 2
+  const from = projectAnchorToShape(source, sourceShape, { ...rawFrom, y: sharedY })
+  const to = projectAnchorToShape(target, targetShape, { ...rawTo, y: sharedY })
+  if (Math.abs(from.y - to.y) < 0.01) return [from, to]
   const midX = (from.x + to.x) / 2
   return [from, { x: midX, y: from.y }, { x: midX, y: to.y }, to]
 }
@@ -384,12 +472,17 @@ function selfLoopPoints(rect: Rect): Array<{ x: number; y: number }> {
   ]
 }
 
-/** 标签锚点：折线中点 */
-export function edgeLabelPoint(points: Array<{ x: number; y: number }>): { x: number; y: number } {
+/** 标签锚点：折线中段中点；平行边标签沿 lane 同方向再错开（反向对不共通道） */
+export function edgeLabelPoint(points: Array<Point>, lane = 0): Point {
   const middle = Math.floor((points.length - 1) / 2)
   const a = points[middle] ?? { x: 0, y: 0 }
   const b = points[middle + 1] ?? a
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 8 }
+  const base = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 8 }
+  if (lane === 0) return base
+  // lane 边的线段本体已偏移；标签沿同一方向再离开，避免与 lane-0 标签交叉
+  const offset = lane * 16
+  const horizontal = Math.abs(a.y - b.y) <= Math.abs(a.x - b.x)
+  return horizontal ? { x: base.x, y: base.y + offset } : { x: base.x + offset, y: base.y }
 }
 
 /** 端点标签（多重性/角色）位置：紧贴端点外侧 */

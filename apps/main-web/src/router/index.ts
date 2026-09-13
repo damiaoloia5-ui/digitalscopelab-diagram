@@ -10,7 +10,14 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: () => import('@/pages/HomePage.vue'),
-      meta: { home: true },
+      meta: { home: true, locale: 'zh-CN' },
+    },
+    // T17：英文语言 URL 树（hreflang 对应物；canonical 自指）
+    {
+      path: '/en',
+      name: 'home-en',
+      component: () => import('@/pages/HomePage.vue'),
+      meta: { home: true, locale: 'en-US' },
     },
     {
       path: '/:pathMatch(.*)*',
@@ -32,35 +39,62 @@ declare module 'vue-router' {
   interface RouteMeta {
     home?: boolean
     notFound?: boolean
+    locale?: 'zh-CN' | 'en-US'
   }
 }
 
 import { publicConfig } from '@/config'
-import { currentDictionary, locale } from '@/locales'
+import { currentDictionary, locale, setLocaleFromUrl } from '@/locales'
 
 const SITE_NAME = 'DigitalScope Diagram'
 
-/** SPA 动态 SEO：title/description/canonical/Open Graph */
+/** SPA 动态 SEO：title/description/canonical/hreflang/Open Graph（T17 双语 URL） */
 router.afterEach((to) => {
+  if (to.meta.locale !== undefined) setLocaleFromUrl(to.meta.locale)
+  applySeo(to)
+})
+
+// 语言切换时刷新文档元信息（保持与当前路由一致）
+watch(locale, () => {
+  applySeo(router.currentRoute.value)
+})
+
+function applySeo(to: (typeof router.currentRoute)['value']): void {
   const dict = currentDictionary()
-  const title = to.meta.notFound === true ? dict.notFound.title : dict.home.title
+  const notFound = to.meta.notFound === true
+
+  if (notFound) {
+    // T17/D18：404 清理残留 meta——不保留上一页 canonical/OG，明确 noindex
+    document.title = dict.notFound.title
+    setMeta('description', dict.notFound.description)
+    setMeta('robots', 'noindex')
+    removeMeta('og:title', 'property')
+    removeMeta('og:description', 'property')
+    removeMeta('og:url', 'property')
+    removeLink('canonical')
+    removeLink('alternate')
+    return
+  }
+  removeMeta('robots')
+
+  const title = dict.home.title
+  const description = dict.home.description
   document.title = title
 
-  setMeta('description', dict.home.description)
+  setMeta('description', description)
   setMeta('og:title', title, 'property')
-  setMeta('og:description', dict.home.description, 'property')
+  setMeta('og:description', description, 'property')
   setMeta('og:site_name', SITE_NAME, 'property')
+  setMeta('og:locale', locale.value === 'en-US' ? 'en_US' : 'zh_CN', 'property')
 
-  setLink('canonical', `${publicConfig.siteUrl}${to.path === '/' ? '' : to.path}`)
-})
+  const canonicalPath = to.path === '/' ? '' : to.path
+  setLink('canonical', `${publicConfig.siteUrl}${canonicalPath}`)
 
-// 语言切换时刷新文档元信息（Phase 8B）
-watch(locale, () => {
-  const current = router.currentRoute.value
-  const dict = currentDictionary()
-  document.title = current.meta.notFound === true ? dict.notFound.title : dict.home.title
-  setMeta('description', dict.home.description)
-})
+  // hreflang：zh 默认 /，en /en，x-default → zh
+  setLinkHreflang('zh-CN', `${publicConfig.siteUrl}/`)
+  setLinkHreflang('en-US', `${publicConfig.siteUrl}/en`)
+  setLinkHreflang('x-default', `${publicConfig.siteUrl}/`)
+}
 
 function setMeta(
   name: string,
@@ -77,11 +111,32 @@ function setMeta(
   element.content = content
 }
 
+function removeMeta(name: string, attribute: 'name' | 'property' = 'name'): void {
+  document.querySelector(`meta[${attribute}="${name}"]`)?.remove()
+}
+
+function removeLink(rel: string): void {
+  document.querySelectorAll(`link[rel="${rel}"]`).forEach((element) => element.remove())
+}
+
 function setLink(rel: string, href: string): void {
-  let element = document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`)
+  let element = document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]:not([hreflang])`)
   if (element === null) {
     element = document.createElement('link')
     element.rel = rel
+    document.head.appendChild(element)
+  }
+  element.href = href
+}
+
+function setLinkHreflang(hreflang: string, href: string): void {
+  let element = document.querySelector<HTMLLinkElement>(
+    `link[rel="alternate"][hreflang="${hreflang}"]`,
+  )
+  if (element === null) {
+    element = document.createElement('link')
+    element.rel = 'alternate'
+    element.hreflang = hreflang
     document.head.appendChild(element)
   }
   element.href = href

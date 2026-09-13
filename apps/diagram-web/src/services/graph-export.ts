@@ -1,10 +1,17 @@
 import { type DIAGRAM_TYPES } from '@digitalscopelab/diagram-core'
-import type { GraphConnection, GraphDiagramType, GraphElement } from '@digitalscopelab/diagram-core'
+import type {
+  GraphConnection,
+  GraphDiagramType,
+  GraphElement,
+  SequenceDocumentV2,
+} from '@digitalscopelab/diagram-core'
 
 import { computeParallelIndexes, routeBounds, routeGraphEdge } from './graph-edge-routing'
 import { measureGraphElement } from './graph-measure'
 import { currentDictionary } from '../locales'
 import { PNG_BASE_SCALE, pngScaleFor } from './png-scale'
+import { buildSequenceScene } from '../render/scene'
+import { TEXT_TOKENS } from '../render/font-tokens'
 
 /**
  * 图形图种导出（F2 / ADR-013）：从画布 SVG 克隆生成 WYSIWYG 产物。
@@ -16,6 +23,23 @@ import { PNG_BASE_SCALE, pngScaleFor } from './png-scale'
  */
 
 const PADDING = 48
+
+/** 时序参与者盒在仅有 positions（无 semantic）时的最小宽度 */
+const SEQUENCE_PARTICIPANT_MIN_WIDTH = 110
+
+/**
+ * 时序图完整导出取景（T05/D04）：参与者/生命线/消息标签/自消息回环/
+ * 激活条/组合片段全部纳入同一场景 bounds，预览与导出同界。
+ */
+export function sequenceExportBounds(document: SequenceDocumentV2): GraphExportBounds {
+  const { bounds } = buildSequenceScene(document)
+  return {
+    minX: bounds.minX - PADDING,
+    minY: bounds.minY - PADDING,
+    width: bounds.maxX - bounds.minX + PADDING * 2,
+    height: bounds.maxY - bounds.minY + PADDING * 2,
+  }
+}
 
 export function xmlEscape(value: string): string {
   return value
@@ -39,9 +63,30 @@ export function computeGraphBounds(
   positions: Record<string, { x: number; y: number }>,
   extra?: { maxY?: number; connections?: GraphConnection[] },
 ): GraphExportBounds {
-  // 时序图（专用语义）在此只走 maxY 扩展；二维图形平台图种做几何分派
-  const geometryType: GraphDiagramType =
-    type === 'UML_SEQUENCE' || type === 'ER' ? 'FLOWCHART' : type
+  // 时序图（专用语义）：完整取景走 sequenceExportBounds(document)；
+  // 此处仅按 positions 提供的参与者盒 + maxY 扩展（修复空 elements 退化为 96px 宽）。
+  if (type === 'UML_SEQUENCE') {
+    let minX = Number.POSITIVE_INFINITY
+    let minY = Number.POSITIVE_INFINITY
+    let maxX = Number.NEGATIVE_INFINITY
+    let maxY = extra?.maxY ?? Number.NEGATIVE_INFINITY
+    for (const position of Object.values(positions)) {
+      minX = Math.min(minX, position.x)
+      minY = Math.min(minY, position.y)
+      maxX = Math.max(maxX, position.x + SEQUENCE_PARTICIPANT_MIN_WIDTH)
+      maxY = Math.max(maxY, position.y + 52)
+    }
+    if (!Number.isFinite(minX)) {
+      return { minX: 0, minY: 0, width: PADDING * 2, height: PADDING * 2 }
+    }
+    return {
+      minX: minX - PADDING,
+      minY: minY - PADDING,
+      width: maxX - minX + PADDING * 2,
+      height: maxY - minY + PADDING * 2,
+    }
+  }
+  const geometryType: GraphDiagramType = type === 'ER' ? 'FLOWCHART' : type
   let minX = Number.POSITIVE_INFINITY
   let minY = Number.POSITIVE_INFINITY
   let maxX = Number.NEGATIVE_INFINITY
@@ -115,7 +160,8 @@ export function buildExportSvg(
     const label = document.createElementNS('http://www.w3.org/2000/svg', 'text')
     label.setAttribute('x', String(bounds.minX + PADDING / 2))
     label.setAttribute('y', String(bounds.minY + PADDING / 2 + 8))
-    label.setAttribute('font', '12px system-ui, sans-serif')
+    label.setAttribute('font-family', TEXT_TOKENS.label.family)
+    label.setAttribute('font-size', String(TEXT_TOKENS.label.size))
     label.setAttribute('fill', '#94a3b8')
     label.textContent = xmlEscape(title)
     clone.insertBefore(label, clone.firstChild)

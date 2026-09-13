@@ -53,9 +53,10 @@ const enUS = {
     footer: 'DigitalScope Diagram · Part of the DigitalScopeLab product suite',
   },
   notFound: {
-    title: 'Page not found · DigitalScope Diagram',
+    title: '404 · Page not found · DigitalScope Diagram',
     heading: 'Page not found',
-    description: 'This page does not exist yet — perhaps it is still being built in diagram-core.',
+    description:
+      'The page you are looking for does not exist or has been moved. Head back to draw more diagrams.',
     link: 'Back to the Diagram home',
   },
   auth: {
@@ -111,6 +112,8 @@ const enUS = {
     subtitleGenerate: 'Paste {source} to generate, or start from a blank canvas',
     subtitleManual:
       'Add elements from the palette and connect them, or start from a sample template',
+    manualPanelHint:
+      'This diagram type is a manual editor: add elements from the palette and connect them, or start from a sample template.',
     expandPanel: 'Expand panel',
     collapsePanel: 'Collapse panel',
     draftFound: 'Unfinished draft from {time} found',
@@ -122,6 +125,8 @@ const enUS = {
     fillSampleScript: 'Load sample script',
     blankCanvas: 'Blank canvas',
     sampleDocument: 'Sample document',
+    showSource: 'Source',
+    hideSource: 'Hide source',
     examplesLabel: 'Examples…',
     moreLabel: 'More',
     generateShort: 'Generate',

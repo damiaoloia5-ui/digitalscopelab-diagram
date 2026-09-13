@@ -14,6 +14,8 @@ import {
   edgeLabelPoint,
   routeGraphEdge,
 } from '@/services/graph-edge-routing'
+import { TEXT_TOKENS, fontProps } from '@/render/font-tokens'
+import { measureTextWidth } from '@/geometry/text-measure'
 
 const props = defineProps<{
   diagramType: GraphDiagramType
@@ -76,7 +78,7 @@ const edges = computed<RenderedEdge[]>(() => {
       points: geometry.points.map((point) => `${point.x},${point.y}`).join(' '),
       pointList: geometry.points,
       label: displayLabel,
-      labelPoint: edgeLabelPoint(geometry.points),
+      labelPoint: edgeLabelPoint(geometry.points, parallelIndexes.get(connection.id) ?? 0),
       sourceMultiplicity: data.sourceMultiplicity ?? '',
       targetMultiplicity: data.targetMultiplicity ?? '',
       sourceLabelPoint: edgeEndLabelPoint(geometry.points, 'first'),
@@ -86,8 +88,43 @@ const edges = computed<RenderedEdge[]>(() => {
       targetMarker: hideTargetMarker ? '' : markerRef(geometry.targetMarker),
     })
   }
+  resolveLabelCollisions(result)
   return result
 })
+
+/**
+ * 标签全图防碰撞（T12/A19）：不同端点对的边可能共用中间通道（如架构图
+ * 两条 HTTPS 汇入同一网关），lane 错开覆盖不了跨端点对的情况。
+ * 按连接顺序贪心：与已放置标签重叠者沿线段法线逐步推开（上限 4 步）。
+ */
+function resolveLabelCollisions(edges: RenderedEdge[]): void {
+  const placed: Array<{ x: number; y: number; width: number; height: number }> = []
+  const labelHeight = 15
+  for (const edge of edges) {
+    if (edge.label.length === 0) continue
+    const width = measureTextWidth(edge.label, TEXT_TOKENS.label)
+    let { x, y } = edge.labelPoint
+    const a = edge.pointList[Math.floor((edge.pointList.length - 1) / 2)] ?? { x, y }
+    const b = edge.pointList[Math.floor((edge.pointList.length - 1) / 2) + 1] ?? a
+    const horizontal = Math.abs(a.y - b.y) <= Math.abs(a.x - b.x)
+    for (let step = 0; step < 5; step += 1) {
+      const box = { x: x - width / 2, y: y - labelHeight + 3, width, height: labelHeight }
+      const collides = placed.some(
+        (other) =>
+          box.x < other.x + other.width &&
+          other.x < box.x + box.width &&
+          box.y < other.y + other.height &&
+          other.y < box.y + box.height,
+      )
+      if (!collides) break
+      // 沿法线推开（水平段上下错开，垂直段左右错开）
+      y += horizontal ? 16 * (step + 1) : 0
+      x += horizontal ? 0 : 16 * (step + 1)
+    }
+    placed.push({ x: x - width / 2, y: y - labelHeight + 3, width, height: labelHeight })
+    edge.labelPoint = { x, y }
+  }
+}
 
 function markerRef(marker: string): string {
   return marker === 'none' ? '' : `url(#${marker})`
@@ -179,7 +216,7 @@ function markerRef(marker: string): string {
         :x="edge.labelPoint.x"
         :y="edge.labelPoint.y"
         text-anchor="middle"
-        :font="`12px system-ui, sans-serif`"
+        v-bind="fontProps(TEXT_TOKENS.label)"
         fill="#334155"
         stroke="#ffffff"
         stroke-width="3.5"
@@ -191,7 +228,7 @@ function markerRef(marker: string): string {
         v-if="edge.sourceMultiplicity"
         :x="edge.sourceLabelPoint.x"
         :y="edge.sourceLabelPoint.y"
-        :font="`12px system-ui, sans-serif`"
+        v-bind="fontProps(TEXT_TOKENS.label)"
         fill="#334155"
         stroke="#ffffff"
         stroke-width="3.5"
@@ -204,7 +241,7 @@ function markerRef(marker: string): string {
         :x="edge.targetLabelPoint.x"
         :y="edge.targetLabelPoint.y"
         text-anchor="end"
-        :font="`12px system-ui, sans-serif`"
+        v-bind="fontProps(TEXT_TOKENS.label)"
         fill="#334155"
         stroke="#ffffff"
         stroke-width="3.5"

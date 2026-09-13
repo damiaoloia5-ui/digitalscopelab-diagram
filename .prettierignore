@@ -4,3 +4,8 @@ coverage
 pnpm-lock.yaml
 apps/api-server/prisma/data
 *.db
+
+# Playwright 本地产物
+test-results/
+playwright-report/
+blob-report/
