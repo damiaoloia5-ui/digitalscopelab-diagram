@@ -177,6 +177,14 @@ function onPointerDown(event: PointerEvent): void {
   if (nodeGroup !== null || target.closest('.graph-edge') !== null) return
 
   if (event.button === 0 || event.button === 1 || spaceHeld.value) {
+    // 背景按下即执行背景语义（pointer-native，DSL-P2-01 同源）：svg setPointerCapture 会把
+    // 合成 click 重定向到 svg 根并绕过节点/连线命中测试，禁止依赖 click 的清除路径。
+    if (editor.pendingConnection !== null) {
+      editor.cancelConnection()
+    } else {
+      editor.selectElement(null)
+      editor.selectConnection(null)
+    }
     isPanning.value = true
     panStart.value = { x: event.clientX, y: event.clientY }
     ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
@@ -206,18 +214,6 @@ function onPointerUp(): void {
     return
   }
   isPanning.value = false
-}
-
-function onBackgroundClick(event: MouseEvent): void {
-  // 节点/连线上的点击由各自处理，背景点击才清空选择
-  const target = event.target as SVGElement
-  if (target.closest('.graph-node') !== null || target.closest('.graph-edge') !== null) return
-  if (editor.pendingConnection !== null) {
-    editor.cancelConnection()
-    return
-  }
-  editor.selectElement(null)
-  editor.selectConnection(null)
 }
 
 function onWheel(event: WheelEvent): void {
@@ -285,7 +281,6 @@ defineExpose({ root })
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
       @pointercancel="editor.cancelDrag()"
-      @click="onBackgroundClick"
       @wheel="onWheel"
     >
       <g :transform="transform">

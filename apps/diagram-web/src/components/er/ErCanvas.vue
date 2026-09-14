@@ -153,6 +153,9 @@ function onPointerDown(event: PointerEvent): void {
 
   const viewport = viewportView.value?.viewport
   if (event.button === 0 || event.button === 1 || spaceHeld.value) {
+    // 背景按下即清除选中（pointer-native，DSL-P2-01）：容器 setPointerCapture 会把后续
+    // 合成 click 重定向到捕获元素，任何依赖 click 的清除/选中路径都会被重定向破坏。
+    editor.selectNode(null)
     isPanning.value = true
     panStart.value = {
       x: event.clientX,
@@ -191,10 +194,6 @@ function onPointerUp(): void {
 
 function onBackgroundClick(): void {
   editor.selectNode(null)
-}
-
-function onNodeClick(nodeId: string): void {
-  editor.selectNode(nodeId)
 }
 
 function onWheel(event: WheelEvent): void {
@@ -283,7 +282,6 @@ defineExpose({ chenCanvas })
     @pointerup="onPointerUp"
     @pointercancel="onPointerUp"
     @wheel="onWheel"
-    @click.self="onBackgroundClick"
   >
     <!-- 网格背景 -->
     <svg class="er-canvas__grid" aria-hidden="true">
@@ -322,7 +320,6 @@ defineExpose({ chenCanvas })
           :selected="node.id === editor.selectedNodeId"
           :highlighted="highlightedNodeIds.has(node.id) && node.id !== editor.selectedNodeId"
           :preview-offset="editor.previewOffsetOf(node.id)"
-          @click.stop="onNodeClick(node.id)"
         />
       </g>
     </svg>
