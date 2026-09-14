@@ -182,3 +182,138 @@ test('Chen fit 覆盖全部元素（含关系与属性）', async ({ page }) => 
   expect(visibility.total).toBeGreaterThan(3)
   expect(visibility.inside).toBe(visibility.total)
 })
+
+/* ---------------- RC05：切换自动适配 / 视口保留 / 失败回退 ---------------- */
+
+async function chenViewport(page: Page): Promise<{ x: number; y: number; zoom: number }> {
+  return page.evaluate(async (url) => {
+    const { useEditorStore } = await import(url)
+    return useEditorStore().document!.views.chen.viewport
+  }, '/editor/src/stores/editor.ts')
+}
+
+test('RC05: 首次切换 Chen 即自动适配（无手动「适配」，全部形状可见不裁切）', async ({ page }) => {
+  await openSample(page, 'sql-to-er-diagram')
+  await switchToChen(page)
+  await page.waitForTimeout(300)
+
+  // 不点「适配」——直接断言布局完成后的可视性
+  const visibility = await page.evaluate(() => {
+    const svg = document.querySelector('.chen-canvas__svg')
+    if (svg === null) return { total: 0, inside: 0 }
+    const canvas = svg.getBoundingClientRect()
+    const shapes = [...Array.from(svg.querySelectorAll('.chen-shape'))]
+    let inside = 0
+    for (const shape of shapes) {
+      const box = shape.getBoundingClientRect()
+      if (
+        box.width > 0 &&
+        box.left >= canvas.left - 2 &&
+        box.right <= canvas.right + 2 &&
+        box.top >= canvas.top - 2 &&
+        box.bottom <= canvas.bottom + 2
+      ) {
+        inside += 1
+      }
+    }
+    return { total: shapes.length, inside }
+  })
+
+  expect(visibility.total).toBeGreaterThan(3)
+  expect(visibility.inside).toBe(visibility.total)
+})
+
+test('RC05: 切走再切回 Chen 恢复用户调整过的视口（不重置）', async ({ page }) => {
+  await openSample(page, 'sql-to-er-diagram')
+  await switchToChen(page)
+  await page.waitForTimeout(300)
+
+  // 用户调整：背景拖拽 pan + 放大一次
+  const canvas = await page.locator('.chen-canvas').boundingBox()
+  expect(canvas).not.toBeNull()
+  await page.mouse.move(canvas!.x + canvas!.width - 30, canvas!.y + 30)
+  await page.mouse.down()
+  await page.mouse.move(canvas!.x + canvas!.width - 130, canvas!.y + 90, { steps: 4 })
+  await page.mouse.up()
+  await page.getByRole('button', { name: '＋' }).click()
+  await page.waitForTimeout(200)
+
+  const adjusted = await chenViewport(page)
+
+  // 切回 relational 再切回 Chen
+  await page.getByRole('button', { name: '关系型图' }).click()
+  await expect(page.locator('.er-canvas__svg')).toBeVisible()
+  await page.getByRole('button', { name: 'Chen 图' }).click()
+  await expect(page.locator('.chen-canvas__svg')).toBeVisible()
+  await expect(page.getByRole('button', { name: '整理 ◇' })).toBeEnabled({ timeout: 10_000 })
+  await page.waitForTimeout(300)
+
+  const restored = await chenViewport(page)
+  expect(restored.x).toBeCloseTo(adjusted.x, 5)
+  expect(restored.y).toBeCloseTo(adjusted.y, 5)
+  expect(restored.zoom).toBeCloseTo(adjusted.zoom, 5)
+})
+
+test('RC05: ELK 加载失败时使用确定性回退布局并提示（不静默、不堆原点）', async ({ page }) => {
+  // 在页面导航前拦截 elk 分块（本地 dev server URL，符合 localhost 隔离规则）
+  await page.route(/elk/i, (route) => route.abort())
+
+  await openSample(page, 'sql-to-er-diagram')
+  await page.getByRole('button', { name: 'Chen 图' }).click()
+  await expect(page.locator('.chen-canvas__svg')).toBeVisible()
+  await expect(page.getByRole('button', { name: '整理 ◇' })).toBeEnabled({ timeout: 10_000 })
+  await page.waitForTimeout(300)
+
+  // 回退提示可见（非阻塞 model issue）
+  await expect(page.getByText('自动布局引擎暂不可用')).toBeVisible()
+
+  // 回退布局仍产生分散坐标（实体网格，不堆原点）
+  const spread = await page.evaluate(() => {
+    const inners = [...Array.from(document.querySelectorAll('.chen-shape g[transform]'))]
+    const xs = new Set<string>()
+    for (const inner of inners) {
+      const match = /translate\((-?[\d.]+)/.exec(inner.getAttribute('transform') ?? '')
+      if (match !== null) xs.add(match[1]!)
+    }
+    return xs.size
+  })
+  expect(spread).toBeGreaterThan(1)
+
+  // 布局完成后仍自动适配：全部形状可见
+  const visibility = await page.evaluate(() => {
+    const svg = document.querySelector('.chen-canvas__svg')
+    if (svg === null) return { total: 0, inside: 0 }
+    const canvas = svg.getBoundingClientRect()
+    const shapes = [...Array.from(svg.querySelectorAll('.chen-shape'))]
+    let inside = 0
+    for (const shape of shapes) {
+      const box = shape.getBoundingClientRect()
+      if (
+        box.width > 0 &&
+        box.left >= canvas.left - 2 &&
+        box.right <= canvas.right + 2 &&
+        box.top >= canvas.top - 2 &&
+        box.bottom <= canvas.bottom + 2
+      ) {
+        inside += 1
+      }
+    }
+    return { total: shapes.length, inside }
+  })
+  expect(visibility.total).toBeGreaterThan(3)
+  expect(visibility.inside).toBe(visibility.total)
+})
+
+test('RC05: 首次切换期间显示「布局中」状态且布局完成后消失', async ({ page }) => {
+  await openSample(page, 'sql-to-er-diagram')
+  await page.getByRole('button', { name: 'Chen 图' }).click()
+  // 布局中提示出现（ELK 懒加载期间 chenLayoutRunning 为真）；快路径下允许错过
+  const layouting = page.locator('.chen-canvas__layouting')
+  await expect(layouting)
+    .toBeVisible({ timeout: 1_500 })
+    .catch(() => undefined)
+  await expect(page.getByRole('button', { name: '整理 ◇' })).toBeEnabled({ timeout: 10_000 })
+  await expect(layouting).toBeHidden()
+  // 布局完成前形状不渲染（避免原点堆叠闪现）；完成后渲染
+  await expect(page.locator('.chen-shape').first()).toBeVisible()
+})

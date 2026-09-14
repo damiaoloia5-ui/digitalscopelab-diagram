@@ -34,7 +34,7 @@ import {
   WORKBENCH_DRAFT_KEY,
   type WorkbenchDraft,
 } from '@/services/draft'
-import { computeChenLayout, chenBounds } from '@/services/chen-layout'
+import { computeChenLayout, computeChenFallbackLayout, chenBounds } from '@/services/chen-layout'
 import { computeLayout, type LayoutDirection } from '@/services/layout'
 
 /**
@@ -279,14 +279,23 @@ export const useEditorStore = defineStore('editor', () => {
    * 切换表示法：语义不变，坐标/视口按 notation 各自保留。
    * 首次切到 Chen 且无任何坐标时自动执行陈氏布局——否则全部形状堆在
    * 原点，用户观感即「切换失败」（人工复看确认的真实缺陷）。
+   * 视口适配规则：仅当目标 notation 的视口仍为初始默认（从未取景、用户未调整）
+   * 时请求重适配；用户已调整过的视口一律保留，不粗暴重置。
    */
   function setNotation(next: NotationId): void {
     const current = document.value
     if (current === null || next === notation.value) return
     applyCommand(setNotationCommand(notation.value, next))
-    if (next === 'chen' && Object.keys(current.views.chen.positions).length === 0) {
+    const chenFirstLayout =
+      next === 'chen' && Object.keys(current.views.chen.positions).length === 0
+    if (chenFirstLayout) {
       void applyChenLayout()
+      return
     }
+    const targetViewport = current.views[next].viewport
+    const pristineViewport =
+      targetViewport.x === 0 && targetViewport.y === 0 && targetViewport.zoom === 1
+    if (pristineViewport) fitRequested.value += 1
   }
 
   /* ---------------- 拖拽 ---------------- */
@@ -373,20 +382,33 @@ export const useEditorStore = defineStore('editor', () => {
 
   const chenLayoutRunning = ref(false)
 
-  /** Chen 布局：图 → 位置写回 views.chen（命令可撤销） */
+  /** Chen 布局：图 → 位置写回 views.chen（命令可撤销）；ELK 失败时确定性回退 */
   async function applyChenLayout(): Promise<void> {
     const current = document.value
     if (current === null || current.semantic.entities.length === 0) return
     chenLayoutRunning.value = true
     try {
-      const { positions } = await computeChenLayout(current)
+      let positions: Record<string, { x: number; y: number }>
+      try {
+        ;({ positions } = await computeChenLayout(current))
+      } catch (error) {
+        // ELK 懒加载/布局失败不得静默：确定性本地回退保证可用，并记录非阻塞提示
+        console.warn('[chen] ELK layout failed, using deterministic fallback', error)
+        positions = computeChenFallbackLayout(current).positions
+        modelIssues.value = [
+          ...modelIssues.value,
+          '自动布局引擎暂不可用，已使用简化布局；可点「整理 ◇」重试或手动拖拽调整。',
+        ]
+      }
       const moves = Object.entries(positions).map(([elementId, to]) => ({
         elementId,
         from: current.views.chen.positions[elementId],
         to,
       }))
-      if (moves.length === 0) return
-      applyCommand(applyLayoutCommand('chen', moves))
+      if (moves.length > 0) {
+        applyCommand(applyLayoutCommand('chen', moves))
+      }
+      // 无论是否产生位移都完成取景（首次切换契约：布局后必 fit）
       fitView()
     } finally {
       chenLayoutRunning.value = false

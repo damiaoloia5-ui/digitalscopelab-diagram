@@ -85,6 +85,36 @@ export async function computeChenLayout(document: DiagramDocumentV2): Promise<Ch
     positions[child.id] = { x: child.x + size.width / 2, y: child.y + size.height / 2 }
   }
 
+  placeRelationsAndAttributes(graph, positions)
+  return { positions }
+}
+
+/**
+ * 确定性回退布局（ELK 懒加载/布局失败时使用）：实体网格 + 关系中点 + 属性环绕。
+ * 纯本地计算，无任何异步依赖；质量低于 ELK 但保证「切换 Chen 可用」。
+ */
+export function computeChenFallbackLayout(document: DiagramDocumentV2): ChenLayoutResult {
+  const graph = projectChenForLayout(document)
+  const positions: Record<string, { x: number; y: number }> = {}
+  const columns = Math.max(1, Math.ceil(Math.sqrt(graph.entities.length)))
+  const tb = document.settings.chen.direction === 'TB'
+  const spacingX = tb ? 460 : 520
+  const spacingY = tb ? 520 : 460
+  graph.entities.forEach((entity, index) => {
+    positions[entity.id] = {
+      x: ((index % columns) + 0.5) * spacingX,
+      y: (Math.floor(index / columns) + 0.5) * spacingY,
+    }
+  })
+  placeRelationsAndAttributes(graph, positions)
+  return { positions }
+}
+
+/** 关系菱形取实体连线中点 + 属性椭圆按 owner 极角环绕（ELK 与回退布局共用） */
+function placeRelationsAndAttributes(
+  graph: ChenGraph,
+  positions: Record<string, { x: number; y: number }>,
+): void {
   // 2) 关系菱形放中点（ELK 已给位置时遵循；缺省回退中点）
   for (const relationship of graph.relationships) {
     const sourcePos = positions[relationship.source.entityId]
@@ -145,8 +175,6 @@ export async function computeChenLayout(document: DiagramDocumentV2): Promise<Ch
       occupied.push({ x, y, rx: ELLIPSE_RX, ry: ELLIPSE_RY })
     })
   }
-
-  return { positions }
 }
 
 function overlapsAny(

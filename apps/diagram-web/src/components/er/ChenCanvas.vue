@@ -30,6 +30,9 @@ const positions = computed<Record<string, { x: number; y: number }>>(
   () => editor.document?.views.chen.positions ?? {},
 )
 
+/** 首次布局完成前不渲染形状（否则所有形状按 posOf 回退堆叠在原点） */
+const hasPositions = computed(() => Object.keys(positions.value).length > 0)
+
 const viewport = computed(() => editor.view?.viewport ?? { x: 0, y: 0, zoom: 1 })
 
 const transform = computed(
@@ -192,7 +195,7 @@ defineExpose({ svg })
       role="img"
       :aria-label="t.editor.chenCanvasAria"
     >
-      <g :transform="transform">
+      <g v-if="hasPositions" :transform="transform">
         <!-- 属性连线（derived 虚线；复合属性连向父属性） -->
         <line
           v-for="link in attributeLinks"
@@ -383,6 +386,11 @@ defineExpose({ svg })
     </svg>
 
     <div v-else class="chen-canvas__hint">{{ t.editor.chenHint }}</div>
+
+    <!-- 布局进行中：静态文字提示（无 spinner / 无假进度） -->
+    <div v-if="editor.chenLayoutRunning" class="chen-canvas__layouting" aria-live="polite">
+      {{ t.editor.layoutRunning }}
+    </div>
   </div>
 </template>
 
@@ -400,6 +408,18 @@ defineExpose({ svg })
   width: 100%;
   height: 100%;
   display: block;
+}
+
+.chen-canvas__layouting {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-size: 13px;
+  color: #667085;
+  background-color: rgba(251, 252, 254, 0.72);
 }
 
 .chen-canvas__hint {
