@@ -46,8 +46,9 @@ onMounted(() => {
           <h1 class="hero__title">{{ t.home.heroTitleA }}<br />{{ t.home.heroTitleB }}</h1>
           <p class="hero__subtitle">{{ t.home.heroSubtitle }}</p>
           <div class="hero__actions">
-            <DsButton href="#modules">{{ t.home.ctaModules }}</DsButton>
-            <DsButton variant="glass" :href="diagramUrl" external>{{ t.home.ctaDiagram }}</DsButton>
+            <!-- RC05：主 CTA 直达产品（编辑器工作台），页内锚点降为次级 -->
+            <DsButton :href="diagramUrl" external>{{ t.home.ctaPrimary }}</DsButton>
+            <DsButton variant="glass" href="#modules">{{ t.home.ctaSecondary }}</DsButton>
           </div>
           <p class="hero__meta">
             <span>{{ t.home.heroMetaTypes.replace('{types}', String(totals.types)) }}</span>
@@ -133,7 +134,8 @@ onMounted(() => {
           </li>
         </ol>
         <div class="quickstart__cta">
-          <DsButton :href="`${diagramUrl}/sql-to-er-diagram`" external>
+          <!-- RC05：工作台级入口，不再深链单一 SQL→ER 图种 -->
+          <DsButton :href="diagramUrl" external>
             {{ t.home.quickstartCta }}
           </DsButton>
         </div>

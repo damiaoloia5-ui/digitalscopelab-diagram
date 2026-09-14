@@ -94,3 +94,53 @@ test('源 HTML（禁 JS）有独有正文与 H1', async ({ browser }) => {
   expect(await links.count()).toBeGreaterThanOrEqual(9)
   await context.close()
 })
+
+/* ---------------- RC05：定位升级回归（工作台级主 CTA + 多图种 SEO） ---------------- */
+
+test('RC05: Hero 主 CTA 进入工作台，次级查看图表；三步上手 CTA 不再深链 ER', async ({ page }) => {
+  await page.goto('http://localhost:5173/')
+  await page.locator('#modules').waitFor()
+
+  const primary = page.locator('.hero__actions a, .hero__actions button').first()
+  const primaryText = (await primary.innerText()).trim()
+  expect(primaryText).toContain('工作台')
+  const primaryHref = await primary.getAttribute('href')
+  expect(primaryHref).not.toBeNull()
+  expect(primaryHref).not.toContain('#')
+
+  const secondary = page.locator('.hero__actions a, .hero__actions button').nth(1)
+  const secondaryHref = await secondary.getAttribute('href')
+  expect(secondaryHref).toContain('#modules')
+
+  const quickstartCta = page.locator('.quickstart__cta a, .quickstart__cta button').first()
+  expect((await quickstartCta.innerText()).trim()).toContain('工作台')
+  const quickHref = await quickstartCta.getAttribute('href')
+  expect(quickHref).not.toContain('sql-to-er-diagram')
+})
+
+test('RC05: SPA meta description 表达多图种工作台（SQL→ER 仅为示例能力）', async ({ page }) => {
+  await page.goto('http://localhost:5173/')
+  await page.locator('#modules').waitFor()
+  const zhDesc = await page.evaluate(
+    () => document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '',
+  )
+  expect(zhDesc).toContain('图表工作台')
+  expect(zhDesc).toContain('UML')
+
+  await page.goto('http://localhost:5173/en')
+  await page.locator('#modules').waitFor()
+  const enDesc = await page.evaluate(
+    () => document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '',
+  )
+  expect(enDesc).toContain('workbench')
+  expect(enDesc).toContain('UML')
+})
+
+test('RC05: 能力卡齐全且 SQL → ER capability 仍存在', async ({ page }) => {
+  await page.goto('http://localhost:5173/')
+  await page.locator('#modules').waitFor()
+  const cards = page.locator('#modules a[class*=item], #modules a[class*=card], #modules a')
+  expect(await cards.count()).toBeGreaterThanOrEqual(9)
+  const body = await page.locator('#modules').innerText()
+  expect(body).toContain('SQL → ER')
+})

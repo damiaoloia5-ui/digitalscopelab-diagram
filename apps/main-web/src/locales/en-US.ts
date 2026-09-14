@@ -20,14 +20,14 @@ export default {
   home: {
     title: 'DigitalScope Diagram · Professional Online Diagramming for Software Engineering',
     description:
-      'DigitalScope Diagram: convert MySQL DDL to ER diagrams instantly, Java source to UML class diagrams, scripts to sequence and flowcharts — plus use-case, activity, DFD, architecture and functional-structure editors. Free without sign-up.',
+      'DigitalScope Diagram: an online diagramming workbench for software engineering — 10 diagram types across 9 categories, from SQL→ER and Java→UML class diagrams to script-generated sequence and flowcharts, plus use-case, activity, DFD, architecture and functional-structure editors. Paste source to generate or draw from the palette. Free without sign-up.',
     eyebrow: 'Free for guests · Generated in your browser',
     heroTitleA: 'The online diagramming workbench',
     heroTitleB: 'built for software engineering',
     heroSubtitle:
       'DigitalScope Diagram covers 10 professional diagram types across 9 categories: SQL→ER (dual notations), Java→UML class diagrams, script→sequence/flowcharts, plus use-case, activity, DFD, architecture and functional-structure editors — deterministic parsing and professional manual editing, free for guests.',
-    ctaModules: 'Explore the product',
-    ctaDiagram: 'Open DigitalScope Diagram',
+    ctaPrimary: 'Enter the Diagram workbench',
+    ctaSecondary: 'See supported diagrams',
     heroMetaTypes: '{types} diagram types',
     heroMetaRepresentations: '{count} notations',
     heroMetaExport: 'PNG / SVG / JSON export',
@@ -66,7 +66,7 @@ export default {
           'Drag, auto-layout, three-level validation; export PNG (transparent/3x), SVG, or JSON.',
       },
     ],
-    quickstartCta: 'Open the SQL → ER workbench →',
+    quickstartCta: 'Open the Diagram workbench →',
     capabilities: {
       er: {
         kind: 'ER',
