@@ -1,6 +1,6 @@
 {
   "name": "digitalscopelab-diagram",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "private": true,
   "description": "DigitalScope Diagram——在线软件工程与专业制图产品（diagram.digitalscopelab.com：根=Landing main-web / /editor/=编辑器 diagram-web），本仓为 platform 原仓演进（ADR-026）",
   "type": "module",
