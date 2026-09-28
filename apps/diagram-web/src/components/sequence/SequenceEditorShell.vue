@@ -11,8 +11,16 @@ import { DsButton } from '@digitalscopelab/ui'
 
 import LoginDialog from '@/components/LoginDialog.vue'
 import SaveToCloudDialog from '@/components/SaveToCloudDialog.vue'
+import TemplateChooser from '@/components/TemplateChooser.vue'
+import CoachMarks from '@/components/CoachMarks.vue'
 import SequenceCanvas from './SequenceCanvas.vue'
 import SequenceInspector from './SequenceInspector.vue'
+import {
+  COACH_DONE_KEY,
+  hasSeenFirstRun,
+  markFirstRunSeen,
+  type TemplateEntry,
+} from '@/config/templates'
 import {
   buildExportSvg,
   downloadJson,
@@ -252,9 +260,35 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
   if (editor.canUndo) event.preventDefault()
 }
 
+/* ---------------- DIAGRAM-ONBOARDING-01：首次运行模板选择器 + 引导 ---------------- */
+
+const showTemplateChooser = ref(false)
+const showCoach = ref(false)
+
+function coachPending(): boolean {
+  return typeof window !== 'undefined' && window.localStorage.getItem(COACH_DONE_KEY) !== '1'
+}
+
+function onTemplateChoose(loader: TemplateEntry['loader']): void {
+  markFirstRunSeen('UML_SEQUENCE')
+  showTemplateChooser.value = false
+  if (loader === 'sample') editor.loadSample()
+  else editor.startBlank()
+  if (coachPending()) showCoach.value = true
+}
+
+function onTemplateSkip(): void {
+  markFirstRunSeen('UML_SEQUENCE')
+  showTemplateChooser.value = false
+}
+
 onMounted(() => {
   tracker().track({ type: 'page_view', props: { page: 'graph-uml_sequence' } })
-  void editor.initFromDraft()
+  void editor.initFromDraft().then(() => {
+    if (!editor.hasResult && !hasSeenFirstRun('UML_SEQUENCE')) {
+      showTemplateChooser.value = true
+    }
+  })
   window.addEventListener('beforeunload', onBeforeUnload)
 
   const diagramId = route.query.diagram
@@ -285,6 +319,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 
 <template>
   <DiagramLayout full-bleed>
+    <TemplateChooser
+      v-if="showTemplateChooser"
+      diagram-type="UML_SEQUENCE"
+      @choose="onTemplateChoose"
+      @skip="onTemplateSkip"
+    />
+    <CoachMarks v-if="showCoach" @done="showCoach = false" />
     <div
       class="workbench"
       :class="{

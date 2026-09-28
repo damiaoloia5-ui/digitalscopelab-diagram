@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
 import { publicConfig } from '@/config'
 import { useI18n } from '@/locales'
 import UserMenu from '@/components/UserMenu.vue'
+import { currentDictionary } from '@/locales'
 
 const { t, toggle } = useI18n()
+const route = useRoute()
 
 withDefaults(
   defineProps<{
@@ -27,6 +30,44 @@ const mobileNavOpen = ref(false)
 function onSheetLocaleClick(): void {
   toggle()
   mobileNavOpen.value = false
+}
+
+/* ---------------- B2：图种切换器（全 9 图种常驻入口） ---------------- */
+
+interface TypeSwitchItem {
+  path: string
+  title: string
+}
+
+const TYPE_SWITCH_ROUTES: Array<{ path: string; key: string }> = [
+  { path: '/sql-to-er-diagram', key: '__sql' },
+  { path: '/diagram/uml-class', key: 'class.title' },
+  { path: '/diagram/uml-sequence', key: 'sequence.title' },
+  { path: '/diagram/uml-use-case', key: 'useCase.title' },
+  { path: '/diagram/uml-activity', key: 'activity.title' },
+  { path: '/diagram/flowchart', key: 'flowchart.title' },
+  { path: '/diagram/dfd', key: 'dfd.title' },
+  { path: '/diagram/architecture', key: 'arch.title' },
+  { path: '/diagram/functional-module', key: 'fm.title' },
+]
+
+const typeSwitchItems = computed<TypeSwitchItem[]>(() => {
+  const table = currentDictionary().graphType as Record<string, string | undefined>
+  return TYPE_SWITCH_ROUTES.map((item) => ({
+    path: item.path,
+    title: item.key === '__sql' ? t.value.nav.sqlToEr : (table[item.key] ?? item.key),
+  }))
+})
+
+const currentTypeTitle = computed(
+  () => typeSwitchItems.value.find((item) => item.path === route.path)?.title ?? null,
+)
+
+const typeSwitchOpen = ref<HTMLDetailsElement | null>(null)
+
+function closeTypeSwitch(): void {
+  // RouterLink 点击后收起下拉（details.open = false）
+  if (typeSwitchOpen.value !== null) typeSwitchOpen.value.open = false
 }
 </script>
 
@@ -58,9 +99,31 @@ function onSheetLocaleClick(): void {
           <span class="site-header__name">Diagram</span>
         </RouterLink>
         <nav class="site-header__nav" :aria-label="t.nav.siteNav">
-          <RouterLink to="/sql-to-er-diagram" class="site-header__link">{{
-            t.nav.sqlToEr
-          }}</RouterLink>
+          <!-- 图种切换器（B2：常驻，全 9 图种；取代单一 SQL→ER 链接） -->
+          <details ref="typeSwitchOpen" class="type-switch">
+            <summary class="type-switch__summary" :title="t.nav.diagramSwitcher">
+              {{ currentTypeTitle ?? t.nav.sqlToEr }}
+              <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" />
+              </svg>
+            </summary>
+            <div class="type-switch__menu" role="menu" :aria-label="t.nav.diagramSwitcher">
+              <RouterLink
+                v-for="item in typeSwitchItems"
+                :key="item.path"
+                :to="item.path"
+                class="type-switch__item"
+                :class="{ 'type-switch__item--current': item.path === route.path }"
+                role="menuitem"
+                @click="closeTypeSwitch"
+              >
+                {{ item.title }}
+                <span v-if="item.path === route.path" class="type-switch__current">
+                  {{ t.nav.diagramSwitcherCurrent }}
+                </span>
+              </RouterLink>
+            </div>
+          </details>
           <a :href="mainUrl" target="_blank" rel="noopener noreferrer">{{ t.nav.backToMain }}</a>
           <button
             type="button"
@@ -94,12 +157,15 @@ function onSheetLocaleClick(): void {
 
       <!-- 移动端抽屉：与桌面 nav 同源内容 -->
       <div v-if="mobileNavOpen" class="site-header__sheet" :aria-label="t.nav.siteNav">
+        <p class="site-header__sheet-group">{{ t.nav.diagramSwitcher }}</p>
         <RouterLink
-          to="/sql-to-er-diagram"
+          v-for="item in typeSwitchItems"
+          :key="`m-${item.path}`"
+          :to="item.path"
           class="site-header__sheet-link"
           @click="mobileNavOpen = false"
         >
-          {{ t.nav.sqlToEr }}
+          {{ item.title }}
         </RouterLink>
         <a
           :href="mainUrl"
@@ -298,5 +364,89 @@ main {
 }
 .skip-link:focus {
   left: 0;
+}
+
+/* ---------------- B2：图种切换器 ---------------- */
+
+.type-switch {
+  position: relative;
+}
+
+.type-switch__summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: #3b4a5a;
+  border: 1px solid #dfe4ec;
+  border-radius: 6px;
+  padding: 5px 10px;
+  background: #fafbfd;
+  user-select: none;
+}
+
+.type-switch__summary::-webkit-details-marker {
+  display: none;
+}
+
+.type-switch__summary:hover,
+.type-switch[open] .type-switch__summary {
+  border-color: #3563e9;
+  color: #2456d6;
+}
+
+.type-switch__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 200px;
+  max-height: 60vh;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #dfe4ec;
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgb(31 45 61 / 14%);
+  padding: 6px;
+  z-index: 50;
+}
+
+.type-switch__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #3b4a5a;
+  text-decoration: none;
+}
+
+.type-switch__item:hover,
+.type-switch__item:focus-visible {
+  background: #f0f4ff;
+  color: #2456d6;
+}
+
+.type-switch__item--current {
+  font-weight: 600;
+  color: #2456d6;
+  background: #f6f9ff;
+}
+
+.type-switch__current {
+  font-size: 11px;
+  color: #8a95a5;
+  font-weight: 400;
+}
+
+.site-header__sheet-group {
+  margin: 4px 0 2px;
+  padding: 0 10px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: #8a95a5;
 }
 </style>

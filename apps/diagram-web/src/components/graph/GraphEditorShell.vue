@@ -15,12 +15,20 @@ import { DsButton } from '@digitalscopelab/ui'
 
 import LoginDialog from '@/components/LoginDialog.vue'
 import SaveToCloudDialog from '@/components/SaveToCloudDialog.vue'
+import TemplateChooser from '@/components/TemplateChooser.vue'
+import CoachMarks from '@/components/CoachMarks.vue'
 import GraphCanvas from './GraphCanvas.vue'
 import ShortcutsHelp from '@/components/common/ShortcutsHelp.vue'
 import GraphInspector from './GraphInspector.vue'
 import { provideGraphEditor, useGraphEditorContext } from '@/composables/graph-editor-context'
 import { GRAPH_TYPE_PREFIX, useGraphTypeLabel } from '@/composables/graph-type-label'
 import { graphTypeConfig } from '@/graph/type-config'
+import {
+  COACH_DONE_KEY,
+  hasSeenFirstRun,
+  markFirstRunSeen,
+  type TemplateEntry,
+} from '@/config/templates'
 import { useI18n } from '@/locales'
 import {
   buildExportSvg,
@@ -51,6 +59,28 @@ const editor = useGraphEditorContext()
 provideGraphEditor(editor)
 
 const userStore = useUserStore()
+
+/* ---------------- DIAGRAM-ONBOARDING-01：首次运行模板选择器 + 引导 ---------------- */
+
+const showTemplateChooser = ref(false)
+const showCoach = ref(false)
+
+function coachPending(): boolean {
+  return typeof window !== 'undefined' && window.localStorage.getItem(COACH_DONE_KEY) !== '1'
+}
+
+function onTemplateChoose(loader: TemplateEntry['loader']): void {
+  markFirstRunSeen(props.diagramType)
+  showTemplateChooser.value = false
+  if (loader === 'sample') editor.loadSample()
+  else editor.startBlank()
+  if (coachPending()) showCoach.value = true
+}
+
+function onTemplateSkip(): void {
+  markFirstRunSeen(props.diagramType)
+  showTemplateChooser.value = false
+}
 const route = useRoute()
 const { t, locale } = useI18n()
 const gt = useGraphTypeLabel()
@@ -356,7 +386,12 @@ onMounted(() => {
     type: 'page_view',
     props: { page: `graph-${props.diagramType.toLowerCase()}` },
   })
-  void editor.initFromDraft()
+  void editor.initFromDraft().then(() => {
+    // 无草稿且首访（未见标记）→ 模板选择器替代"无解释的空画布"
+    if (!editor.hasResult && !hasSeenFirstRun(props.diagramType)) {
+      showTemplateChooser.value = true
+    }
+  })
   window.addEventListener('beforeunload', onBeforeUnload)
 
   const diagramId = route.query.diagram
@@ -387,6 +422,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 
 <template>
   <DiagramLayout full-bleed>
+    <TemplateChooser
+      v-if="showTemplateChooser"
+      :diagram-type="diagramType"
+      @choose="onTemplateChoose"
+      @skip="onTemplateSkip"
+    />
+    <CoachMarks v-if="showCoach" @done="showCoach = false" />
     <div
       class="workbench"
       :class="{

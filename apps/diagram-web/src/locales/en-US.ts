@@ -44,6 +44,8 @@ const enUS = {
     login: 'Sign in',
     logout: 'Sign out',
     primaryNav: 'Primary navigation',
+    diagramSwitcher: 'Switch diagram type',
+    diagramSwitcherCurrent: '(current)',
     skipToContent: 'Skip to main content',
     brandAria: 'DigitalScope Diagram home',
     siteNav: 'Site navigation',
@@ -265,6 +267,41 @@ const enUS = {
     cloudLoadFailed:
       'Failed to load the cloud diagram (it may have been deleted, or you do not have access)',
     saveRetryLater: 'Save failed. Please try again later.',
+  },
+  templates: {
+    /* ---- DIAGRAM-ONBOARDING-01 / TEMPLATE-ENTRY-01: first-run template chooser ---- */
+    chooserTitle: 'Start your {title}',
+    chooserSubtitle: 'Begin from a template (undo and edit anytime), or start from a blank canvas',
+    useTemplate: 'Use this template',
+    blankTitle: 'Blank canvas',
+    blankDescription: 'Start from scratch and add elements from the palette',
+    useBlank: 'Blank canvas',
+    skip: 'Skip for now',
+    templateBadge: 'Template',
+    scenarios: {
+      starter: 'Starter example',
+    },
+  },
+  onboarding: {
+    /* ---- First-run coach marks (2-3 steps, skippable) ---- */
+    coachTitle: 'Quick start ({step}/{total})',
+    steps: [
+      {
+        title: 'Drag nodes',
+        body: 'Hold and drag any node — edges follow live. Release, then undo with Ctrl+Z.',
+      },
+      {
+        title: 'Arrange',
+        body: 'Click "Arrange" in the toolbar anytime to tidy the layout; direction is switchable.',
+      },
+      {
+        title: 'Export & save',
+        body: 'Export PNG / SVG, or save to the cloud; drafts are kept locally.',
+      },
+    ],
+    next: 'Next',
+    done: 'Start diagramming',
+    skip: 'Skip guide',
   },
   sql: {
     /* ---- SQL-MESSAGE-UX-01: parse issues, bilingual ({param} interpolation) ---- */

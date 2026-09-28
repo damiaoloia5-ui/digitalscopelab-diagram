@@ -47,6 +47,8 @@ const zhCN = {
     login: '登录',
     logout: '退出登录',
     primaryNav: '主导航',
+    diagramSwitcher: '切换图表类型',
+    diagramSwitcherCurrent: '（当前）',
     skipToContent: '跳到主要内容',
     brandAria: 'DigitalScope Diagram 首页',
     siteNav: '站点导航',
@@ -258,6 +260,41 @@ const zhCN = {
     importInvalid: '导入失败：文件不是有效的 DiagramDocument',
     cloudLoadFailed: '云端图表加载失败（可能已被删除或无权访问）',
     saveRetryLater: '保存失败，请稍后重试',
+  },
+  templates: {
+    /* ---- DIAGRAM-ONBOARDING-01 / TEMPLATE-ENTRY-01：首次运行模板选择器 ---- */
+    chooserTitle: '开始你的{title}',
+    chooserSubtitle: '从模板开始（可随时撤销与修改），或从空白画布开始',
+    useTemplate: '使用此模板',
+    blankTitle: '空白画布',
+    blankDescription: '从零开始，从左侧调色板添加元素',
+    useBlank: '空白画布',
+    skip: '跳过，先逛逛',
+    templateBadge: '模板',
+    scenarios: {
+      starter: '入门示例',
+    },
+  },
+  onboarding: {
+    /* ---- 首次使用引导（2-3 步 coach marks，可跳过） ---- */
+    coachTitle: '快速上手（{step}/{total}）',
+    steps: [
+      {
+        title: '拖动节点',
+        body: '按住任意节点拖动，连线会实时跟随；松手后可撤销（Ctrl+Z）。',
+      },
+      {
+        title: '重新排版',
+        body: '随时点击工具栏「重新排版」一键整理布局，方向可切换。',
+      },
+      {
+        title: '导出与保存',
+        body: '导出 PNG / SVG，或保存到云端；草稿自动保存在本地。',
+      },
+    ],
+    next: '下一步',
+    done: '开始使用',
+    skip: '跳过引导',
   },
   sql: {
     /* ---- SQL-MESSAGE-UX-01：解析问题双语（{param} 插值；severity/category 见 ast.ts） ---- */

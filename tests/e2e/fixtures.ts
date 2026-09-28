@@ -13,6 +13,22 @@ export const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])
 export const test = base.extend({
   context: async ({ context }, use) => {
     const violations: string[] = []
+    // DIAGRAM-ONBOARDING-01：默认以「回访用户」身份进入（首访模板选择器/引导不弹出），
+    // 既有用例不受遮罩影响；onboarding 专项用例在页面级 init script 中显式清除标记。
+    await context.addInitScript(() => {
+      const types = [
+        'UML_CLASS',
+        'FLOWCHART',
+        'UML_SEQUENCE',
+        'UML_USE_CASE',
+        'UML_ACTIVITY',
+        'DFD',
+        'ARCHITECTURE',
+        'FUNCTIONAL_MODULE',
+      ]
+      for (const type of types) window.localStorage.setItem(`dsl-diagram-firstrun-${type}`, '1')
+      window.localStorage.setItem('dsl-diagram-coach-v1', '1')
+    })
     await context.route('**/*', (route) => {
       const url = new URL(route.request().url())
       if (url.protocol === 'http:' || url.protocol === 'https:') {
