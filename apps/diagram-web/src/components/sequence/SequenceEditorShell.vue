@@ -407,7 +407,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
               :disabled="!editor.hasResult || editor.layoutRunning"
               @click="editor.applyAutoLayout()"
             >
-              {{ editor.layoutRunning ? t.editor.layoutRunning : t.editor.autoLayout }}
+              {{ editor.layoutRunning ? t.editor.layoutRunning : t.editor.relayout }}
             </button>
             <button type="button" :disabled="!editor.hasResult" @click="editor.fitView()">
               {{ t.editor.fitCanvas }}

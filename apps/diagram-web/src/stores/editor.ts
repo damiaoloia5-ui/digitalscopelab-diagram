@@ -420,7 +420,7 @@ export const useEditorStore = defineStore('editor', () => {
         positions = computeChenFallbackLayout(current).positions
         modelIssues.value = [
           ...modelIssues.value,
-          '自动布局引擎暂不可用，已使用简化布局；可点「整理 ◇」重试或手动拖拽调整。',
+          '重新排版引擎暂不可用，已使用简化排版；可点「重新排版」重试或手动拖拽调整。',
         ]
       }
       const moves = Object.entries(positions).map(([elementId, to]) => ({

@@ -25,6 +25,14 @@ const chenCanvas = ref<InstanceType<typeof ChenCanvas> | null>(null)
 const viewportView = computed(() => editor.view)
 const projection = computed(() => editor.relationalProjection)
 
+/** GRAPH-RELAYOUT-01：排版方向偏好（组件级记忆；切换即按新方向重新排版） */
+const relayoutDirection = ref<'LR' | 'TB'>('LR')
+
+function toggleRelayoutDirection(): void {
+  relayoutDirection.value = relayoutDirection.value === 'LR' ? 'TB' : 'LR'
+  void editor.applyAutoLayout(relayoutDirection.value)
+}
+
 const transform = computed(() => {
   const viewport = viewportView.value?.viewport
   if (viewport === undefined) return 'translate(0 0) scale(1)'
@@ -379,25 +387,26 @@ defineExpose({ chenCanvas })
         {{ editor.notation === 'relational' ? t.editor.chenDiagram : t.editor.relationalDiagram }}
       </button>
       <span class="er-canvas__tool-divider"></span>
+      <!-- GRAPH-RELAYOUT-01：统一命名「重新排版」——主按钮走当前方向，方向切换降为次级 -->
       <button
         v-if="editor.notation === 'relational'"
         type="button"
         class="er-canvas__tool er-canvas__tool--wide"
-        :title="t.editor.autoLayoutLr"
+        :title="relayoutDirection === 'LR' ? t.editor.relayoutLr : t.editor.relayoutTb"
         :disabled="editor.layoutRunning"
-        @click="editor.applyAutoLayout('LR')"
+        @click="editor.applyAutoLayout(relayoutDirection)"
       >
-        {{ editor.layoutRunning ? t.editor.layoutRunning : `${t.editor.tidy} ⇢` }}
+        {{ editor.layoutRunning ? t.editor.layoutRunning : t.editor.relayout }}
       </button>
       <button
         v-if="editor.notation === 'relational'"
         type="button"
-        class="er-canvas__tool er-canvas__tool--wide"
-        :title="t.editor.autoLayoutTb"
+        class="er-canvas__tool"
+        :title="t.editor.relayoutDirection"
         :disabled="editor.layoutRunning"
-        @click="editor.applyAutoLayout('TB')"
+        @click="toggleRelayoutDirection"
       >
-        {{ t.editor.tidy }} ⇣
+        {{ relayoutDirection === 'LR' ? '⇢' : '⇣' }}
       </button>
       <button
         v-else
@@ -407,7 +416,7 @@ defineExpose({ chenCanvas })
         :disabled="editor.chenLayoutRunning"
         @click="editor.applyChenLayout()"
       >
-        {{ editor.chenLayoutRunning ? t.editor.layoutRunning : `${t.editor.tidy} ◇` }}
+        {{ editor.chenLayoutRunning ? t.editor.layoutRunning : t.editor.relayout }}
       </button>
       <span class="er-canvas__tool-divider"></span>
       <button

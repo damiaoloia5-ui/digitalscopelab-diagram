@@ -14,7 +14,7 @@ import { downloadText } from './download'
 async function switchToChen(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Chen 图' }).click()
   await expect(page.locator('.chen-canvas__svg')).toBeVisible()
-  await expect(page.getByRole('button', { name: '整理 ◇' })).toBeEnabled({ timeout: 10_000 })
+  await expect(page.getByRole('button', { name: '重新排版' })).toBeEnabled({ timeout: 10_000 })
 }
 
 test('Chen 布局：关系菱形位于连接实体之间（不再孤立/堆叠原点）', async ({ page }) => {
@@ -245,7 +245,7 @@ test('RC05: 切走再切回 Chen 恢复用户调整过的视口（不重置）',
   await expect(page.locator('.er-canvas__svg')).toBeVisible()
   await page.getByRole('button', { name: 'Chen 图' }).click()
   await expect(page.locator('.chen-canvas__svg')).toBeVisible()
-  await expect(page.getByRole('button', { name: '整理 ◇' })).toBeEnabled({ timeout: 10_000 })
+  await expect(page.getByRole('button', { name: '重新排版' })).toBeEnabled({ timeout: 10_000 })
   await page.waitForTimeout(300)
 
   const restored = await chenViewport(page)
@@ -261,11 +261,11 @@ test('RC05: ELK 加载失败时使用确定性回退布局并提示（不静默�
   await openSample(page, 'sql-to-er-diagram')
   await page.getByRole('button', { name: 'Chen 图' }).click()
   await expect(page.locator('.chen-canvas__svg')).toBeVisible()
-  await expect(page.getByRole('button', { name: '整理 ◇' })).toBeEnabled({ timeout: 10_000 })
+  await expect(page.getByRole('button', { name: '重新排版' })).toBeEnabled({ timeout: 10_000 })
   await page.waitForTimeout(300)
 
   // 回退提示可见（非阻塞 model issue）
-  await expect(page.getByText('自动布局引擎暂不可用')).toBeVisible()
+  await expect(page.getByText('重新排版引擎暂不可用')).toBeVisible()
 
   // 回退布局仍产生分散坐标（实体网格，不堆原点）
   const spread = await page.evaluate(() => {
@@ -312,7 +312,7 @@ test('RC05: 首次切换期间显示「布局中」状态且布局完成后消�
   await expect(layouting)
     .toBeVisible({ timeout: 1_500 })
     .catch(() => undefined)
-  await expect(page.getByRole('button', { name: '整理 ◇' })).toBeEnabled({ timeout: 10_000 })
+  await expect(page.getByRole('button', { name: '重新排版' })).toBeEnabled({ timeout: 10_000 })
   await expect(layouting).toBeHidden()
   // 布局完成前形状不渲染（避免原点堆叠闪现）；完成后渲染
   await expect(page.locator('.chen-shape').first()).toBeVisible()

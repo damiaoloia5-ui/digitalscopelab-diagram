@@ -12,21 +12,25 @@ test('every ER toolbar button responds to a real mouse click', async ({ page }) 
   // notation 切换（Chen）
   await page.getByRole('button', { name: 'Chen 图' }).click()
   await expect(page.locator('.chen-canvas__svg')).toBeVisible()
-  // Chen 布局按钮
-  await page.getByRole('button', { name: '整理 ◇' }).click()
-  await expect(page.getByRole('button', { name: '整理 ◇' })).toBeEnabled({ timeout: 10_000 })
+  // Chen 重新排版（GRAPH-RELAYOUT-01：统一命名）
+  const chenArrange = page.getByRole('button', { name: '重新排版' })
+  await chenArrange.click()
+  await expect(chenArrange).toBeEnabled({ timeout: 10_000 })
   // 切回 relational
   await page.getByRole('button', { name: '关系型图' }).click()
   await expect(page.locator('.er-canvas__svg')).toBeVisible()
 
-  // 自动布局 LR（等布局完成再继续）
-  const lr = page.getByRole('button', { name: '整理 ⇢' })
-  await lr.click()
-  await expect(lr).toBeEnabled({ timeout: 10_000 })
-  // 自动布局 TB
-  const tb = page.getByRole('button', { name: '整理 ⇣' })
-  await tb.click()
-  await expect(tb).toBeEnabled({ timeout: 10_000 })
+  // 重新排版 LR（主按钮，等排版完成再继续）
+  const arrange = page.getByRole('button', { name: '重新排版', exact: true })
+  await arrange.click()
+  await expect(arrange).toBeEnabled({ timeout: 10_000 })
+  // 方向切换（次级按钮 ⇢ = 当前 LR，点击切 TB 并重排）
+  const directionToggle = page.getByRole('button', { name: '⇢', exact: true })
+  await directionToggle.click()
+  await expect(arrange).toBeEnabled({ timeout: 10_000 })
+  // 再切回 LR（按钮随方向变为 ⇣）
+  await page.getByRole('button', { name: '⇣', exact: true }).click()
+  await expect(arrange).toBeEnabled({ timeout: 10_000 })
 
   // 缩放
   const zoomBefore = await page.locator('.er-canvas__zoom').textContent()
