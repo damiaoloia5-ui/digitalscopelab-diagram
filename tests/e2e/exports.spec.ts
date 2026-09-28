@@ -53,7 +53,7 @@ test.describe('graph 类型 JSON 导出 roundtrip', () => {
     test(`${type} JSON 导出可重导入（semantic 全保）`, async ({ page }) => {
       await openSample(page, slug)
       const pending = page.waitForEvent('download')
-      await page.getByRole('button', { name: '导出 JSON', exact: true }).click()
+      await page.getByRole('button', { name: 'JSON 文档', exact: true }).click()
       const download = await pending
       const exportedPath = await download.path()
       expect(exportedPath).not.toBeNull()
@@ -66,7 +66,7 @@ test.describe('graph 类型 JSON 导出 roundtrip', () => {
       await page.setInputFiles('input[type="file"]', exportedPath!)
       await page.waitForTimeout(300)
       const pending2 = page.waitForEvent('download')
-      await page.getByRole('button', { name: '导出 JSON', exact: true }).click()
+      await page.getByRole('button', { name: 'JSON 文档', exact: true }).click()
       const doc2 = JSON.parse(await downloadText(await pending2))
       expect(doc2.type).toBe(type)
       expect(doc2.semantic).toEqual(doc.semantic)

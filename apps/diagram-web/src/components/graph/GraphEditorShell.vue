@@ -17,6 +17,8 @@ import LoginDialog from '@/components/LoginDialog.vue'
 import SaveToCloudDialog from '@/components/SaveToCloudDialog.vue'
 import TemplateChooser from '@/components/TemplateChooser.vue'
 import CoachMarks from '@/components/CoachMarks.vue'
+import ViewActionsGroup from '@/components/toolbar/ViewActionsGroup.vue'
+import ExportActionsGroup from '@/components/toolbar/ExportActionsGroup.vue'
 import GraphCanvas from './GraphCanvas.vue'
 import ShortcutsHelp from '@/components/common/ShortcutsHelp.vue'
 import GraphInspector from './GraphInspector.vue'
@@ -612,78 +614,38 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 
           <!-- L2/L3 与元信息：桌面直接展开；移动端折叠进「更多」 -->
           <div class="toolbar__more">
-            <div class="toolbar__group">
-              <button type="button" :disabled="!editor.canUndo" @click="editor.undo()">
-                {{ t.editor.undo }}
-              </button>
-              <button type="button" :disabled="!editor.canRedo" @click="editor.redo()">
-                {{ t.editor.redo }}
-              </button>
-            </div>
+            <!-- TOOLBAR-CONSOLIDATION-01：共享视图动作组（图种专属经 extra 插槽） -->
+            <ViewActionsGroup :editor="editor">
+              <template #extra>
+                <button
+                  type="button"
+                  @click="
+                    editor.setDirection(editor.document?.settings.direction === 'LR' ? 'TB' : 'LR')
+                  "
+                >
+                  {{
+                    editor.document?.settings.direction === 'LR'
+                      ? t.editor.directionHorizontal
+                      : t.editor.directionVertical
+                  }}
+                </button>
+                <label class="toolbar__check">
+                  <input
+                    type="checkbox"
+                    :checked="editor.document?.settings.snapToGrid ?? true"
+                    @change="editor.setSnapToGrid(eventChecked($event))"
+                  />
+                  {{ t.editor.snapToGrid }}
+                </label>
+              </template>
+            </ViewActionsGroup>
             <span class="toolbar__sep" aria-hidden="true" />
-            <div class="toolbar__group">
-              <button
-                type="button"
-                :disabled="!editor.hasResult || editor.layoutRunning"
-                @click="editor.applyAutoLayout()"
-              >
-                {{ editor.layoutRunning ? t.editor.layoutRunning : t.editor.relayout }}
-              </button>
-              <button type="button" :disabled="!editor.hasResult" @click="editor.fitView()">
-                {{ t.editor.fitCanvas }}
-              </button>
-              <button type="button" :disabled="!editor.hasResult" @click="editor.resetView()">
-                {{ t.editor.resetView }}
-              </button>
-              <button
-                type="button"
-                @click="
-                  editor.setDirection(editor.document?.settings.direction === 'LR' ? 'TB' : 'LR')
-                "
-              >
-                {{
-                  editor.document?.settings.direction === 'LR'
-                    ? t.editor.directionHorizontal
-                    : t.editor.directionVertical
-                }}
-              </button>
-              <label class="toolbar__check">
-                <input
-                  type="checkbox"
-                  :checked="editor.document?.settings.snapToGrid ?? true"
-                  @change="editor.setSnapToGrid(eventChecked($event))"
-                />
-                {{ t.editor.snapToGrid }}
-              </label>
-            </div>
-            <span class="toolbar__sep" aria-hidden="true" />
-            <div v-if="editor.hasResult" class="toolbar__group toolbar__group--quiet">
-              <!-- EXPORT-PRIORITY-01：PNG/SVG 为主位；JSON 降权（高级/文档格式） -->
-              <button type="button" class="toolbar__quiet" @click="handleExportPng()">
-                {{ t.editor.exportPng }}
-              </button>
-              <button
-                type="button"
-                class="toolbar__quiet"
-                @click="handleExportPng({ transparent: true })"
-              >
-                {{ t.editor.exportPngTransparent }}
-              </button>
-              <button type="button" class="toolbar__quiet" @click="handleExportPng({ scale: 3 })">
-                {{ t.editor.exportPng3x }}
-              </button>
-              <button type="button" class="toolbar__quiet" @click="handleExportSvg">
-                {{ t.editor.exportSvg }}
-              </button>
-              <button
-                type="button"
-                class="toolbar__quiet toolbar__quiet--advanced"
-                :title="t.editor.exportJsonTitle"
-                @click="handleExportJson"
-              >
-                {{ t.editor.exportJson }}
-              </button>
-            </div>
+            <ExportActionsGroup
+              :enabled="editor.hasResult"
+              :on-png="handleExportPng"
+              :on-svg="handleExportSvg"
+              :on-json="handleExportJson"
+            />
             <div class="toolbar__meta">
               <ShortcutsHelp />
               <span

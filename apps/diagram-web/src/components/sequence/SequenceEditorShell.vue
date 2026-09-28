@@ -13,6 +13,8 @@ import LoginDialog from '@/components/LoginDialog.vue'
 import SaveToCloudDialog from '@/components/SaveToCloudDialog.vue'
 import TemplateChooser from '@/components/TemplateChooser.vue'
 import CoachMarks from '@/components/CoachMarks.vue'
+import ViewActionsGroup from '@/components/toolbar/ViewActionsGroup.vue'
+import ExportActionsGroup from '@/components/toolbar/ExportActionsGroup.vue'
 import SequenceCanvas from './SequenceCanvas.vue'
 import SequenceInspector from './SequenceInspector.vue'
 import {
@@ -152,12 +154,12 @@ function handleExportSvg(): void {
   })
 }
 
-async function handleExportPng(): Promise<void> {
+async function handleExportPng(options?: { transparent?: boolean; scale?: number }): Promise<void> {
   const svgText = currentSvgText()
   const document = editor.document
   if (svgText === null || document === null) return
   try {
-    await downloadPng(svgText, exportFilename(document.metadata.name, 'png'))
+    await downloadPng(svgText, exportFilename(document.metadata.name, 'png'), options)
   } catch (error) {
     exportError.value = error instanceof Error ? error.message : t.value.errors.pngExportFailed
     window.clearTimeout(exportErrorTimer)
@@ -434,29 +436,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
               {{ mobilePanelOpen ? t.editor.hideSource : t.editor.showSource }}
             </button>
           </div>
-          <div class="toolbar__group">
-            <button type="button" :disabled="!editor.canUndo" @click="editor.undo()">
-              {{ t.editor.undo }}
-            </button>
-            <button type="button" :disabled="!editor.canRedo" @click="editor.redo()">
-              {{ t.editor.redo }}
-            </button>
-          </div>
-          <div class="toolbar__group">
-            <button
-              type="button"
-              :disabled="!editor.hasResult || editor.layoutRunning"
-              @click="editor.applyAutoLayout()"
-            >
-              {{ editor.layoutRunning ? t.editor.layoutRunning : t.editor.relayout }}
-            </button>
-            <button type="button" :disabled="!editor.hasResult" @click="editor.fitView()">
-              {{ t.editor.fitCanvas }}
-            </button>
-            <button type="button" :disabled="!editor.hasResult" @click="editor.resetView()">
-              {{ t.editor.resetView }}
-            </button>
-          </div>
+          <!-- TOOLBAR-CONSOLIDATION-01：共享视图动作组 + 共享导出组 -->
+          <ViewActionsGroup :editor="editor" />
           <div class="toolbar__group">
             <button
               type="button"
@@ -489,14 +470,16 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
               + loop
             </button>
           </div>
-          <div v-if="editor.hasResult" class="toolbar__group">
-            <button type="button" @click="handleExportPng">{{ t.editor.exportPng }}</button>
-            <button type="button" @click="handleExportSvg">{{ t.editor.exportSvg }}</button>
-            <button type="button" @click="handleExportJson">{{ t.editor.exportJson }}</button>
+          <ExportActionsGroup
+            :enabled="editor.hasResult"
+            :on-png="handleExportPng"
+            :on-svg="handleExportSvg"
+            :on-json="handleExportJson"
+          >
             <span v-if="exportError !== null" class="toolbar__export-error" role="alert">{{
               exportError
             }}</span>
-          </div>
+          </ExportActionsGroup>
           <div class="toolbar__meta">
             <input
               v-if="editor.document !== null"
@@ -708,6 +691,25 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 .toolbar button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+/* 导出组：无框弱化（与 Graph 壳一致）；JSON advanced 降权 */
+.toolbar__quiet {
+  border: none !important;
+  background: transparent !important;
+  color: var(--ds-text-muted, #64748b) !important;
+  padding: 4px 8px !important;
+}
+.toolbar__quiet:hover:not(:disabled) {
+  color: var(--ds-primary, #2563eb) !important;
+  background: color-mix(in srgb, var(--ds-primary, #2563eb) 7%, transparent) !important;
+  border-radius: 6px;
+}
+.toolbar__quiet--advanced {
+  margin-left: 6px;
+  padding-left: 10px !important;
+  border-left: 1px dashed #cbd5e1 !important;
+  font-size: 12px !important;
+  opacity: 0.85;
 }
 .toolbar__meta {
   margin-left: auto;

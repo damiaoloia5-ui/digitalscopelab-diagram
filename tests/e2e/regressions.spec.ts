@@ -83,7 +83,7 @@ test('R07 sequence toolbar fits a 390px viewport', async ({ page }) => {
 test('R08 graph sample JSON export retains document type', async ({ page }) => {
   await openSample(page, 'diagram/functional-module')
   const pending = page.waitForEvent('download')
-  await page.getByRole('button', { name: '导出 JSON', exact: true }).click()
+  await page.getByRole('button', { name: 'JSON 文档', exact: true }).click()
   const json = await downloadText(await pending)
   const doc = JSON.parse(json)
   expect(doc.type).toBe('FUNCTIONAL_MODULE')

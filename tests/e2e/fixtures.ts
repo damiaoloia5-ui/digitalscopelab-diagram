@@ -60,5 +60,12 @@ export async function openSample(page: Page, slug: string) {
   if (slug !== 'sql-to-er-diagram') {
     await page.getByRole('button', { name: '示例文档', exact: true }).click()
   }
-  await page.waitForTimeout(600)
+  // 等内容真实渲染（节点/ER 画布出现）——冷启动时 ELK 首次编译可超过固定等待，
+  // 导出/拖动类用例在空文档上执行会得到退化结果
+  if (slug === 'sql-to-er-diagram') {
+    await page.locator('.er-canvas__svg').waitFor({ timeout: 20_000 })
+  } else {
+    await page.locator('.graph-node, .seq-participant').first().waitFor({ timeout: 20_000 })
+  }
+  await page.waitForTimeout(400)
 }
