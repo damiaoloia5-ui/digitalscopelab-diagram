@@ -266,6 +266,52 @@ const enUS = {
       'Failed to load the cloud diagram (it may have been deleted, or you do not have access)',
     saveRetryLater: 'Save failed. Please try again later.',
   },
+  sql: {
+    /* ---- SQL-MESSAGE-UX-01: parse issues, bilingual ({param} interpolation) ---- */
+    issues: {
+      issueSkippedStatement: 'Skipped {keyword} statement (structure extraction unaffected)',
+      issueCreateNonTable:
+        'Only CREATE TABLE is supported (other CREATE forms were skipped)',
+      issueMissingTableName: 'Missing table name',
+      issueCreateLike: 'CREATE TABLE … LIKE / AS SELECT is not supported; table skipped',
+      issueUnclosedParen: 'Unclosed statement: missing closing parenthesis',
+      issueAlterMissingName: 'Missing table name after ALTER TABLE',
+      issueAlterNoTable:
+        'ALTER TABLE {table}: no matching CREATE TABLE found; ALTER skipped',
+      issueAlterUnsupported:
+        'The {clause} clause of ALTER TABLE {table} is not yet supported (planned for v0.14); skipped',
+      issueDuplicateTable: 'Table {table} is defined more than once (the last one wins)',
+      issueCommentString: 'A string is expected after COMMENT',
+      issueUnknownColumnOption: 'Unrecognized column option "{option}"; table skipped',
+      issueUnexpectedToken: 'Unexpected token "{token}"',
+      issueMissingColumnType: 'Missing column type',
+      issueNegativeNumber: 'A number is expected after the minus sign',
+      issueDefaultValue: 'Unable to parse the DEFAULT value',
+      issueTableDefinition: 'Unrecognized table-level definition',
+      issueReferencesName: 'Missing table name after REFERENCES',
+      issueOnAction: 'DELETE or UPDATE is expected after ON',
+      issueOnSetAction: 'NULL or DEFAULT is expected after SET',
+      issueUnclosedExpect: 'Unclosed statement: missing "{value}"',
+      issueExpectPunct: 'Expected "{value}"',
+      issueExpectKeyword: 'Expected keyword {keyword}',
+      issueExpect: 'Expected {what}',
+      issueExpectNumber: 'Expected {what} (number)',
+      issueSyntax: 'Syntax error: statement could not be parsed and was skipped',
+      issueInternal: 'Internal parser error',
+    },
+    summary: {
+      title: 'Parsed: {tables} tables · {columns} columns · {relations} relationships',
+      fatal: 'Errors ({count})',
+      warning: 'Needs attention ({count})',
+      info: 'Safely ignored ({count})',
+      infoCollapsedHint:
+        'Non-structural statements (INSERT / SET / LOCK / DELIMITER…) that do not affect ER extraction',
+      expand: 'Show details',
+      collapse: 'Hide details',
+      lineLabel: 'Line {line}, column {column}',
+      moreIssues: 'Showing first {count} of {total} issues',
+    },
+  },
   graphType: {
     /* ---- diagram titles / source entries (key = prefix + English id) ---- */
     'class.title': 'UML Class Diagram',

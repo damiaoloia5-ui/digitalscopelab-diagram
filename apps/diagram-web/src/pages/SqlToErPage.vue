@@ -20,6 +20,7 @@ import { projectChen } from '@digitalscopelab/diagram-core'
 import { SQL_EXAMPLES } from '@/config/examples'
 
 import ErCanvas from '@/components/er/ErCanvas.vue'
+import SqlIssueSummary from '@/components/SqlIssueSummary.vue'
 import ShortcutsHelp from '@/components/common/ShortcutsHelp.vue'
 import PropertyPanel from '@/components/er/PropertyPanel.vue'
 import DiagramLayout from '@/layouts/DiagramLayout.vue'
@@ -87,12 +88,19 @@ const draftTime = computed(() => {
 const route = useRoute()
 const issueCount = computed(() => editor.parseIssues.length + editor.modelIssues.length)
 
-/** 解析提示行列位置（词典占位符替换，随语言切换重算） */
-function issuePosition(line: number, column: number): string {
-  return t.value.pages.sqlToEr.issuePosition
-    .replace('{line}', String(line))
-    .replace('{column}', String(column))
-}
+/** SQL-MESSAGE-UX-01：结构统计行（X 表 / Y 列 / Z 关系） */
+const parseStats = computed(() => {
+  const document = editor.document
+  if (document === null) return null
+  const entities = document.semantic.entities
+  const columns = entities.reduce((sum, entity) => sum + entity.fields.length, 0)
+  return {
+    tables: entities.length,
+    columns,
+    relations: document.semantic.relations.length,
+  }
+})
+
 const saveCloudOpen = ref(false)
 const cloudSavedTip = ref<string | null>(null)
 
@@ -477,29 +485,13 @@ onBeforeUnmount(() => {
           }}</span>
         </div>
 
-        <!-- 解析反馈 -->
-        <div v-if="issueCount > 0" class="workbench__issues" role="alert">
-          <p class="workbench__issues-title">{{ issueCount }} {{ t.pages.sqlToEr.issueUnit }}</p>
-          <ul class="workbench__issue-list">
-            <li
-              v-for="(issue, index) in editor.parseIssues.slice(0, 8)"
-              :key="`p${index}`"
-              class="workbench__issue"
-            >
-              <code>{{ issuePosition(issue.line, issue.column) }}</code>
-              <span>{{ issue.message }}</span>
-            </li>
-            <li
-              v-for="(issue, index) in editor.modelIssues.slice(0, 8)"
-              :key="`m${index}`"
-              class="workbench__issue workbench__issue--warn"
-            >
-              <span>{{ issue }}</span>
-            </li>
-          </ul>
-          <p v-if="issueCount > 16" class="workbench__issues-more">
-            {{ t.pages.sqlToEr.issuesMore.replace('{count}', String(issueCount - 16)) }}
-          </p>
+        <!-- 解析反馈（SQL-MESSAGE-UX-01：分组汇总——fatal 红色 / warning 琥珀 / info 折叠） -->
+        <div v-if="issueCount > 0 || parseStats !== null" class="workbench__issues">
+          <SqlIssueSummary
+            :issues="editor.parseIssues"
+            :model-issues="editor.modelIssues"
+            :stats="parseStats ?? undefined"
+          />
         </div>
 
         <footer class="workbench__panel-foot">
