@@ -458,6 +458,7 @@ onBeforeUnmount(() => {
         <div v-if="editor.hasResult" class="workbench__exports">
           <ShortcutsHelp />
           <span class="workbench__exports-label">{{ t.common.export }}</span>
+          <!-- EXPORT-PRIORITY-01：PNG/SVG 主位；JSON 降权为文档格式（高级） -->
           <button type="button" class="workbench__export" @click="handleExportSvg">SVG</button>
           <button
             type="button"
@@ -475,7 +476,14 @@ onBeforeUnmount(() => {
           >
             PNG 3x
           </button>
-          <button type="button" class="workbench__export" @click="handleExportJson">JSON</button>
+          <button
+            type="button"
+            class="workbench__export workbench__export--advanced"
+            :title="t.editor.exportJsonTitle"
+            @click="handleExportJson"
+          >
+            JSON
+          </button>
           <span class="workbench__exports-label">{{ t.common.import }}</span>
           <button type="button" class="workbench__export" @click="triggerImport">
             {{ t.pages.sqlToEr.jsonFile }}
@@ -732,6 +740,15 @@ onBeforeUnmount(() => {
 .workbench__export:hover {
   color: var(--ds-color-primary-strong);
   background-color: color-mix(in srgb, var(--ds-color-primary) 8%, transparent);
+}
+
+/* EXPORT-PRIORITY-01：JSON 降权——虚线分隔 + 弱化（仍可用） */
+.workbench__export--advanced {
+  margin-left: 6px;
+  padding-left: 10px;
+  border-left: 1px dashed #cbd5e1;
+  font-size: 12px;
+  opacity: 0.85;
 }
 
 .workbench__issues {

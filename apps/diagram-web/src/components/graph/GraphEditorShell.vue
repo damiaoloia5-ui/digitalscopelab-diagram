@@ -658,6 +658,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
             </div>
             <span class="toolbar__sep" aria-hidden="true" />
             <div v-if="editor.hasResult" class="toolbar__group toolbar__group--quiet">
+              <!-- EXPORT-PRIORITY-01：PNG/SVG 为主位；JSON 降权（高级/文档格式） -->
               <button type="button" class="toolbar__quiet" @click="handleExportPng()">
                 {{ t.editor.exportPng }}
               </button>
@@ -674,7 +675,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
               <button type="button" class="toolbar__quiet" @click="handleExportSvg">
                 {{ t.editor.exportSvg }}
               </button>
-              <button type="button" class="toolbar__quiet" @click="handleExportJson">
+              <button
+                type="button"
+                class="toolbar__quiet toolbar__quiet--advanced"
+                :title="t.editor.exportJsonTitle"
+                @click="handleExportJson"
+              >
                 {{ t.editor.exportJson }}
               </button>
             </div>
@@ -1022,6 +1028,14 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
   color: var(--ds-primary, #2563eb) !important;
   background: color-mix(in srgb, var(--ds-primary, #2563eb) 7%, transparent) !important;
   border-radius: 6px;
+}
+/* EXPORT-PRIORITY-01：JSON 降权——虚线分隔 + 更弱字色（仍可用，非隐藏） */
+.toolbar__quiet--advanced {
+  margin-left: 6px;
+  padding-left: 10px !important;
+  border-left: 1px dashed #cbd5e1 !important;
+  font-size: 12px !important;
+  opacity: 0.85;
 }
 /* 桌面端：更多容器透明展开（子项直接参与工具栏 flex） */
 .toolbar__more {
