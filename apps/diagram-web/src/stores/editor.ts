@@ -78,12 +78,40 @@ export const useEditorStore = defineStore('editor', () => {
 
   const relationalProjection = computed<RelationalProjection | null>(() => {
     if (document.value === null) return null
-    return projectRelational(document.value)
+    const base = projectRelational(document.value)
+    // GRAPH-DRAG-EDGE-01（P-D2）：拖动预览并入投影有效位置——边路由（routeEdge）
+    // 与节点渲染共用同一位置源，拖动中边实时重路由；预览不写文档、不入命令栈。
+    const preview = dragPreview.value
+    if (preview === null) return base
+    const dragged = base.nodes.find((node) => node.id === preview.elementId)
+    if (dragged === undefined) return base
+    const nodes = base.nodes.map((node) =>
+      node.id === preview.elementId
+        ? {
+            ...node,
+            position: { x: node.position.x + preview.dx, y: node.position.y + preview.dy },
+          }
+        : node,
+    )
+    return { ...base, nodes }
   })
 
   const view = computed<NotationViewState | null>(() => {
     if (document.value === null) return null
     return document.value.views[notation.value]
+  })
+
+  /** Chen 有效位置（GRAPH-DRAG-EDGE-01 / P-D2）：committed chen 坐标 + 拖动预览 */
+  const chenEffectivePositions = computed<Record<string, { x: number; y: number }>>(() => {
+    const base = document.value?.views.chen.positions ?? {}
+    const preview = dragPreview.value
+    if (preview === null) return base
+    const from = base[preview.elementId]
+    if (from === undefined) return base
+    return {
+      ...base,
+      [preview.elementId]: { x: from.x + preview.dx, y: from.y + preview.dy },
+    }
   })
 
   const selectedEntity = computed(
@@ -97,13 +125,6 @@ export const useEditorStore = defineStore('editor', () => {
   const hasResult = computed(
     () => document.value !== null && document.value.semantic.entities.length > 0,
   )
-
-  function previewOffsetOf(elementId: string): { dx: number; dy: number } {
-    if (dragPreview.value?.elementId === elementId) {
-      return { dx: dragPreview.value.dx, dy: dragPreview.value.dy }
-    }
-    return { dx: 0, dy: 0 }
-  }
 
   function syncStackFlags(): void {
     canUndo.value = commandStack.canUndo()
@@ -317,7 +338,9 @@ export const useEditorStore = defineStore('editor', () => {
     if (preview === null || current === null) return
     if (Math.abs(preview.dx) < 1 && Math.abs(preview.dy) < 1) return
 
-    const from = positionOf(current, preview.elementId)
+    // GRAPH-DRAG-EDGE-01：from 必须取活动表示法的坐标——positionOf() 固定读
+    // relational 视图，chen 拖动提交曾因此把形状瞬移到 relational 坐标系。
+    const from = current.views[notation.value].positions[preview.elementId] ?? { x: 0, y: 0 }
     let toX = from.x + preview.dx
     let toY = from.y + preview.dy
     if (current.settings.snapToGrid === true) {
@@ -588,6 +611,7 @@ export const useEditorStore = defineStore('editor', () => {
     selectedEntity,
     notation,
     relationalProjection,
+    chenEffectivePositions,
     view,
     canvasSize,
     fitRequested,
@@ -600,7 +624,6 @@ export const useEditorStore = defineStore('editor', () => {
     entityCount,
     relationCount,
     hasResult,
-    previewOffsetOf,
     applyCommand,
     undo,
     redo,

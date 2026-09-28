@@ -106,6 +106,22 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
     /* ---------------- 派生状态 ---------------- */
 
     const positions = computed(() => document.value?.views.relational.positions ?? {})
+    /**
+     * 有效位置（GRAPH-DRAG-EDGE-01 / P-D2）：committed + 拖动预览。
+     * 边路由层消费它——router 不感知拖动的存在；预览不写入文档、不入命令栈
+     * （commitDrag 语义不变）。节点渲染沿用 previewOffsetOf 管道，二者共享同一 dragPreview。
+     */
+    const effectivePositions = computed<Record<string, { x: number; y: number }>>(() => {
+      const base = positions.value
+      const preview = dragPreview.value
+      if (preview === null) return base
+      const from = base[preview.elementId]
+      if (from === undefined) return base
+      return {
+        ...base,
+        [preview.elementId]: { x: from.x + preview.dx, y: from.y + preview.dy },
+      }
+    })
     const viewport = computed(
       () => document.value?.views.relational.viewport ?? { x: 0, y: 0, zoom: 1 },
     )
@@ -728,6 +744,7 @@ export function createGraphEditorStore(options: CreateGraphEditorOptions) {
       dragPreview,
       pendingConnection,
       positions,
+      effectivePositions,
       viewport,
       elements,
       connections,

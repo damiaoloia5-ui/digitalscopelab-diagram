@@ -284,12 +284,12 @@ defineExpose({ root })
       @wheel="onWheel"
     >
       <g :transform="transform">
-        <!-- 连线在节点下层 -->
+        <!-- 连线在节点下层（GRAPH-DRAG-EDGE-01：吃有效位置——拖动中实时重路由） -->
         <OrthogonalEdgeLayer
           :diagram-type="diagramType"
           :elements="editor.elements"
           :connections="editor.connections"
-          :positions="editor.positions"
+          :positions="editor.effectivePositions"
           :selected-connection-id="editor.selectedConnectionId"
           @select="editor.selectConnection"
         />

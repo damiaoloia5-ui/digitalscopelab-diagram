@@ -87,20 +87,29 @@ function fragmentLabel(type: string, condition: string): string {
   return condition.length > 0 ? `${typeLabel}｜${condition}` : typeLabel
 }
 
-export function buildSequenceScene(document: SequenceDocumentV2): SequenceScene {
+/**
+ * 构建时序场景。preview（可选，GRAPH-DRAG-EDGE-01 / P-D2）：拖动中参与者的
+ * 有效位移——注入后生命线/消息/激活条/片段全部按有效 centerX 派生，边实时跟随；
+ * 导出路径不传 preview（吃 committed 位置），预览不写入文档。
+ */
+export function buildSequenceScene(
+  document: SequenceDocumentV2,
+  preview?: { participantId: string; dx: number } | null,
+): SequenceScene {
   const { participants, messages, activations, fragments } = document.semantic
   const positions = document.views.relational.positions
 
   const sceneParticipants: SceneParticipant[] = participants.map((participant) => {
     const size = measureSequenceParticipantBox(participant)
     const position = positions[participant.id] ?? { x: 0, y: SEQUENCE_CANVAS.participantY }
+    const effectiveX = position.x + (preview?.participantId === participant.id ? preview.dx : 0)
     return {
       id: participant.id,
-      x: position.x,
+      x: effectiveX,
       y: position.y,
       width: size.width,
       height: size.height,
-      centerX: position.x + size.width / 2,
+      centerX: effectiveX + size.width / 2,
     }
   })
   const centerById = new Map(sceneParticipants.map((item) => [item.id, item.centerX]))

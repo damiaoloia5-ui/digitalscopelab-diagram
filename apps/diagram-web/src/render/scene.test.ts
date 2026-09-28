@@ -116,3 +116,33 @@ describe('buildSequenceScene 场景 bounds（D04）', () => {
     expect(scene.bounds.maxY).toBeGreaterThanOrEqual(lifelineBottom)
   })
 })
+
+describe('buildSequenceScene 拖动预览（GRAPH-DRAG-EDGE-01 / P-D2）', () => {
+  it('preview 位移进入参与者有效 x/centerX，消息几何随之派生', () => {
+    const document = documentFromSource(SAMPLE)
+    const committed = buildSequenceScene(document)
+    const dragged = committed.participants[1]!
+    const preview = { participantId: dragged.id, dx: 120 }
+
+    const effective = buildSequenceScene(document, preview)
+
+    const moved = effective.participants.find((p) => p.id === dragged.id)!
+    expect(moved.x).toBe(dragged.x + 120)
+    expect(moved.centerX).toBe(dragged.centerX + 120)
+    // 其余参与者不受影响
+    const other = effective.participants.find((p) => p.id === committed.participants[0]!.id)!
+    expect(other.x).toBe(committed.participants[0]!.x)
+    // 下游几何按有效 centerX 派生（边跟随）：被拖参与者的激活条 x 随移
+    const movedActivation = effective.activations.find(
+      (a) => a.x >= moved.x && a.x <= moved.x + moved.width,
+    )
+    const committedActivation = committed.activations.find(
+      (a) => a.x >= dragged.x && a.x <= dragged.x + dragged.width,
+    )
+    if (movedActivation !== undefined && committedActivation !== undefined) {
+      expect(movedActivation.x - committedActivation.x).toBeCloseTo(120, 0)
+    }
+    // 不传 preview = committed 语义（导出路径不受影响）
+    expect(buildSequenceScene(document).participants[1]!.x).toBe(dragged.x)
+  })
+})

@@ -26,8 +26,10 @@ const graph = computed<ChenGraph | null>(() => {
   return projectChen(document)
 })
 
+/** 有效位置（GRAPH-DRAG-EDGE-01 / P-D2）：committed + 拖动预览——实体/关系/属性
+ *  连线与形状 transform 共用同一源，拖动中连线实时跟随 */
 const positions = computed<Record<string, { x: number; y: number }>>(
-  () => editor.document?.views.chen.positions ?? {},
+  () => editor.chenEffectivePositions,
 )
 
 /** 首次布局完成前不渲染形状（否则所有形状按 posOf 回退堆叠在原点） */
@@ -44,9 +46,9 @@ function posOf(id: string): { x: number; y: number } {
 }
 
 function previewTransform(elementId: string): string {
+  // positions 已是有效位置（含拖动预览），无需再叠加 offset
   const position = posOf(elementId)
-  const offset = editor.previewOffsetOf(elementId)
-  return `translate(${position.x + offset.dx} ${position.y + offset.dy})`
+  return `translate(${position.x} ${position.y})`
 }
 
 /* ---------------- 连线几何 ---------------- */
@@ -167,6 +169,8 @@ function onPointerUp(): void {
 
 function onWheel(event: WheelEvent): void {
   event.preventDefault()
+  // 本画布挂载在 ErCanvas 内部：阻止冒泡，避免外层 onWheel 二次缩放（chen 模式双倍 zoom）
+  event.stopPropagation()
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
   editor.zoomAt(
     event.clientX - rect.left,

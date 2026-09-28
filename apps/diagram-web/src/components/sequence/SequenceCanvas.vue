@@ -30,9 +30,10 @@ const root = ref<SVGSVGElement | null>(null)
 
 const HEADER_BOTTOM = SEQUENCE_CANVAS.headerBottom
 
-/** 共享渲染场景（T05）：激活/片段几何与导出/fit 同源 */
+/** 共享渲染场景（T05）：激活/片段几何与导出/fit 同源。
+ *  GRAPH-DRAG-EDGE-01：拖动预览注入场景——生命线/消息/激活条按有效 centerX 派生。 */
 const scene = computed(() =>
-  editor.document === null ? null : buildSequenceScene(editor.document),
+  editor.document === null ? null : buildSequenceScene(editor.document, editor.dragPreview),
 )
 
 const transform = computed(() => {
@@ -40,8 +41,13 @@ const transform = computed(() => {
   return `translate(${viewport.x} ${viewport.y}) scale(${viewport.zoom})`
 })
 
+/** 场景参与者索引（含预览的有效坐标——参与者框与场景同源，无第二位置源） */
+const sceneParticipantById = computed(
+  () => new Map((scene.value?.participants ?? []).map((item) => [item.id, item])),
+)
+
 function centerXOf(participantId: string): number {
-  return scene.value?.participants.find((item) => item.id === participantId)?.centerX ?? 0
+  return sceneParticipantById.value.get(participantId)?.centerX ?? 0
 }
 
 function yOf(order: number): number {
@@ -50,10 +56,6 @@ function yOf(order: number): number {
 
 function measureBox(participant: SequenceParticipant): { width: number; height: number } {
   return measureSequenceParticipantBox(participant)
-}
-
-function previewDx(participantId: string): number {
-  return editor.dragPreview?.participantId === participantId ? editor.dragPreview.dx : 0
 }
 
 const renderedFragments = computed<SceneFragment[]>(() => scene.value?.fragments ?? [])
@@ -411,7 +413,7 @@ defineExpose({ root, beginAddMessage })
           :key="participant.id"
           class="seq-participant"
           :data-participant-id="participant.id"
-          :transform="`translate(${(editor.positions[participant.id]?.x ?? 0) + previewDx(participant.id)} ${editor.positions[participant.id]?.y ?? 40})`"
+          :transform="`translate(${sceneParticipantById.get(participant.id)?.x ?? 0} ${sceneParticipantById.get(participant.id)?.y ?? 40})`"
           style="cursor: grab"
           @click.stop="onParticipantClick(participant.id)"
         >

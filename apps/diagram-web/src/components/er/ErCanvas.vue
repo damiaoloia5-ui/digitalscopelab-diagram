@@ -135,6 +135,11 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
 function onPointerDown(event: PointerEvent): void {
   if (isInteractiveTarget(event.target)) return
 
+  // Chen 表示法（GRAPH-DRAG-EDGE-01）：ChenCanvas 挂在本画布内部，其形状拖动/背景
+  // 平移由 ChenCanvas 自行 setPointerCapture——这里必须放行，否则背景分支会覆盖
+  // capture 目标，Chen 拖动中 pointermove 全部丢失（拖动冻结的根因之一）。
+  if ((event.target as SVGElement).closest('.chen-canvas') !== null) return
+
   const target = event.target as SVGElement
   const nodeElement = target.closest('.er-node')
 
@@ -319,7 +324,6 @@ defineExpose({ chenCanvas })
           :node="node"
           :selected="node.id === editor.selectedNodeId"
           :highlighted="highlightedNodeIds.has(node.id) && node.id !== editor.selectedNodeId"
-          :preview-offset="editor.previewOffsetOf(node.id)"
         />
       </g>
     </svg>

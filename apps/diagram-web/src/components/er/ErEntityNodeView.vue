@@ -11,8 +11,6 @@ const props = defineProps<{
   node: ErEntityNode
   selected: boolean
   highlighted: boolean
-  /** 拖拽预览位移（世界坐标） */
-  previewOffset?: { dx: number; dy: number }
 }>()
 
 const { locale } = useI18n()
@@ -44,7 +42,7 @@ function fieldType(field: { type: string }): string {
   <g
     class="er-node"
     :class="{ 'er-node--selected': selected, 'er-node--highlighted': highlighted }"
-    :transform="`translate(${node.position.x + (previewOffset?.dx ?? 0)} ${node.position.y + (previewOffset?.dy ?? 0)})`"
+    :transform="`translate(${node.position.x} ${node.position.y})`"
     :data-node-id="node.id"
   >
     <!-- 阴影 + 主体 -->
