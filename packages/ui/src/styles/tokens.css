@@ -41,6 +41,26 @@
   --ds-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
   --ds-shadow-md: 0 8px 24px -8px rgba(16, 24, 40, 0.14);
 
+  /* B8 Motion DNA：四档时长 + ease-out 族（Linear/Vercel/Stripe 式克制——可打断） */
+  --ds-dur-instant: 0ms; /* 命令面板/菜单/右键——高频低新意瞬时出现 */
+  --ds-dur-fast: 120ms; /* hover/按压反馈 */
+  --ds-dur-base: 200ms; /* 面板进出 */
+  --ds-dur-slow: 320ms; /* 页面级转场/背景氛围 */
+  --ds-ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ds-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
   /* 布局 */
   --ds-max-width: 1120px;
+}
+
+/* B8 prefers-reduced-motion 全局守卫：所有动效降为近零（Linear 式尊重用户偏好） */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
