@@ -87,7 +87,10 @@ const chooserTitle = computed(() =>
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgb(245 247 250 / 92%);
+  /* 完全遮蔽底层编辑器文字（此前 92% 半透明：英文长引导语透出，
+     与弹层内容视觉交织成"文字越过组件"；中文文字短未暴露） */
+  background: rgb(245 247 250 / 99%);
+  backdrop-filter: blur(6px);
   padding: 24px;
 }
 
