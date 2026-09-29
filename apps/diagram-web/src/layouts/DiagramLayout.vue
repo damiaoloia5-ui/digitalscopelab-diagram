@@ -18,8 +18,15 @@ withDefaults(
   { fullBleed: false },
 )
 
-const mainUrl =
-  import.meta.env.VITE_MAIN_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5173' : '/')
+/**
+ * 返回主站：生产=同源根路径（diagram 域名反代 main）；localhost（dev 或
+ * preview）→ 本地评审端口 3500（QA 拓扑）。此前写死 DEV+5173：preview 模式
+ * 与实际端口均不通——本地点「返回主站」会 404/跳错站。
+ */
+const isLocalReview =
+  typeof window !== 'undefined' &&
+  /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)
+const mainUrl = import.meta.env.VITE_MAIN_WEB_URL ?? (isLocalReview ? 'http://localhost:3500' : '/')
 
 /**
  * Phase 6.6.3（C4）：移动端（≤760px）导航/语言/登录收进「菜单」抽屉——

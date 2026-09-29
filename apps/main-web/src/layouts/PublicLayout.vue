@@ -15,10 +15,19 @@ function toggleLocale(): void {
   void router.push(locale.value === 'zh-CN' ? '/en' : '/')
 }
 
+/**
+ * 编辑器入口：生产=同源 /editor（diagram 域名）；localhost（dev 或 preview）
+ * → 本地评审端口 3601（QA 拓扑）。此前写死 DEV+5174：preview 模式与实际
+ * 端口均不通——本地手测「打开编辑器」会跳死端口/生产域名。
+ */
+const isLocalReview =
+  typeof window !== 'undefined' &&
+  /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)
 const diagramUrl =
-  (
-    import.meta.env.VITE_DIAGRAM_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5174' : '')
-  ).replace(/\/$/, '') + '/editor'
+  (import.meta.env.VITE_DIAGRAM_WEB_URL ?? (isLocalReview ? 'http://localhost:3601' : '')).replace(
+    /\/$/,
+    '',
+  ) + '/editor'
 const year = new Date().getFullYear()
 </script>
 
