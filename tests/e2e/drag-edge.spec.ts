@@ -12,19 +12,23 @@ import type { Page } from '@playwright/test'
 
 /** 收集画布内全部边几何的数值签名（path d / polyline points / line x1y1x2y2） */
 async function edgeSignature(page: Page, canvasSelector: string): Promise<number[]> {
-  return page.locator(`${canvasSelector} polyline[points], ${canvasSelector} path[d], ${canvasSelector} line`).evaluateAll((elements) => {
-    const values: number[] = []
-    for (const element of elements) {
-      const geometry =
-        element.getAttribute('d') ??
-        element.getAttribute('points') ??
-        `${element.getAttribute('x1')},${element.getAttribute('y1')},${element.getAttribute('x2')},${element.getAttribute('y2')}`
-      for (const match of geometry.matchAll(/-?\d+(?:\.\d+)?/g)) {
-        values.push(Number(match[0]))
+  return page
+    .locator(
+      `${canvasSelector} polyline[points], ${canvasSelector} path[d], ${canvasSelector} line`,
+    )
+    .evaluateAll((elements) => {
+      const values: number[] = []
+      for (const element of elements) {
+        const geometry =
+          element.getAttribute('d') ??
+          element.getAttribute('points') ??
+          `${element.getAttribute('x1')},${element.getAttribute('y1')},${element.getAttribute('x2')},${element.getAttribute('y2')}`
+        for (const match of geometry.matchAll(/-?\d+(?:\.\d+)?/g)) {
+          values.push(Number(match[0]))
+        }
       }
-    }
-    return values
-  })
+      return values
+    })
 }
 
 function maxDelta(a: number[], b: number[]): number {
@@ -59,10 +63,7 @@ async function dragAndAssertEdgeFollows(
 
   // 核心：pointerup 之前，边几何必须已经变化（修复前此处完全冻结）
   const mid = await edgeSignature(page, canvasSelector)
-  expect(
-    maxDelta(before, mid),
-    '拖动中（pointerup 前）边几何应实时跟随变化',
-  ).toBeGreaterThan(5)
+  expect(maxDelta(before, mid), '拖动中（pointerup 前）边几何应实时跟随变化').toBeGreaterThan(5)
 
   await page.mouse.up()
   const after = await edgeSignature(page, canvasSelector)

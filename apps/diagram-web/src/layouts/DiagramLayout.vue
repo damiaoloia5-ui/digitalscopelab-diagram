@@ -104,7 +104,13 @@ function closeTypeSwitch(): void {
             <summary class="type-switch__summary" :title="t.nav.diagramSwitcher">
               {{ currentTypeTitle ?? t.nav.sqlToEr }}
               <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
-                <path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" />
+                <path
+                  d="M2 4l4 4 4-4"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  fill="none"
+                  stroke-linecap="round"
+                />
               </svg>
             </summary>
             <div class="type-switch__menu" role="menu" :aria-label="t.nav.diagramSwitcher">

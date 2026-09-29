@@ -61,7 +61,11 @@ const chooserTitle = computed(() =>
           <span class="tpl-chooser__action">{{ t.templates.useTemplate }}</span>
         </button>
 
-        <button type="button" class="tpl-chooser__card tpl-chooser__card--blank" @click="emit('choose', 'blank')">
+        <button
+          type="button"
+          class="tpl-chooser__card tpl-chooser__card--blank"
+          @click="emit('choose', 'blank')"
+        >
           <span class="tpl-chooser__name">{{ t.templates.blankTitle }}</span>
           <span class="tpl-chooser__scenario">{{ t.templates.blankDescription }}</span>
           <span class="tpl-chooser__action">{{ t.templates.useBlank }}</span>
@@ -126,7 +130,9 @@ const chooserTitle = computed(() =>
   background: #fafbfd;
   padding: 14px;
   cursor: pointer;
-  transition: border-color 120ms ease-out, background-color 120ms ease-out;
+  transition:
+    border-color 120ms ease-out,
+    background-color 120ms ease-out;
 }
 
 .tpl-chooser__card:hover,

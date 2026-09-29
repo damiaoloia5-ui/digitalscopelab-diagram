@@ -308,14 +308,12 @@ const enUS = {
     /* ---- SQL-MESSAGE-UX-01: parse issues, bilingual ({param} interpolation) ---- */
     issues: {
       issueSkippedStatement: 'Skipped {keyword} statement (structure extraction unaffected)',
-      issueCreateNonTable:
-        'Only CREATE TABLE is supported (other CREATE forms were skipped)',
+      issueCreateNonTable: 'Only CREATE TABLE is supported (other CREATE forms were skipped)',
       issueMissingTableName: 'Missing table name',
       issueCreateLike: 'CREATE TABLE … LIKE / AS SELECT is not supported; table skipped',
       issueUnclosedParen: 'Unclosed statement: missing closing parenthesis',
       issueAlterMissingName: 'Missing table name after ALTER TABLE',
-      issueAlterNoTable:
-        'ALTER TABLE {table}: no matching CREATE TABLE found; ALTER skipped',
+      issueAlterNoTable: 'ALTER TABLE {table}: no matching CREATE TABLE found; ALTER skipped',
       issueAlterUnsupported:
         'The {clause} clause of ALTER TABLE {table} is not yet supported (planned for v0.14); skipped',
       issueDuplicateTable: 'Table {table} is defined more than once (the last one wins)',
