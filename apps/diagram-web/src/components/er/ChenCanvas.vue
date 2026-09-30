@@ -85,13 +85,15 @@ const attributeLinks = computed<AttributeLink[]>(() => {
   }))
 })
 
-/** 实体-关系连线（含 participation 双线几何与基数标签） */
+/** 实体-关系连线（Chen 记法：total participation = 双平行线；partial = 单线） */
 interface RelationshipLink {
   relationshipId: string
   sourceEntityId: string
   targetEntityId: string
   sourceLines: Array<{ x1: number; y1: number; x2: number; y2: number }>
   targetLines: Array<{ x1: number; y1: number; x2: number; y2: number }>
+  sourceTotal: boolean
+  targetTotal: boolean
   sourceSingle: { x1: number; y1: number; x2: number; y2: number }
   targetSingle: { x1: number; y1: number; x2: number; y2: number }
   sourceLabel: string
@@ -106,14 +108,19 @@ const relationshipLinks = computed<RelationshipLink[]>(() => {
     const source = posOf(relationship.source.entityId)
     const destination = posOf(relationship.target.entityId)
     const diamond = posOf(relationship.id)
+    const sourceTotal = relationship.source.participation === 'total'
+    const targetTotal = relationship.target.participation === 'total'
     const sourceSingle = { x1: source.x, y1: source.y, x2: diamond.x, y2: diamond.y }
     const targetSingle = { x1: diamond.x, y1: diamond.y, x2: destination.x, y2: destination.y }
     return {
       relationshipId: relationship.id,
       sourceEntityId: relationship.source.entityId,
       targetEntityId: relationship.target.entityId,
-      sourceLines: parallelLines(source, diamond),
-      targetLines: parallelLines(diamond, destination),
+      // 双平行线仅在 total participation 时渲染（partial = 单线，Chen 记法）
+      sourceLines: sourceTotal ? parallelLines(source, diamond) : [],
+      targetLines: targetTotal ? parallelLines(diamond, destination) : [],
+      sourceTotal,
+      targetTotal,
       sourceSingle,
       targetSingle,
       sourceLabel: relationship.source.label,
@@ -213,9 +220,9 @@ defineExpose({ svg })
           :stroke-dasharray="link.dashed ? '5 5' : undefined"
         />
 
-        <!-- 实体-关系连线（total participation = 双平行线；基数标签） -->
+        <!-- 实体-关系连线（total participation = 双平行线；partial = 单线） -->
         <g v-for="link in relationshipLinks" :key="`rl-${link.relationshipId}`">
-          <template v-if="link.sourceLines.length === 2">
+          <template v-if="link.sourceTotal">
             <line
               v-for="(line, index) in link.sourceLines"
               :key="`sl-${index}`"
@@ -224,7 +231,8 @@ defineExpose({ svg })
               stroke-width="1.3"
             />
           </template>
-          <template v-if="link.targetLines.length === 2">
+          <line v-else v-bind="link.sourceSingle" stroke="#6f7b90" stroke-width="1.3" />
+          <template v-if="link.targetTotal">
             <line
               v-for="(line, index) in link.targetLines"
               :key="`tl-${index}`"
@@ -233,6 +241,7 @@ defineExpose({ svg })
               stroke-width="1.3"
             />
           </template>
+          <line v-else v-bind="link.targetSingle" stroke="#6f7b90" stroke-width="1.3" />
           <text
             v-bind="fontProps(TEXT_TOKENS.label)"
             :x="link.sourceLabelAt.x"

@@ -164,8 +164,12 @@ export const useEditorStore = defineStore('editor', () => {
 
   /* ---------------- 生成 ---------------- */
 
+  /** 生成代次：后到的自动布局不得作用于已被替换/切换记法的文档 */
+  let generateSeq = 0
+
   function generateFromSql(source: string): void {
     generating.value = true
+    const seq = ++generateSeq
     try {
       const result = parseSqlToErModel(source)
       parseIssues.value = result.parseIssues
@@ -176,7 +180,13 @@ export const useEditorStore = defineStore('editor', () => {
         selectedNodeId.value = null
         commandStack.clear()
         syncStackFlags()
-        fitRequested.value += 1
+        // ER-LAYOUT-AUTO：生成即按 FK 拓扑自动分层（旧网格按语句序堆叠，
+        // 多表时连线交叉凌乱）。失败静默回退网格并告警，不阻断生成。
+        if (result.model.entities.length > 1) {
+          void autoLayoutAfterGenerate(seq)
+        } else {
+          fitRequested.value += 1
+        }
       } else {
         document.value = null
         commandStack.clear()
@@ -184,6 +194,28 @@ export const useEditorStore = defineStore('editor', () => {
       }
     } finally {
       generating.value = false
+    }
+  }
+
+  /** 生成后自动布局：relational 走 ELK 分层，chen 走专用布局；均含取景。
+   *  布局落定前若发生再次生成或记法切换（seq/notation 变化）则放弃应用，
+   *  避免异步布局命令污染后续操作后的撤销栈。 */
+  async function autoLayoutAfterGenerate(seq: number): Promise<void> {
+    const notationAtStart = notation.value
+    try {
+      if (notationAtStart === 'chen') {
+        await applyChenLayout()
+      } else {
+        await applyAutoLayout('TB')
+      }
+    } catch (error) {
+      console.warn('[editor] 自动布局失败，保留网格初始位置', error)
+      if (seq === generateSeq) fitRequested.value += 1
+      return
+    }
+    if (seq !== generateSeq || notation.value !== notationAtStart) {
+      // 布局完成但世界已变：撤销刚推入的布局命令，恢复干净状态
+      undo()
     }
   }
 
