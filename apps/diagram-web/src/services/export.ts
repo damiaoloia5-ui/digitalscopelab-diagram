@@ -10,6 +10,8 @@ import {
   groupEdgesByPair,
   oneTickPath,
   routeEdge,
+  routeAllEdges,
+  computeEdgeOrders,
 } from '../components/er/edge-routing'
 import { measureEntityNode, truncateText } from '../components/er/measure'
 import { currentDictionary } from '../locales'
@@ -94,15 +96,12 @@ export function buildSvg(
   // 边（laneIndex 与画布一致，导出不丢 parallel 错峰；扇出排序与中点基数标签同画布）
   const laneById = laneIndexByEdgePair(view)
   const semanticsById = new Map((semantics?.relations ?? []).map((item) => [item.id, item]))
-  const fanOutOrders = fanOutOrderByEdge(view)
+  const orders = computeEdgeOrders(view)
+  const globalRoutes = routeAllEdges(view, laneById, orders)
   for (const edge of view.edges) {
-    const route = routeEdge(
-      view,
-      edge,
-      laneById.get(edge.id) ?? 0,
-      undefined,
-      fanOutOrders.get(edge.id),
-    )
+    const route =
+      globalRoutes.get(edge.id) ??
+      routeEdge(view, edge, laneById.get(edge.id) ?? 0, undefined, orders.get(edge.id))
     if (route === null) continue
     parts.push(
       `<path d="${route.path}" fill="none" stroke="#6f7b90" stroke-width="1.6"/>`,
@@ -258,29 +257,6 @@ function laneIndexByEdgePair(view: RelationalProjection): Map<string, number> {
 
 function safeFileName(name: string): string {
   return name.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80) || 'diagram'
-}
-
-/** 与画布 fanOutOrders 相同的排序逻辑（导出与屏幕一致） */
-function fanOutOrderByEdge(
-  view: RelationalProjection,
-): Map<string, { sourceRank: number; sourceCount: number }> {
-  const orders = new Map<string, { sourceRank: number; sourceCount: number }>()
-  const bySource = new Map<string, Array<(typeof view.edges)[number]>>()
-  for (const edge of view.edges) {
-    const list = bySource.get(edge.source.nodeId) ?? []
-    list.push(edge)
-    bySource.set(edge.source.nodeId, list)
-  }
-  const centerOf = (nodeId: string): number =>
-    view.nodes.find((node) => node.id === nodeId)?.position.y ?? 0
-  for (const [, list] of bySource) {
-    if (list.length < 2) continue
-    const sorted = [...list].sort((a, b) => centerOf(a.target.nodeId) - centerOf(b.target.nodeId))
-    sorted.forEach((edge, index) => {
-      orders.set(edge.id, { sourceRank: index, sourceCount: sorted.length })
-    })
-  }
-  return orders
 }
 
 /** 折线中点（按长度参数化） */

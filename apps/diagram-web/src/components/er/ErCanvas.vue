@@ -2,9 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { removeEntitySnapshotCommand } from '@digitalscopelab/diagram-core'
-import type { ErRelationEdge } from '@digitalscopelab/diagram-core'
 
-import { groupEdgesByPair } from './edge-routing'
+import { computeEdgeOrders, groupEdgesByPair, routeAllEdges } from './edge-routing'
 import ChenCanvas from './ChenCanvas.vue'
 import ErEdgeView from './ErEdgeView.vue'
 import ErEntityNodeView from './ErEntityNodeView.vue'
@@ -31,6 +30,17 @@ const relayoutDirection = ref<'LR' | 'TB'>('LR')
 function toggleRelayoutDirection(): void {
   relayoutDirection.value = relayoutDirection.value === 'LR' ? 'TB' : 'LR'
   void editor.applyAutoLayout(relayoutDirection.value)
+}
+
+/**
+ * ER-RELAYOUT-REPEAT：主按钮每次点击应用当前方向后翻转方向——
+ * ELK 确定性导致同向重复点击零位移（此前「只能用一次」的根因）；
+ * 交替 LR/TB 保证每次点击都产生新的排版结构。
+ */
+function runRelayout(): void {
+  const direction = relayoutDirection.value
+  relayoutDirection.value = direction === 'LR' ? 'TB' : 'LR'
+  void editor.applyAutoLayout(direction)
 }
 
 const transform = computed(() => {
@@ -74,29 +84,20 @@ const edgeLanes = computed(() => {
 })
 
 /**
- * 同源扇出排序（Q2）：同一节点作为 source 的多条边，
- * 按对端节点中心 y 排序分配 rank —— 锚点纵向错开，消除同侧扇出交叉。
+ * 双侧扇出排序（ER-ZERO-CROSSING）：同一节点的多条边——
+ * source 侧按对端中心 y 排序、target 侧按对端中心 y 排序——
+ * 锚点纵向错开且两侧次序一致（书本嵌入不交叉的充分做法）。
  */
-const fanOutOrders = computed(() => {
-  const orders = new Map<string, { sourceRank: number; sourceCount: number }>()
+/** 双侧扇出排序：共享实现（画布=导出=测试同一逻辑源） */
+const edgeOrders = computed(() =>
+  projection.value === null ? new Map() : computeEdgeOrders(projection.value),
+)
+
+/** 全图路由（冲突最小化）：画布统一消费，导出同源（屏幕=导出） */
+const globalRoutes = computed(() => {
   const view = projection.value
-  if (view === null) return orders
-  const bySource = new Map<string, ErRelationEdge[]>()
-  for (const edge of view.edges) {
-    const list = bySource.get(edge.source.nodeId) ?? []
-    list.push(edge)
-    bySource.set(edge.source.nodeId, list)
-  }
-  const centerOf = (nodeId: string): number =>
-    view.nodes.find((node) => node.id === nodeId)?.position.y ?? 0
-  for (const [, list] of bySource) {
-    if (list.length < 2) continue
-    const sorted = [...list].sort((a, b) => centerOf(a.target.nodeId) - centerOf(b.target.nodeId))
-    sorted.forEach((edge, index) => {
-      orders.set(edge.id, { sourceRank: index, sourceCount: sorted.length })
-    })
-  }
-  return orders
+  if (view === null) return null
+  return routeAllEdges(view, edgeLanes.value, edgeOrders.value)
 })
 
 /* ---------------- 尺寸与 fit ---------------- */
@@ -322,9 +323,10 @@ defineExpose({ chenCanvas })
           :view="projection"
           :edge="edge"
           :lane-index="edgeLanes.get(edge.id) ?? 0"
-          :order="fanOutOrders.get(edge.id) ?? null"
+          :order="edgeOrders.get(edge.id) ?? null"
           :active="activeEdgeIds.has(edge.id)"
           :document="editor.document"
+          :global-route="globalRoutes?.get(edge.id)"
         />
         <ErEntityNodeView
           v-for="node in projection.nodes"
@@ -394,7 +396,7 @@ defineExpose({ chenCanvas })
         class="er-canvas__tool er-canvas__tool--wide"
         :title="relayoutDirection === 'LR' ? t.editor.relayoutLr : t.editor.relayoutTb"
         :disabled="editor.layoutRunning"
-        @click="editor.applyAutoLayout(relayoutDirection)"
+        @click="runRelayout"
       >
         {{ editor.layoutRunning ? t.editor.layoutRunning : t.editor.relayout }}
       </button>

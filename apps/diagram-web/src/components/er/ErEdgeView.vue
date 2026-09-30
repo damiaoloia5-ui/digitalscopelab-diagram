@@ -15,6 +15,7 @@ import {
   parsePathPoints,
   routeEdge,
   type EdgeAnchorOrder,
+  type GlobalRouteEntry,
 } from './edge-routing'
 import { useI18n } from '@/locales'
 
@@ -25,12 +26,16 @@ const props = defineProps<{
   order: EdgeAnchorOrder | null
   active: boolean
   document: ErDocumentV2 | null | undefined
+  /** 全图路由结果（routeAllEdges）——冲突最小化后的路径，优先于逐边路由 */
+  globalRoute?: GlobalRouteEntry | undefined
 }>()
 
 const { t } = useI18n()
 
-const route = computed(() =>
-  routeEdge(props.view, props.edge, props.laneIndex, undefined, props.order ?? undefined),
+const route = computed(
+  () =>
+    props.globalRoute ??
+    routeEdge(props.view, props.edge, props.laneIndex, undefined, props.order ?? undefined),
 )
 
 const relation = computed<ErRelationSemantics | undefined>(() =>
