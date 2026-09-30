@@ -1,5 +1,6 @@
 import { initTracker } from '@digitalscopelab/analytics'
 import '@digitalscopelab/ui'
+import './styles/motion.css'
 
 import { createApp } from 'vue'
 

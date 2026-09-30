@@ -40,14 +40,16 @@ onMounted(() => {
     <section class="hero">
       <div class="ds-container hero__inner">
         <div class="hero__content">
-          <h1 class="hero__title">{{ t.home.heroTitleA }}<br />{{ t.home.heroTitleB }}</h1>
-          <p class="hero__subtitle">{{ t.home.heroSubtitle }}</p>
-          <div class="hero__actions">
+          <h1 class="hero__title rise-in" :style="{ '--i': 0 }">
+            {{ t.home.heroTitleA }}<br />{{ t.home.heroTitleB }}
+          </h1>
+          <p class="hero__subtitle rise-in" :style="{ '--i': 1 }">{{ t.home.heroSubtitle }}</p>
+          <div class="hero__actions rise-in" :style="{ '--i': 2 }">
             <!-- RC05：主 CTA 直达产品（编辑器工作台），页内锚点降为次级 -->
             <DsButton :href="diagramUrl" external>{{ t.home.ctaPrimary }}</DsButton>
             <DsButton variant="glass" href="#modules">{{ t.home.ctaSecondary }}</DsButton>
           </div>
-          <p class="hero__meta">
+          <p class="hero__meta rise-in" :style="{ '--i': 3 }">
             <span>{{ t.home.heroMetaTypes.replace('{types}', String(totals.types)) }}</span>
             <span class="hero__meta-divider">/</span>
             <span>{{
@@ -92,7 +94,7 @@ onMounted(() => {
           <h2 class="section-title">{{ t.home.sectionModules }}</h2>
           <p class="section-subtitle">{{ t.home.sectionModulesSub }}</p>
         </header>
-        <div class="modules__grid">
+        <div class="modules__grid rise-in" :style="{ '--i': 2 }">
           <DsCard v-for="item in capabilities" :key="item.typeId" class="modules__item" interactive>
             <div class="modules__item-head">
               <span class="modules__item-kind">{{ item.meta.kind }}</span>
