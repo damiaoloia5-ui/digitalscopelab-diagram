@@ -11,10 +11,19 @@ import { useI18n } from '@/locales'
 
 const { t } = useI18n()
 
+/**
+ * 编辑器入口（与 PublicLayout 同一逻辑）：显式 env 优先；否则 localhost
+ * （dev 或 preview）→ 本地评审端口 3601；生产同源 /editor。
+ * 此前写死 DEV+5174（死端口）——页面主体卡片全部跳转失败。
+ */
+const isLocalReview =
+  typeof window !== 'undefined' &&
+  /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)
 const diagramUrl =
-  (
-    import.meta.env.VITE_DIAGRAM_WEB_URL ?? (import.meta.env.DEV ? 'http://localhost:5174' : '')
-  ).replace(/\/$/, '') + '/editor'
+  (import.meta.env.VITE_DIAGRAM_WEB_URL ?? (isLocalReview ? 'http://localhost:3601' : '')).replace(
+    /\/$/,
+    '',
+  ) + '/editor'
 
 const totals = capabilityTotals()
 
