@@ -23,7 +23,7 @@ const diagramUrl =
   (import.meta.env.VITE_DIAGRAM_WEB_URL ?? (isLocalReview ? 'http://localhost:3601' : '')).replace(
     /\/$/,
     '',
-  ) + '/editor'
+  ) + '/editor/'
 
 const totals = capabilityTotals()
 
@@ -31,7 +31,7 @@ const totals = capabilityTotals()
 const capabilities = computed(() =>
   DIAGRAM_CAPABILITIES.map((capability) => ({
     ...capability,
-    href: `${diagramUrl}/${capability.slug}`,
+    href: `${diagramUrl}${capability.slug}`,
     meta: t.value.home.capabilities[capability.localeKey as keyof typeof t.value.home.capabilities],
   })),
 )

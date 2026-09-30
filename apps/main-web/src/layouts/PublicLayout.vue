@@ -27,7 +27,7 @@ const diagramUrl =
   (import.meta.env.VITE_DIAGRAM_WEB_URL ?? (isLocalReview ? 'http://localhost:3601' : '')).replace(
     /\/$/,
     '',
-  ) + '/editor'
+  ) + '/editor/'
 const year = new Date().getFullYear()
 </script>
 
