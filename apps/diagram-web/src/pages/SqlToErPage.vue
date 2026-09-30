@@ -890,7 +890,9 @@ onBeforeUnmount(() => {
   color: var(--ds-color-primary-strong);
 }
 
-@media (max-width: 860px) {
+/* 触屏设备才进入折叠式移动布局：浏览器页面缩放（Ctrl+=）会把 CSS 视口收窄到
+   860px 以下，若只按宽度判定，缩放的桌面窗口会被误判成手机、SQL 区全部收起 */
+@media (max-width: 860px) and (pointer: coarse) {
   .workbench {
     flex-direction: column;
     height: auto;

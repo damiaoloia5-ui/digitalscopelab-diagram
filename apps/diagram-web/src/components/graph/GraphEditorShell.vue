@@ -1172,7 +1172,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
   color: #15803d;
 }
 
-@media (max-width: 1100px) {
+/* 触屏设备才收窄/收起面板：浏览器页面缩放会把 CSS 视口压到断点以下，
+   缩放的桌面窗口不能被误判成手机（否则属性面板/源面板直接消失） */
+@media (max-width: 1100px) and (pointer: coarse) {
   .workbench {
     grid-template-columns: 300px 1fr;
   }
@@ -1185,7 +1187,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
    修复 390/430 视口下 300px 面板 + 画布最小内容宽导致的横向溢出。
    Phase 6.6.2：真实移动控制模式——首层仅 生成/示例/输入/更多，
    源面板默认收起（workbench--mobile-panel 展开），画布成为视觉主体。 */
-@media (max-width: 760px) {
+@media (max-width: 760px) and (pointer: coarse) {
   .workbench {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(320px, 1fr);
