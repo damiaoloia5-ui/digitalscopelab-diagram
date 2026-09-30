@@ -19,7 +19,6 @@ const zhCN = {
     title: 'DigitalScope Diagram · 在线专业制图与软件工程图表平台',
     description:
       'DigitalScope Diagram 产品页：面向软件工程的在线图表工作台，覆盖 9 类 10 种图——SQL→ER、Java→UML 类图、脚本生成时序/流程图，以及用例/活动/DFD/架构/功能结构编辑器，粘贴源码一键生成或调色板手绘，游客免费。',
-    eyebrow: '游客免费 · 浏览器本地生成',
     heroTitleA: '为软件工程而生的',
     heroTitleB: '在线图表工作台',
     heroSubtitle:

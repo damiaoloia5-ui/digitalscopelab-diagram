@@ -40,9 +40,6 @@ onMounted(() => {
     <section class="hero">
       <div class="ds-container hero__inner">
         <div class="hero__content">
-          <p class="hero__eyebrow">
-            <DsTag tone="success" dot>{{ t.home.eyebrow }}</DsTag>
-          </p>
           <h1 class="hero__title">{{ t.home.heroTitleA }}<br />{{ t.home.heroTitleB }}</h1>
           <p class="hero__subtitle">{{ t.home.heroSubtitle }}</p>
           <div class="hero__actions">
@@ -251,10 +248,6 @@ onMounted(() => {
 
 .hero__content {
   max-width: 620px;
-}
-
-.hero__eyebrow {
-  margin-bottom: 20px;
 }
 
 .hero__title {

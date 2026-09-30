@@ -21,7 +21,6 @@ export default {
     title: 'DigitalScope Diagram · Professional Online Diagramming for Software Engineering',
     description:
       'DigitalScope Diagram: an online diagramming workbench for software engineering — 10 diagram types across 9 categories, from SQL→ER and Java→UML class diagrams to script-generated sequence and flowcharts, plus use-case, activity, DFD, architecture and functional-structure editors. Paste source to generate or draw from the palette. Free without sign-up.',
-    eyebrow: 'Free for guests · Generated in your browser',
     heroTitleA: 'The online diagramming workbench',
     heroTitleB: 'built for software engineering',
     heroSubtitle:
