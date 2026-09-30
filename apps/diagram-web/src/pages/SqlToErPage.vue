@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
-import { DsButton, DsTag } from '@digitalscopelab/ui'
+import { DsButton } from '@digitalscopelab/ui'
 
 import LoginDialog from '@/components/LoginDialog.vue'
 import SaveToCloudDialog from '@/components/SaveToCloudDialog.vue'
@@ -503,14 +503,18 @@ onBeforeUnmount(() => {
         </div>
 
         <footer class="workbench__panel-foot">
-          <span v-if="editor.hasResult">
-            <DsTag tone="success" dot
-              >{{ editor.entityCount }} {{ t.pages.sqlToEr.entityUnit }}</DsTag
-            >
-            <DsTag tone="info" dot
-              >{{ editor.relationCount }} {{ t.pages.sqlToEr.relationUnit }}</DsTag
-            >
-          </span>
+          <!-- 统计改为「数据行」形态：标签小写灰 + 数字大号深 + 竖分隔线（非按钮、非徽章） -->
+          <dl v-if="editor.hasResult" class="workbench__stats">
+            <div class="workbench__stat">
+              <dt>{{ t.pages.sqlToEr.entityUnit }}</dt>
+              <dd>{{ editor.entityCount }}</dd>
+            </div>
+            <span class="workbench__stat-divider" aria-hidden="true" />
+            <div class="workbench__stat">
+              <dt>{{ t.pages.sqlToEr.relationUnit }}</dt>
+              <dd>{{ editor.relationCount }}</dd>
+            </div>
+          </dl>
           <span class="workbench__hint">{{ t.pages.sqlToEr.guestHint }}</span>
         </footer>
       </aside>
@@ -803,10 +807,47 @@ onBeforeUnmount(() => {
 
 .workbench__panel-foot {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
   padding: 10px 18px 14px;
+}
+
+/* 统计「数据行」：dt 小写灰标签 / dd 大号深数字（与工具栏按钮形态刻意区分） */
+.workbench__stats {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0;
+}
+
+.workbench__stat {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.workbench__stat dt {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ds-color-text-muted);
+}
+
+.workbench__stat dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--ds-color-text);
+}
+
+.workbench__stat-divider {
+  align-self: center;
+  width: 1px;
+  height: 16px;
+  background: var(--ds-color-line);
 }
 
 .workbench__hint {
