@@ -141,35 +141,56 @@ function truncate(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value
 }
 
-/* ---------------- 形状拖拽（统一入口：选择 + 拖拽 + 指针捕获） ---------------- */
+/* ---------------- 形状拖拽 + 背景平移（统一入口：选择 + 拖拽 + 指针捕获） ---------------- */
 
 const dragShape = ref<{ elementId: string; startX: number; startY: number } | null>(null)
+const isPanning = ref(false)
+const panStart = ref({ x: 0, y: 0 })
 
 function onPointerDown(event: PointerEvent): void {
   const shape = (event.target as SVGElement).closest('.chen-shape')
-  if (shape === null) return
-  const elementId = shape.getAttribute('data-chen-id')
-  if (elementId === null) return
-  event.preventDefault()
-  editor.selectNode(elementId)
-  dragShape.value = { elementId, startX: event.clientX, startY: event.clientY }
-  editor.beginDrag(elementId)
-  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  if (shape !== null) {
+    const elementId = shape.getAttribute('data-chen-id')
+    if (elementId === null) return
+    event.preventDefault()
+    editor.selectNode(elementId)
+    dragShape.value = { elementId, startX: event.clientX, startY: event.clientY }
+    editor.beginDrag(elementId)
+    ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+    return
+  }
+  // 背景（左键）按住拖动 = 平移画布（与关系型画布同契约）；按下清空选中
+  if (event.button === 0) {
+    event.preventDefault()
+    editor.selectNode(null)
+    isPanning.value = true
+    panStart.value = { x: event.clientX, y: event.clientY }
+    ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  }
 }
 
 function onPointerMove(event: PointerEvent): void {
-  if (dragShape.value === null) return
-  const zoom = viewport.value.zoom
-  editor.updateDrag(
-    (event.clientX - dragShape.value.startX) / zoom,
-    (event.clientY - dragShape.value.startY) / zoom,
-  )
+  if (dragShape.value !== null) {
+    const zoom = viewport.value.zoom
+    editor.updateDrag(
+      (event.clientX - dragShape.value.startX) / zoom,
+      (event.clientY - dragShape.value.startY) / zoom,
+    )
+    return
+  }
+  if (!isPanning.value) return
+  editor.panBy(event.clientX - panStart.value.x, event.clientY - panStart.value.y)
+  panStart.value.x = event.clientX
+  panStart.value.y = event.clientY
 }
 
 function onPointerUp(): void {
-  if (dragShape.value === null) return
-  editor.commitDrag()
-  dragShape.value = null
+  if (dragShape.value !== null) {
+    editor.commitDrag()
+    dragShape.value = null
+    return
+  }
+  isPanning.value = false
 }
 
 /* ---------------- 平移 / 缩放 ---------------- */
@@ -192,6 +213,7 @@ defineExpose({ svg })
 <template>
   <div
     class="chen-canvas"
+    :class="{ 'chen-canvas--panning': isPanning }"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
@@ -415,6 +437,12 @@ defineExpose({ svg })
   overflow: hidden;
   background-color: #fbfcfe;
   touch-action: none;
+  cursor: default;
+}
+
+/* 背景可拖拽平移：光标契约与关系型画布一致 */
+.chen-canvas--panning {
+  cursor: grabbing;
 }
 
 .chen-canvas__svg {
