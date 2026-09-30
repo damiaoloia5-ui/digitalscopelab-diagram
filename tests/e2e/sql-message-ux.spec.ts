@@ -5,6 +5,8 @@
  * 3. 结构统计行（X 张表）可见；
  * 4. en 树：解析反馈区域零 CJK 字符。
  */
+import type { Page } from '@playwright/test'
+
 import { expect, test } from './fixtures'
 
 const DUMP_SQL = `SET NAMES utf8mb4;
@@ -27,7 +29,7 @@ LOCK TABLES student WRITE;
 UNLOCK TABLES;
 SET FOREIGN_KEY_CHECKS = 1;`
 
-async function fillAndGenerate(page: import('@playwright/test').Page): Promise<void> {
+async function fillAndGenerate(page: Page): Promise<void> {
   await page.goto('/editor/sql-to-er-diagram')
   const textarea = page.locator('textarea').first()
   await textarea.waitFor()

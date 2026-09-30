@@ -6,9 +6,11 @@
  * 4. 回访（有标记）→ 选择器不再出现；
  * 5. 图种切换器：全 9 图种入口，点击可切换路由。
  */
+import type { Page } from '@playwright/test'
+
 import { expect, test } from './fixtures'
 
-async function clearFirstRun(page: import('@playwright/test').Page): Promise<void> {
+async function clearFirstRun(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const keys = [
       'dsl-diagram-firstrun-FLOWCHART',
@@ -20,10 +22,7 @@ async function clearFirstRun(page: import('@playwright/test').Page): Promise<voi
 }
 
 /** 稳定点击选择器卡片：挂载初期偶发点击丢失时重试一次 */
-async function clickChooserCard(
-  page: import('@playwright/test').Page,
-  selector: string,
-): Promise<void> {
+async function clickChooserCard(page: Page, selector: string): Promise<void> {
   const card = page.locator(selector)
   await card.waitFor({ state: 'visible' })
   await page.waitForTimeout(400)
