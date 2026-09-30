@@ -451,23 +451,24 @@ onBeforeUnmount(() => {
         <div v-if="editor.hasResult" class="workbench__exports">
           <ShortcutsHelp />
           <span class="workbench__exports-label">{{ t.common.export }}</span>
-          <!-- EXPORT-PRIORITY-01：PNG/SVG 主位；JSON 导出已按用户要求移除 -->
+          <!-- PNG-EXPORT-SEMANTICS：普通=白底截图版（2x）；高清=4x 放大细节可读。
+               透明背景不再作默认（深色看图器下透明像素被渲染成黑灰点） -->
           <button type="button" class="workbench__export" @click="handleExportSvg">SVG</button>
           <button
             type="button"
             class="workbench__export"
-            :title="t.pages.sqlToEr.exportPngTransparent"
-            @click="handleExportPng({ transparent: true })"
+            :title="t.pages.sqlToEr.exportPngStandard"
+            @click="handleExportPng()"
           >
             PNG
           </button>
           <button
             type="button"
             class="workbench__export"
-            :title="t.pages.sqlToEr.exportPng3x"
-            @click="handleExportPng({ scale: 3 })"
+            :title="t.pages.sqlToEr.exportPngHigh"
+            @click="handleExportPng({ scale: 4 })"
           >
-            PNG 3x
+            PNG 4x
           </button>
           <span class="workbench__exports-label">{{ t.common.import }}</span>
           <button type="button" class="workbench__export" @click="triggerImport">

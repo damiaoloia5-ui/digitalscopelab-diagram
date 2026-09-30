@@ -627,8 +627,8 @@ const zhCN = {
         blog: '示例 · 博客 CMS（5 表，M:N）',
         shop: '示例 · 电商订单（4 表）',
       },
-      exportPngTransparent: 'PNG · 透明背景（适合嵌入深色文档）',
-      exportPng3x: 'PNG · 3x 高清',
+      exportPngStandard: 'PNG · 白底截图版（2x，放大后文字略糊）',
+      exportPngHigh: 'PNG · 高清版（4x，放大也能看清细节）',
       emptyCanvasTitle: '画布还是空的',
       emptyCanvasHint:
         '在左侧输入 SQL（或粘贴你的建表语句），点「生成 ER 图」即可出图；也可以先看看示例。',
