@@ -8,7 +8,7 @@ import LoginDialog from '@/components/LoginDialog.vue'
 import SaveToCloudDialog from '@/components/SaveToCloudDialog.vue'
 import { tracker } from '@digitalscopelab/analytics'
 
-import { exportJson, exportPng, exportSvg } from '@/services/export'
+import { exportPng, exportSvg } from '@/services/export'
 import {
   buildExportSvg,
   downloadPng as downloadGraphPng,
@@ -208,13 +208,6 @@ function handleExportSvg(): void {
   if (projection === null) return
   exportSvg(projection, document.metadata.name, exportSemantics())
   tracker().track({ type: 'export_svg', props: { diagramType: 'ER' } })
-}
-
-function handleExportJson(): void {
-  const viewport = editor.view?.viewport
-  if (editor.document === null || viewport === undefined) return
-  exportJson(editor.document, viewport)
-  tracker().track({ type: 'export_json', props: { diagramType: 'ER' } })
 }
 
 function onCloudSaved(diagramId: string): void {
@@ -458,7 +451,7 @@ onBeforeUnmount(() => {
         <div v-if="editor.hasResult" class="workbench__exports">
           <ShortcutsHelp />
           <span class="workbench__exports-label">{{ t.common.export }}</span>
-          <!-- EXPORT-PRIORITY-01：PNG/SVG 主位；JSON 降权为文档格式（高级） -->
+          <!-- EXPORT-PRIORITY-01：PNG/SVG 主位；JSON 导出已按用户要求移除 -->
           <button type="button" class="workbench__export" @click="handleExportSvg">SVG</button>
           <button
             type="button"
@@ -475,14 +468,6 @@ onBeforeUnmount(() => {
             @click="handleExportPng({ scale: 3 })"
           >
             PNG 3x
-          </button>
-          <button
-            type="button"
-            class="workbench__export workbench__export--advanced"
-            :title="t.editor.exportJsonTitle"
-            @click="handleExportJson"
-          >
-            JSON
           </button>
           <span class="workbench__exports-label">{{ t.common.import }}</span>
           <button type="button" class="workbench__export" @click="triggerImport">
@@ -744,15 +729,6 @@ onBeforeUnmount(() => {
 .workbench__export:hover {
   color: var(--ds-color-primary-strong);
   background-color: color-mix(in srgb, var(--ds-color-primary) 8%, transparent);
-}
-
-/* EXPORT-PRIORITY-01：JSON 降权——虚线分隔 + 弱化（仍可用） */
-.workbench__export--advanced {
-  margin-left: 6px;
-  padding-left: 10px;
-  border-left: 1px dashed #cbd5e1;
-  font-size: 12px;
-  opacity: 0.85;
 }
 
 .workbench__issues {
