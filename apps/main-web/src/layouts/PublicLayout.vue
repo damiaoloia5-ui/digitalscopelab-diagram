@@ -3,6 +3,7 @@ import { publicConfig } from '@/config'
 import { APP_VERSION } from '@digitalscopelab/config'
 import { DsButton, DsLogo } from '@digitalscopelab/ui'
 
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { useI18n } from '@/locales'
@@ -30,7 +31,37 @@ const diagramUrl =
   ) + '/editor/'
 /** 登录/注册深链：进编辑器并自动弹出登录对话框（UserMenu 消费 ?login=1） */
 const loginUrl = `${diagramUrl}?login=1`
+/** 已登录用户的头像昵称点击去处：编辑器账号中心 */
+const accountUrl = `${diagramUrl}account`
 const year = new Date().getFullYear()
+
+/**
+ * 会话感知（与编辑器 UserMenu 同语义）：已登录 → 原按钮位换昵称+头像。
+ * 静态落地页无全局状态，登录态用一次 /auth/me 探测（credentials 含 Cookie）；
+ * 任何失败（未登录/API 不可达/CORS）都静默回退为「登录 / 注册」入口。
+ * API 地址与编辑器同源逻辑：本地评审 → localhost:3010（QA 拓扑），
+ * 生产 → api.digitalscopelab.com（与编辑器一致，Cookie 为域级共享）。
+ */
+const userName = ref<string | null>(null)
+onMounted(async () => {
+  try {
+    const apiBase = (
+      import.meta.env.VITE_API_BASE_URL ??
+      (isLocalReview ? 'http://localhost:3010' : 'https://api.digitalscopelab.com')
+    ).replace(/\/$/, '')
+    const res = await fetch(`${apiBase}/api/v1/auth/me`, {
+      credentials: 'include',
+      signal: AbortSignal.timeout(4000),
+    })
+    if (!res.ok) return
+    const body = (await res.json()) as { data?: { user?: { displayName?: string } } }
+    if (typeof body.data?.user?.displayName === 'string' && body.data.user.displayName.length > 0) {
+      userName.value = body.data.user.displayName
+    }
+  } catch {
+    /* 未登录或不可达：保持登录/注册入口 */
+  }
+})
 </script>
 
 <template>
@@ -58,8 +89,9 @@ const year = new Date().getFullYear()
           <button type="button" class="locale-toggle" :title="t.toggle.title" @click="toggleLocale">
             {{ t.toggle.label }}
           </button>
-          <!-- 登录/注册：直达编辑器的登录对话框（账号功能所在处，非装饰入口） -->
+          <!-- 会话感知：未登录=登录/注册深链；已登录=昵称+头像 → 编辑器账号中心 -->
           <a
+            v-if="userName === null"
             :href="loginUrl"
             class="site-header__login"
             :title="t.nav.loginOrRegisterTitle"
@@ -67,6 +99,17 @@ const year = new Date().getFullYear()
             rel="noopener noreferrer"
           >
             {{ t.nav.loginOrRegister }}
+          </a>
+          <a
+            v-else
+            :href="accountUrl"
+            class="site-header__login site-header__login--user"
+            :title="t.nav.accountEntryTitle"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="site-header__avatar" aria-hidden="true">{{ userName.slice(0, 1) }}</span>
+            <span class="site-header__username">{{ userName }}</span>
           </a>
           <DsButton size="sm" variant="secondary" :href="diagramUrl" external>
             {{ t.nav.enterDiagram }}
@@ -175,6 +218,36 @@ main {
 .site-header__login:hover {
   color: var(--ds-color-primary-strong);
   border-color: color-mix(in srgb, var(--ds-color-primary) 40%, var(--ds-color-line));
+}
+
+/* 已登录用户chip：头像（昵称首字渐变圆）+昵称，与登录入口同一位置 */
+.site-header__login--user {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  color: var(--ds-color-text);
+}
+
+.site-header__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--ds-color-primary), #2fb3a0);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.site-header__username {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
 }
 
 .locale-toggle {

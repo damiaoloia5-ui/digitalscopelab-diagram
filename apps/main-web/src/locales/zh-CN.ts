@@ -9,6 +9,7 @@ const zhCN = {
     enterDiagram: '进入 Diagram',
     loginOrRegister: '登录 / 注册',
     loginOrRegisterTitle: '登录或注册 DigitalScopeLab 账号（在编辑器中打开）',
+    accountEntryTitle: '查看账号中心（在编辑器中打开）',
     home: '首页',
     primaryNav: '主导航',
     skipToContent: '跳到主要内容',
