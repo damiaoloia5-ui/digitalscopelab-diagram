@@ -21,6 +21,7 @@ export type AnalyticsEventType =
   | 'export_json'
   | 'save_cloud'
   | 'login_success'
+  | 'register_success'
 
 export interface AnalyticsEvent {
   type: AnalyticsEventType

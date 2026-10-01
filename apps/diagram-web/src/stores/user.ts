@@ -47,6 +47,22 @@ export const useUserStore = defineStore('user', () => {
     await fetchMe()
   }
 
+  /** AUTH-V2 〇-0：用户名+密码登录（本轮唯一登录方式） */
+  async function loginByUsername(username: string, password: string): Promise<void> {
+    await api.post<AuthSessionData>('/api/v1/auth/username/login', { username, password })
+    await fetchMe()
+  }
+
+  /** AUTH-V2 〇-0：用户名+密码注册（登录即会话） */
+  async function registerByUsername(input: {
+    username: string
+    password: string
+    displayName?: string
+  }): Promise<void> {
+    await api.post<AuthSessionData>('/api/v1/auth/username/register', input)
+    await fetchMe()
+  }
+
   async function logout(): Promise<void> {
     await api.post('/api/v1/auth/logout')
     user.value = null
@@ -63,6 +79,8 @@ export const useUserStore = defineStore('user', () => {
     sendSmsCode,
     loginBySmsCode,
     loginByPassword,
+    loginByUsername,
+    registerByUsername,
     logout,
   }
 })

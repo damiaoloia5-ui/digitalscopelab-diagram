@@ -76,6 +76,12 @@ const enUS = {
     resendIn: 'Resend in {s}s',
     signingIn: 'Signing in…',
     loginOrRegister: 'Sign in / Sign up',
+    registerButton: 'Create account',
+    username: 'Username',
+    usernamePlaceholder: '3-24 chars: letters, digits, underscore; starts with a letter',
+    confirmPassword: 'Confirm password',
+    nicknameOptional: 'Nickname (optional)',
+    nicknamePlaceholder: 'Defaults to your username',
     loginFailed: 'Sign-in failed. Please try again later.',
     invalidPhone: 'Enter a valid phone number',
     invalidEmail: 'Enter a valid email address',
@@ -87,10 +93,14 @@ const enUS = {
   dialog: {
     login: {
       title: 'Sign in / Sign up — DigitalScopeLab',
+      tabLogin: 'Sign in',
+      tabRegister: 'Sign up',
       tabSms: 'SMS code',
       tabPassword: 'Phone password',
       tabWechat: 'WeChat QR',
       hint: 'If the phone number is not registered, an account will be created automatically after verification; this environment uses a mock SMS channel.',
+      registerNote:
+        'An account is a username and a password. Binding a phone number or WeChat later is recommended so you can recover it (optional).',
       wechatTip: 'Scan the QR code with WeChat',
       mockTag: 'Mock channel · not connected to real WeChat',
       refreshQr: 'Refresh QR code',
