@@ -86,7 +86,7 @@ const enUS = {
   },
   dialog: {
     login: {
-      title: 'Sign in to DigitalScopeLab',
+      title: 'Sign in / Sign up — DigitalScopeLab',
       tabSms: 'SMS code',
       tabPassword: 'Phone password',
       tabWechat: 'WeChat QR',

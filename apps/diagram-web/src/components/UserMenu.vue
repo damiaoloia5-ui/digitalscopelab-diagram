@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import { DsButton } from '@digitalscopelab/ui'
 
@@ -8,6 +9,8 @@ import { useUserStore } from '@/stores/user'
 import LoginDialog from './LoginDialog.vue'
 
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const userStore = useUserStore()
 const menuOpen = ref(false)
 const loginOpen = ref(false)
@@ -29,6 +32,12 @@ async function handleLogout(): Promise<void> {
 onMounted(() => {
   document.addEventListener('click', onDocumentClick)
   void userStore.fetchMe()
+  // 落地页「登录 / 注册」深链（?login=1）：直达本组件的登录对话框；
+  // 打开后即从地址栏移除参数，刷新/分享不带弹窗状态
+  if (route.query.login === '1' && !userStore.isLoggedIn) {
+    loginOpen.value = true
+    void router.replace({ query: { ...route.query, login: undefined } })
+  }
 })
 
 onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
@@ -37,7 +46,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
 <template>
   <div ref="root" class="user-menu">
     <DsButton v-if="!userStore.isLoggedIn" size="sm" @click="loginOpen = true">{{
-      t.nav.login
+      t.auth.loginOrRegister
     }}</DsButton>
 
     <template v-else>

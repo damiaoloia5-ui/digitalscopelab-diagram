@@ -28,6 +28,8 @@ const diagramUrl =
     /\/$/,
     '',
   ) + '/editor/'
+/** 登录/注册深链：进编辑器并自动弹出登录对话框（UserMenu 消费 ?login=1） */
+const loginUrl = `${diagramUrl}?login=1`
 const year = new Date().getFullYear()
 </script>
 
@@ -56,6 +58,16 @@ const year = new Date().getFullYear()
           <button type="button" class="locale-toggle" :title="t.toggle.title" @click="toggleLocale">
             {{ t.toggle.label }}
           </button>
+          <!-- 登录/注册：直达编辑器的登录对话框（账号功能所在处，非装饰入口） -->
+          <a
+            :href="loginUrl"
+            class="site-header__login"
+            :title="t.nav.loginOrRegisterTitle"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ t.nav.loginOrRegister }}
+          </a>
           <DsButton size="sm" variant="secondary" :href="diagramUrl" external>
             {{ t.nav.enterDiagram }}
           </DsButton>
@@ -143,6 +155,26 @@ main {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+/* 登录/注册入口：与 locale-toggle 同级弱化样式，不与主 CTA 抢焦点 */
+.site-header__login {
+  padding: 6px 12px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ds-color-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.site-header__login:hover {
+  color: var(--ds-color-primary-strong);
+  border-color: color-mix(in srgb, var(--ds-color-primary) 40%, var(--ds-color-line));
 }
 
 .locale-toggle {

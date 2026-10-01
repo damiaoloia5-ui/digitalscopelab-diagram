@@ -8,7 +8,10 @@ const isLocalReview =
   typeof window !== 'undefined' &&
   /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)
 
-export const publicConfig = resolvePublicConfig({
+/** 本地评审 QA 拓扑的 API 端口（与 open-local-review.ps1 的 api 标准端口一致） */
+const LOCAL_REVIEW_API_BASE = 'http://localhost:3010'
+
+const resolved = resolvePublicConfig({
   VITE_API_BASE_URL: import.meta.env.VITE_API_BASE_URL,
   // 本地评审（dev 或 preview，hostname 判定）→ 编辑器实际端口 3601；
   // 生产回退当前源（禁止把 localhost 打进产物）
@@ -20,3 +23,14 @@ export const publicConfig = resolvePublicConfig({
         ? window.location.origin
         : ''),
 })
+
+// 本地评审 API 重写（登录注册 E2E 定位）：public/config.js 是生产规范值且
+// resolvePublicConfig 中运行时配置优先于环境变量——localhost 下若不重写，
+// 登录/云端保存等全部 API 调用会打到生产 api.digitalscopelab.com。
+// hostname 判定（非 DEV 分支）保证 preview 模式同样生效、生产零变化；
+// 显式设置 VITE_API_BASE_URL 时尊重开发者意图不覆盖。
+if (isLocalReview && import.meta.env.VITE_API_BASE_URL === undefined) {
+  resolved.apiBaseUrl = LOCAL_REVIEW_API_BASE
+}
+
+export const publicConfig = resolved

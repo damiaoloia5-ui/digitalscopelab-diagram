@@ -88,7 +88,7 @@ const zhCN = {
   },
   dialog: {
     login: {
-      title: '登录 DigitalScopeLab',
+      title: '登录 / 注册 DigitalScopeLab',
       tabSms: '短信验证码',
       tabPassword: '手机密码',
       tabWechat: '微信扫码',

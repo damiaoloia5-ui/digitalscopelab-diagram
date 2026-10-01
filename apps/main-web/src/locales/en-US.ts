@@ -9,6 +9,8 @@ export default {
     modules: 'Diagram types',
     faq: 'FAQ',
     enterDiagram: 'Open Diagram',
+    loginOrRegister: 'Sign in / Sign up',
+    loginOrRegisterTitle: 'Sign in or create a DigitalScopeLab account (opens in the editor)',
     home: 'Home',
     primaryNav: 'Primary navigation',
     skipToContent: 'Skip to main content',

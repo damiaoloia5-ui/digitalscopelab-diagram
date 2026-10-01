@@ -102,7 +102,12 @@ async function handleSendCode(): Promise<void> {
   sending.value = true
   formError.value = undefined
   try {
-    await userStore.sendSmsCode(phone.value)
+    const result = await userStore.sendSmsCode(phone.value)
+    // Mock 短信通道（开发/评审环境）：验证码由接口随响应返回——自动回填，
+    // 免去翻服务端日志；真实短信通道无 devCode 字段，行为不变
+    if (typeof result.devCode === 'string' && /^\d{6}$/.test(result.devCode)) {
+      smsCode.value = result.devCode
+    }
     resendCountdown.value = 60
     countdownTimer = setInterval(() => {
       resendCountdown.value -= 1
