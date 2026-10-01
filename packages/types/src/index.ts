@@ -90,6 +90,8 @@ export const AUTH_PROVIDERS = {
   PHONE: 'PHONE',
   WECHAT: 'WECHAT',
   EMAIL: 'EMAIL',
+  /** AUTH-V2 〇-0：用户名+密码（本轮前台后台唯一注册登录方式） */
+  USERNAME: 'USERNAME',
 } as const
 
 export type AuthProvider = (typeof AUTH_PROVIDERS)[keyof typeof AUTH_PROVIDERS]
@@ -257,6 +259,8 @@ export interface BlogPostListItem {
   slug: string
   description: string | null
   status: BlogPostStatus
+  /** 定时发布时间（ADMIN-V2 #3）：SCHEDULED 状态时为未来时间；其余为 null */
+  scheduledAt: string | null
   category: { name: string; slug: string } | null
   tags: string[]
   featured: boolean
