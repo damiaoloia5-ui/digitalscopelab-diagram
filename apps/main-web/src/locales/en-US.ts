@@ -5,6 +5,9 @@ import type { LocaleSchema } from './zh-CN'
  * (missing keys fail at compile time).
  */
 export default {
+  notice: {
+    close: 'Dismiss notice',
+  },
   nav: {
     modules: 'Diagram types',
     faq: 'FAQ',

@@ -3,6 +3,9 @@
  * 品牌名（DigitalScopeLab / DigitalScope Diagram）与行业术语刻意不翻译。
  */
 const zhCN = {
+  notice: {
+    close: '关闭公告',
+  },
   nav: {
     modules: '图表类型',
     faq: '常见问题',

@@ -6,6 +6,7 @@ import { DsButton, DsLogo } from '@digitalscopelab/ui'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import SiteNoticeBar from '@/components/SiteNoticeBar.vue'
 import { useI18n } from '@/locales'
 
 const { t, locale } = useI18n()
@@ -68,6 +69,7 @@ onMounted(async () => {
   <div class="layout">
     <!-- Phase 6.7 审计修复：键盘跳转主内容（a11y P1） -->
     <a class="skip-link" href="#main-content">{{ t.nav.skipToContent }}</a>
+    <SiteNoticeBar />
     <header class="site-header">
       <span v-if="publicConfig.environment === 'staging'" class="env-flag" title="Staging"
         >STAGING</span
