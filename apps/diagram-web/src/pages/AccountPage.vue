@@ -66,6 +66,7 @@ async function saveProfile(): Promise<void> {
 /* ---------- 身份列表 ---------- */
 
 const providerLabels = computed<Record<PublicIdentity['provider'], string>>(() => ({
+  USERNAME: t.value.auth.username,
   PHONE: t.value.auth.phone,
   WECHAT: t.value.auth.wechat,
   EMAIL: t.value.auth.email,
@@ -104,12 +105,14 @@ async function sendBindCode(): Promise<void> {
   bindSending.value = true
   actionError.value = undefined
   try {
+    // 手机绑定走需登录的 bind-send（服务端签发 purpose=BIND 的验证码）；
+    // /sms/send 是游客登录码端点，body 指定 purpose 会被剥离，绑定确认必失败
     const path =
-      bindProvider.value === 'PHONE' ? '/api/v1/auth/sms/send' : '/api/v1/auth/email/send'
-    const body =
       bindProvider.value === 'PHONE'
-        ? { phone: bindIdentifier.value, purpose: 'BIND' }
-        : { email: bindIdentifier.value }
+        ? '/api/v1/auth/sms/bind-send'
+        : '/api/v1/auth/email/send'
+    const body =
+      bindProvider.value === 'PHONE' ? { phone: bindIdentifier.value } : { email: bindIdentifier.value }
     await api.post(path, body)
     bindCountdown.value = 60
     bindCountdownTimer = setInterval(() => {
