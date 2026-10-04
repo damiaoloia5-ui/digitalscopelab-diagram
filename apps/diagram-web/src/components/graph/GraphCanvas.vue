@@ -26,6 +26,7 @@ import {
 } from './node-views'
 import OrthogonalEdgeLayer from './OrthogonalEdgeLayer.vue'
 import { useGraphEditorContext } from '@/composables/graph-editor-context'
+import { PinchTracker, type PinchStep } from '@/geometry/pinch'
 
 const props = defineProps<{ diagramType: GraphDiagramType }>()
 
@@ -154,7 +155,33 @@ const panStart = ref({ x: 0, y: 0 })
 const spaceHeld = ref(false)
 const draggingNode = ref<{ elementId: string; startX: number; startY: number } | null>(null)
 
+/** 双指捏合（V0.14 #6）：两指落下即接管，打断单指拖拽/平移；单指行为不变 */
+const pinch = new PinchTracker()
+
+function applyPinch(step: PinchStep): void {
+  // 锚点=两指中点（client → 画布局部坐标）；先平移后缩放，内容跟随两指
+  const rect = root.value?.getBoundingClientRect()
+  if (rect === undefined) return
+  if (step.panDx !== 0 || step.panDy !== 0) editor.panBy(step.panDx, step.panDy)
+  editor.zoomAt(step.anchorX - rect.left, step.anchorY - rect.top, step.factor)
+}
+
+function beginPinchIfSecondFinger(event: PointerEvent): boolean {
+  const started = pinch.press({ pointerId: event.pointerId, x: event.clientX, y: event.clientY })
+  if (!pinch.isPinching) return false
+  // 第二指落下：取消单指拖拽/平移，捏合独占
+  if (draggingNode.value !== null) {
+    editor.cancelDrag()
+    draggingNode.value = null
+  }
+  isPanning.value = false
+  if (started) event.preventDefault()
+  return true
+}
+
 function onPointerDown(event: PointerEvent): void {
+  if (beginPinchIfSecondFinger(event)) return
+
   const target = event.target as SVGElement
   const nodeGroup = target.closest('.graph-node')
 
@@ -193,6 +220,11 @@ function onPointerDown(event: PointerEvent): void {
 }
 
 function onPointerMove(event: PointerEvent): void {
+  const step = pinch.move({ pointerId: event.pointerId, x: event.clientX, y: event.clientY })
+  if (pinch.isPinching) {
+    if (step !== null) applyPinch(step)
+    return
+  }
   if (draggingNode.value !== null) {
     const zoom = editor.viewport.zoom
     editor.updateDrag(
@@ -207,12 +239,22 @@ function onPointerMove(event: PointerEvent): void {
   panStart.value.y = event.clientY
 }
 
-function onPointerUp(): void {
+function onPointerUp(event: PointerEvent): void {
+  const wasPinching = pinch.isPinching
+  pinch.release(event.pointerId)
+  if (wasPinching) return // 捏合结束：余指不触发单指语义
   if (draggingNode.value !== null) {
     editor.commitDrag()
     draggingNode.value = null
     return
   }
+  isPanning.value = false
+}
+
+function onPointerCancel(event: PointerEvent): void {
+  pinch.release(event.pointerId)
+  editor.cancelDrag()
+  draggingNode.value = null
   isPanning.value = false
 }
 
@@ -280,7 +322,7 @@ defineExpose({ root })
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
-      @pointercancel="editor.cancelDrag()"
+      @pointercancel="onPointerCancel"
       @wheel="onWheel"
     >
       <g :transform="transform">

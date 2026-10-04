@@ -8,6 +8,7 @@ import ChenCanvas from './ChenCanvas.vue'
 import ErEdgeView from './ErEdgeView.vue'
 import ErEntityNodeView from './ErEntityNodeView.vue'
 import { useEditorStore } from '@/stores/editor'
+import { PinchTracker, type PinchStep } from '@/geometry/pinch'
 import { useI18n } from '@/locales'
 
 /**
@@ -149,6 +150,9 @@ function onPointerDown(event: PointerEvent): void {
   // capture 目标，Chen 拖动中 pointermove 全部丢失（拖动冻结的根因之一）。
   if ((event.target as SVGElement).closest('.chen-canvas') !== null) return
 
+  // 双指捏合（V0.14 #6）：两指落下即接管，打断单指拖拽/平移
+  if (beginPinchIfSecondFinger(event)) return
+
   const target = event.target as SVGElement
   const nodeElement = target.closest('.er-node')
 
@@ -182,7 +186,35 @@ function onPointerDown(event: PointerEvent): void {
   }
 }
 
+/** 双指捏合（V0.14 #6）：两指落下即接管，打断单指拖拽/平移；单指行为不变 */
+const pinch = new PinchTracker()
+
+function applyPinch(step: PinchStep): void {
+  // 锚点=两指中点（client → 画布局部坐标）；先平移后缩放，内容跟随两指
+  const rect = root.value?.getBoundingClientRect()
+  if (rect === undefined) return
+  if (step.panDx !== 0 || step.panDy !== 0) editor.panBy(step.panDx, step.panDy)
+  editor.zoomAt(step.anchorX - rect.left, step.anchorY - rect.top, step.factor)
+}
+
+function beginPinchIfSecondFinger(event: PointerEvent): boolean {
+  const started = pinch.press({ pointerId: event.pointerId, x: event.clientX, y: event.clientY })
+  if (!pinch.isPinching) return false
+  if (draggingNode.value !== null) {
+    editor.cancelDrag()
+    draggingNode.value = null
+  }
+  isPanning.value = false
+  if (started) event.preventDefault()
+  return true
+}
+
 function onPointerMove(event: PointerEvent): void {
+  const step = pinch.move({ pointerId: event.pointerId, x: event.clientX, y: event.clientY })
+  if (pinch.isPinching) {
+    if (step !== null) applyPinch(step)
+    return
+  }
   if (draggingNode.value !== null) {
     const zoom = viewportView.value?.viewport.zoom ?? 1
     editor.updateDrag(
@@ -197,7 +229,10 @@ function onPointerMove(event: PointerEvent): void {
   panStart.value.y = event.clientY
 }
 
-function onPointerUp(): void {
+function onPointerUp(event: PointerEvent): void {
+  const wasPinching = pinch.isPinching
+  pinch.release(event.pointerId)
+  if (wasPinching) return // 捏合结束：余指不触发单指语义
   if (draggingNode.value !== null) {
     editor.commitDrag()
     draggingNode.value = null
