@@ -47,9 +47,23 @@ export const useUserStore = defineStore('user', () => {
     await fetchMe()
   }
 
-  /** AUTH-V2 〇-0：用户名+密码登录（本轮唯一登录方式） */
-  async function loginByUsername(username: string, password: string): Promise<void> {
-    await api.post<AuthSessionData>('/api/v1/auth/username/login', { username, password })
+  /** AUTH-V2 〇-0：用户名+密码登录（AUTH-V2 A2：连续失败后须附带图形验证码） */
+  async function loginByUsername(
+    username: string,
+    password: string,
+    captcha?: { id?: string; answer?: string },
+  ): Promise<void> {
+    const body: Record<string, unknown> = { username, password }
+    if (captcha?.id !== undefined && captcha.answer !== undefined && captcha.answer.length > 0) {
+      body.captcha = { id: captcha.id, answer: captcha.answer }
+    }
+    await api.post<AuthSessionData>('/api/v1/auth/username/login', body)
+    await fetchMe()
+  }
+
+  /** AUTH-V2 B1：邮箱验证码登录（国际轨，登录即注册） */
+  async function loginByEmailCode(email: string, code: string): Promise<void> {
+    await api.post<AuthSessionData>('/api/v1/auth/email/login', { email, code })
     await fetchMe()
   }
 
@@ -80,6 +94,7 @@ export const useUserStore = defineStore('user', () => {
     loginBySmsCode,
     loginByPassword,
     loginByUsername,
+    loginByEmailCode,
     registerByUsername,
     logout,
   }

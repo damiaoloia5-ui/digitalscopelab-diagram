@@ -7,6 +7,7 @@ import { DsButton, DsCard, DsDialog, DsInput, DsTag } from '@digitalscopelab/ui'
 
 import LoginDialog from '@/components/LoginDialog.vue'
 import { api } from '@/api'
+import { publicConfig } from '@/config'
 import DiagramLayout from '@/layouts/DiagramLayout.vue'
 import { useI18n } from '@/locales'
 import { useUserStore } from '@/stores/user'
@@ -70,6 +71,7 @@ const providerLabels = computed<Record<PublicIdentity['provider'], string>>(() =
   PHONE: t.value.auth.phone,
   WECHAT: t.value.auth.wechat,
   EMAIL: t.value.auth.email,
+  GITHUB: t.value.auth.github,
 }))
 
 const bindDialogOpen = ref(false)
@@ -84,6 +86,12 @@ let bindCountdownTimer: ReturnType<typeof setInterval> | undefined
 const hasPhone = computed(() => userStore.identities.some((item) => item.provider === 'PHONE'))
 const hasEmail = computed(() => userStore.identities.some((item) => item.provider === 'EMAIL'))
 const hasWechat = computed(() => userStore.identities.some((item) => item.provider === 'WECHAT'))
+const hasGithub = computed(() => userStore.identities.some((item) => item.provider === 'GITHUB'))
+
+/** GitHub 绑定为整页 OAuth 跳转（回调成功后经编辑器返回账号中心） */
+function startGithubBind(): void {
+  window.location.href = `${publicConfig.apiBaseUrl}/api/v1/auth/github/start?bind=1`
+}
 
 function openBindDialog(provider: 'PHONE' | 'EMAIL'): void {
   bindProvider.value = provider
@@ -216,6 +224,36 @@ const passwordForm = reactive({ current: '', fresh: '', code: '' })
 const passwordSaving = ref(false)
 const passwordMessage = ref<string | undefined>(undefined)
 const passwordHas = computed(() => userStore.identities.some((item) => item.hasPassword))
+/** 首设验证码通道：EMAIL 优先、PHONE 回退（与服务端 send-bound-code 同序；AUTH-V2 C1） */
+const firstSetChannel = computed<'email' | 'sms' | null>(() => {
+  if (hasEmail.value) return 'email'
+  if (hasPhone.value) return 'sms'
+  return null
+})
+const passwordCodeSending = ref(false)
+const passwordCodeCountdown = ref(0)
+let passwordCodeTimer: ReturnType<typeof setInterval> | undefined
+
+async function sendPasswordCode(): Promise<void> {
+  passwordCodeSending.value = true
+  actionError.value = undefined
+  try {
+    await api.post('/api/v1/auth/password/send-bound-code')
+    passwordCodeCountdown.value = 60
+    if (passwordCodeTimer !== undefined) clearInterval(passwordCodeTimer)
+    passwordCodeTimer = setInterval(() => {
+      passwordCodeCountdown.value -= 1
+      if (passwordCodeCountdown.value <= 0 && passwordCodeTimer !== undefined) {
+        clearInterval(passwordCodeTimer)
+        passwordCodeTimer = undefined
+      }
+    }, 1000)
+  } catch (error) {
+    actionError.value = toErrorMessage(error)
+  } finally {
+    passwordCodeSending.value = false
+  }
+}
 
 async function savePassword(): Promise<void> {
   passwordSaving.value = true
@@ -224,6 +262,7 @@ async function savePassword(): Promise<void> {
   try {
     const body: Record<string, string> = { newPassword: passwordForm.fresh }
     if (passwordHas.value) body.currentPassword = passwordForm.current
+    else if (firstSetChannel.value === 'email') body.emailCode = passwordForm.code
     else body.smsCode = passwordForm.code
     await api.put('/api/v1/auth/password', body)
     passwordMessage.value = passwordHas.value
@@ -249,6 +288,7 @@ function toErrorMessage(error: unknown): string {
 onBeforeUnmount(() => {
   stopWechatBindPoll()
   if (bindCountdownTimer !== undefined) clearInterval(bindCountdownTimer)
+  if (passwordCodeTimer !== undefined) clearInterval(passwordCodeTimer)
 })
 </script>
 
@@ -350,6 +390,9 @@ onBeforeUnmount(() => {
                 >
                   {{ t.pages.account.bindEmail }}
                 </DsButton>
+                <DsButton v-if="!hasGithub" variant="secondary" size="sm" @click="startGithubBind">
+                  {{ t.pages.account.bindGithub }}
+                </DsButton>
               </div>
             </div>
 
@@ -410,12 +453,41 @@ onBeforeUnmount(() => {
                 :maxlength="128"
                 autocomplete="current-password"
               />
-              <template v-else>
+              <template v-else-if="firstSetChannel !== null">
                 <p class="account__panel-note">
-                  {{ t.pages.account.passwordSmsNote }}
+                  {{
+                    firstSetChannel === 'email'
+                      ? t.pages.account.passwordEmailNote
+                      : t.pages.account.passwordSmsNote
+                  }}
                 </p>
-                <DsInput v-model="passwordForm.code" :label="t.auth.smsCodeLabel" :maxlength="6" />
+                <div class="account__code-row">
+                  <DsInput
+                    v-model="passwordForm.code"
+                    :label="
+                      firstSetChannel === 'email' ? t.auth.emailCodeLabel : t.auth.smsCodeLabel
+                    "
+                    :maxlength="6"
+                  />
+                  <button
+                    type="button"
+                    class="account__send"
+                    :disabled="passwordCodeSending || passwordCodeCountdown > 0"
+                    @click="sendPasswordCode"
+                  >
+                    {{
+                      passwordCodeCountdown > 0
+                        ? t.auth.resendIn.replace('{s}', String(passwordCodeCountdown))
+                        : passwordCodeSending
+                          ? t.auth.sending
+                          : t.auth.getCode
+                    }}
+                  </button>
+                </div>
               </template>
+              <p v-else class="account__panel-note">
+                {{ t.pages.account.passwordNoChannelNote }}
+              </p>
               <DsInput
                 v-model="passwordForm.fresh"
                 :label="t.pages.account.newPassword"
@@ -428,7 +500,11 @@ onBeforeUnmount(() => {
                 <DsButton
                   type="submit"
                   size="sm"
-                  :disabled="passwordSaving || passwordForm.fresh.length < 8"
+                  :disabled="
+                    passwordSaving ||
+                    passwordForm.fresh.length < 8 ||
+                    (!passwordHas && firstSetChannel === null)
+                  "
                 >
                   {{ passwordSaving ? t.common.submitting : t.common.save }}
                 </DsButton>
@@ -709,6 +785,16 @@ onBeforeUnmount(() => {
 }
 
 .login-field-row > :first-child {
+  flex: 1;
+}
+
+.account__code-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.account__code-row > :first-child {
   flex: 1;
 }
 

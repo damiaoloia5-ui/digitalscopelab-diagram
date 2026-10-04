@@ -89,6 +89,12 @@ const enUS = {
     mockChannel: 'Mock channel',
     mockConfirm: 'Simulate scan confirmation',
     waitingConfirm: 'Waiting for confirmation…',
+    github: 'GitHub',
+    emailCodeLabel: 'Email code',
+    emailPlaceholder: 'you@example.com',
+    captchaLabel: 'Captcha',
+    captchaPlaceholder: 'Enter the 4 characters shown',
+    captchaRefresh: 'New image',
   },
   dialog: {
     login: {
@@ -100,10 +106,27 @@ const enUS = {
       tabWechat: 'WeChat QR',
       hint: 'If the phone number is not registered, an account will be created automatically after verification; this environment uses a mock SMS channel.',
       registerNote:
-        'An account is a username and a password. Binding a phone number or WeChat later is recommended so you can recover it (optional).',
+        'An account is a username and a password. Binding an email or GitHub is recommended so you can recover it — optional, but without a binding a lost password cannot be recovered.',
       wechatTip: 'Scan the QR code with WeChat',
       mockTag: 'Mock channel · not connected to real WeChat',
       refreshQr: 'Refresh QR code',
+      trackLabel: 'Sign-in tracks',
+      trackDomestic: 'China',
+      trackInternational: 'International',
+      tabEmail: 'Email code',
+      tabGithub: 'GitHub',
+      tabPasswordUsername: 'Username & password',
+      emailHint:
+        'If the email is not registered, an account will be created automatically after verification.',
+      githubHint:
+        'You will be redirected to GitHub to authorize, then returned here; the first authorization creates an account automatically.',
+      githubLoginButton: 'Continue with GitHub',
+      githubError: 'GitHub sign-in did not complete. Please try again.',
+      registerSuccessTitle: 'Account created',
+      registerBindHint:
+        'Binding an email or GitHub is recommended so you can recover your account — optional, but without a binding a lost password cannot be recovered.',
+      goBind: 'Bind in account center',
+      bindLater: 'Not now',
     },
     saveCloud: {
       title: 'Save to cloud',
@@ -791,15 +814,19 @@ const enUS = {
       bindPhone: 'Bind phone',
       bindWechat: 'Bind WeChat',
       bindEmail: 'Bind email',
+      bindGithub: 'Bind GitHub',
       passwordSetTag: 'Password set',
       unbind: 'Unbind',
       identitiesNote:
-        'Phone number and WeChat are sign-in identities; keep at least one. Displayed values are masked.',
+        'Phone, email, GitHub and more are sign-in identities; keep at least one. Displayed values are masked.',
       changePassword: 'Change password',
       setPasswordTitle: 'Set password',
       currentPassword: 'Current password',
       passwordSmsNote:
         'Setting a password for the first time requires an SMS code (sent to your bound phone number).',
+      passwordEmailNote:
+        'Setting a password for the first time requires an email code (sent to your bound email).',
+      passwordNoChannelNote: 'Bind an email or phone number before setting a password.',
       newPassword: 'New password',
       passwordUpdatedMsg: 'Password updated',
       passwordSetMsg: 'Password set',
