@@ -108,11 +108,11 @@ async function sendBindCode(): Promise<void> {
     // 手机绑定走需登录的 bind-send（服务端签发 purpose=BIND 的验证码）；
     // /sms/send 是游客登录码端点，body 指定 purpose 会被剥离，绑定确认必失败
     const path =
-      bindProvider.value === 'PHONE'
-        ? '/api/v1/auth/sms/bind-send'
-        : '/api/v1/auth/email/send'
+      bindProvider.value === 'PHONE' ? '/api/v1/auth/sms/bind-send' : '/api/v1/auth/email/send'
     const body =
-      bindProvider.value === 'PHONE' ? { phone: bindIdentifier.value } : { email: bindIdentifier.value }
+      bindProvider.value === 'PHONE'
+        ? { phone: bindIdentifier.value }
+        : { email: bindIdentifier.value }
     await api.post(path, body)
     bindCountdown.value = 60
     bindCountdownTimer = setInterval(() => {
