@@ -318,6 +318,13 @@ const zhCN = {
       issueAlterNoTable: 'ALTER TABLE {table}：找不到对应的 CREATE TABLE，该 ALTER 已跳过',
       issueAlterUnsupported:
         'ALTER TABLE {table} 的 {clause} 子句暂不支持（v0.14 计划支持），已跳过',
+      issueAlterColumnMissing: 'ALTER TABLE {table}：列 {column} 不存在，该子句未生效',
+      issueAlterDropIndexMissing: 'ALTER TABLE {table}：索引 {name} 不存在，DROP INDEX 未生效',
+      issueAlterDropSkipped:
+        '已跳过 ALTER TABLE {table} 的 DROP {clause} 子句（暂不支持，不影响既有实体提取）',
+      issueAlterAction: '期望 SET/DROP 后跟 NOT NULL 或 DEFAULT',
+      issueDropIndexNoTable: 'DROP INDEX {name} 指向未定义的表 {table}，已跳过',
+      issueDropIndexNotFound: 'DROP INDEX {name}：未找到对应索引，已跳过',
       issueDuplicateTable: '表 {table} 被重复定义（以最后一次为准）',
       issueCommentString: 'COMMENT 后应为字符串',
       issueUnknownColumnOption: '无法识别的列选项「{option}」，该表已跳过',

@@ -326,6 +326,15 @@ const enUS = {
       issueAlterNoTable: 'ALTER TABLE {table}: no matching CREATE TABLE found; ALTER skipped',
       issueAlterUnsupported:
         'The {clause} clause of ALTER TABLE {table} is not yet supported (planned for v0.14); skipped',
+      issueAlterColumnMissing:
+        'ALTER TABLE {table}: column {column} does not exist; the clause was not applied',
+      issueAlterDropIndexMissing:
+        'ALTER TABLE {table}: index {name} does not exist; DROP INDEX was not applied',
+      issueAlterDropSkipped:
+        'Skipped the DROP {clause} clause of ALTER TABLE {table} (not yet supported; existing entity extraction unaffected)',
+      issueAlterAction: 'Expected NOT NULL or DEFAULT after SET/DROP',
+      issueDropIndexNoTable: 'DROP INDEX {name} refers to an undefined table {table}; skipped',
+      issueDropIndexNotFound: 'DROP INDEX {name}: no matching index found; skipped',
       issueDuplicateTable: 'Table {table} is defined more than once (the last one wins)',
       issueCommentString: 'A string is expected after COMMENT',
       issueUnknownColumnOption: 'Unrecognized column option "{option}"; table skipped',
