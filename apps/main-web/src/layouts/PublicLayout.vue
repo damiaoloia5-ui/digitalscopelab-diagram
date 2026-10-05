@@ -3,7 +3,7 @@ import { publicConfig } from '@/config'
 import { APP_VERSION } from '@digitalscopelab/config'
 import { DsButton, DsLogo } from '@digitalscopelab/ui'
 
-import { onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import SiteNoticeBar from '@/components/SiteNoticeBar.vue'
@@ -16,6 +16,53 @@ const router = useRouter()
 function toggleLocale(): void {
   void router.push(locale.value === 'zh-CN' ? '/en' : '/')
 }
+
+/**
+ * W1-C6：移动端导航抽屉（≤760px 头部=品牌+汉堡+主 CTA；导航/语言/登录收进抽屉）。
+ * 交互语义对齐 main 仓 MobileDrawer：overlay 点击关闭、Escape 关闭、Tab 焦点圈
+ * 首末回绕、打开时 body 滚动锁、链接点击即关。桌面（>760px）零改动。
+ */
+const mobileNavOpen = ref(false)
+const drawerNav = ref<HTMLElement | null>(null)
+
+function closeMobileNav(): void {
+  mobileNavOpen.value = false
+}
+
+function onDrawerKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    closeMobileNav()
+    return
+  }
+  if (event.key !== 'Tab' || drawerNav.value === null) return
+  const focusables = Array.from(
+    drawerNav.value.querySelectorAll<HTMLElement>('a[href], button'),
+  ).filter((el) => el.offsetParent !== null)
+  if (focusables.length === 0) return
+  const first = focusables[0]!
+  const last = focusables[focusables.length - 1]!
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
+watch(mobileNavOpen, (open) => {
+  if (typeof document === 'undefined') return
+  document.body.style.overflow = open ? 'hidden' : ''
+  if (open) {
+    void nextTick(() => {
+      drawerNav.value?.querySelector<HTMLElement>('a[href], button')?.focus()
+    })
+  }
+})
+onBeforeUnmount(() => {
+  if (typeof document !== 'undefined') document.body.style.overflow = ''
+})
 
 /**
  * 编辑器入口：生产=同源 /editor（diagram 域名）；localhost（dev 或 preview）
@@ -88,6 +135,18 @@ onMounted(async () => {
           <a href="#faq">{{ t.nav.faq }}</a>
         </nav>
         <div class="site-header__actions">
+          <!-- W1-C6：≤760px 头部操作过载（actions 右缘 486px 全档越界被 clip 掩盖）——
+               窄屏只留 品牌+汉堡+主 CTA；导航/语言/登录收进抽屉（见下 Teleport） -->
+          <button
+            type="button"
+            class="site-header__menu-btn"
+            :aria-expanded="mobileNavOpen"
+            aria-controls="mobile-nav-drawer"
+            :aria-label="t.nav.menu"
+            @click="mobileNavOpen = true"
+          >
+            <span aria-hidden="true" class="site-header__menu-icon"><span></span><span></span><span></span></span>
+          </button>
           <button type="button" class="locale-toggle" :title="t.toggle.title" @click="toggleLocale">
             {{ t.toggle.label }}
           </button>
@@ -119,6 +178,64 @@ onMounted(async () => {
         </div>
       </div>
     </header>
+
+    <!-- W1-C6：移动端导航抽屉（≤760px；桌面不渲染入口也不触发） -->
+    <Teleport to="body">
+      <Transition name="drawer">
+        <div v-if="mobileNavOpen" class="mobile-drawer-root" role="presentation">
+          <div class="mobile-drawer-overlay" aria-hidden="true" @click="closeMobileNav" />
+          <nav
+            id="mobile-nav-drawer"
+            ref="drawerNav"
+            class="mobile-drawer"
+            role="dialog"
+            aria-modal="true"
+            :aria-label="t.nav.menu"
+            @click.stop
+            @keydown="onDrawerKeydown"
+          >
+            <div class="mobile-drawer__head">
+              <span class="mobile-drawer__title">{{ t.nav.menu }}</span>
+              <button
+                type="button"
+                class="mobile-drawer__close"
+                :aria-label="t.nav.close"
+                @click="closeMobileNav"
+              >
+                ×
+              </button>
+            </div>
+            <a :href="diagramUrl" target="_blank" rel="noopener noreferrer" @click="closeMobileNav">
+              Diagram
+            </a>
+            <a href="#modules" @click="closeMobileNav">{{ t.nav.modules }}</a>
+            <a href="#faq" @click="closeMobileNav">{{ t.nav.faq }}</a>
+            <button type="button" class="mobile-drawer__locale" @click="toggleLocale(); closeMobileNav()">
+              {{ t.toggle.label }}
+            </button>
+            <!-- 会话感知：与头部同语义（未登录=登录/注册；已登录=昵称→账号中心） -->
+            <a
+              v-if="userName === null"
+              :href="loginUrl"
+              class="mobile-drawer__login"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ t.nav.loginOrRegister }}
+            </a>
+            <a
+              v-else
+              :href="accountUrl"
+              class="mobile-drawer__login"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ userName }}
+            </a>
+          </nav>
+        </div>
+      </Transition>
+    </Teleport>
 
     <main id="main-content">
       <slot />
@@ -305,9 +422,166 @@ main {
   color: var(--ds-color-text-muted);
 }
 
+/* W1-C6：汉堡按钮（默认隐藏，≤760px 显示；44×44 触控标准） */
+.site-header__menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 8px;
+  background: none;
+  color: var(--ds-color-text-secondary);
+  cursor: pointer;
+}
+
+.site-header__menu-icon {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.site-header__menu-icon span {
+  display: block;
+  width: 20px;
+  height: 1px;
+  background: currentColor;
+}
+
+/* W1-C6：移动端导航抽屉（Teleport 到 body；scoped 样式对 Teleport 内容同样生效） */
+.mobile-drawer-root {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+}
+
+.mobile-drawer-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.mobile-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(320px, 85vw);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 16px 28px;
+  background: var(--ds-color-surface);
+  border-left: 1px solid var(--ds-color-line);
+  overflow-y: auto;
+}
+
+.mobile-drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.mobile-drawer__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ds-color-text);
+}
+
+.mobile-drawer__close {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 8px;
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ds-color-text-secondary);
+  cursor: pointer;
+}
+
+.mobile-drawer a,
+.mobile-drawer__locale {
+  padding: 12px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--ds-color-text-secondary);
+  font-size: 14px;
+  font-weight: 550;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mobile-drawer a:hover,
+.mobile-drawer__locale:hover {
+  color: var(--ds-color-text);
+  background: var(--ds-color-canvas);
+}
+
+.mobile-drawer__login {
+  margin-top: 8px;
+  border: 1px solid var(--ds-color-line);
+  text-align: center;
+}
+
+.drawer-enter-active,
+.drawer-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.drawer-enter-active .mobile-drawer,
+.drawer-leave-active .mobile-drawer {
+  transition: transform 0.25s ease;
+}
+
+.drawer-enter-from,
+.drawer-leave-to {
+  opacity: 0;
+}
+
+.drawer-enter-from .mobile-drawer,
+.drawer-leave-to .mobile-drawer {
+  transform: translateX(100%);
+}
+
 @media (max-width: 760px) {
   .site-header__nav {
     display: none;
+  }
+  /* W1-C6：窄屏头部只留 品牌+汉堡+主 CTA（此前 actions 右缘 486px 全档越界） */
+  .site-header__menu-btn {
+    display: inline-flex;
+  }
+  .locale-toggle,
+  .site-header__login {
+    display: none;
+  }
+  .site-header__inner {
+    gap: 10px;
+  }
+}
+
+/* W1-C6：320px 最小屏微缩档（品牌+汉堡+CTA 三件套刚好放下） */
+@media (max-width: 360px) {
+  .site-header__inner {
+    gap: 8px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .site-header__actions {
+    gap: 8px;
+  }
+  .site-header__brand :deep(.ds-logo__text) {
+    font-size: 13px;
+  }
+  .site-header__actions :deep(.ds-button) {
+    padding-left: 10px;
+    padding-right: 10px;
+    font-size: 12px;
   }
 }
 </style>

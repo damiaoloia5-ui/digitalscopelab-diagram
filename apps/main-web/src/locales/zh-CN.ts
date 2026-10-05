@@ -16,6 +16,8 @@ const zhCN = {
     home: '首页',
     primaryNav: '主导航',
     skipToContent: '跳到主要内容',
+    menu: '菜单',
+    close: '关闭',
   },
   toggle: {
     label: 'English',

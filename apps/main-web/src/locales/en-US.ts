@@ -18,6 +18,8 @@ export default {
     home: 'Home',
     primaryNav: 'Primary navigation',
     skipToContent: 'Skip to main content',
+    menu: 'Menu',
+    close: 'Close',
   },
   toggle: {
     label: '中文',
