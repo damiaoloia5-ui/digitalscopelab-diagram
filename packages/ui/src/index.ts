@@ -1,5 +1,6 @@
 import '@fontsource-variable/inter'
 import './styles/tokens.css'
+import './styles/dsl-tokens.css'
 import './styles/base.css'
 
 export { default as DsButton } from './components/DsButton.vue'

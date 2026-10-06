@@ -1,0 +1,127 @@
+/**
+ * DSL Design Tokens v1（Wave 1.1 Phase 3 / Final Completion Plan）
+ *
+ * 生态级统一设计令牌——所有者仓 = diagram packages/ui。
+ * 治理：ADR-027 镜像纪律；各仓持 dsl-tokens.css 镜像（check-dsl-token-sync 校验）。
+ *
+ * 原则：
+ * - --dsl- 前缀与既有 --ds- 前缀共存（渐进迁移，不删旧令牌）
+ * - 明暗双值（data-dsl-theme 属性切换，默认 light——D-A 裁定）
+ * - 各产品气质保留：Main 琥珀 / Intel Terminal Noir / Tools 紫 / Diagram teal
+ *   均为产品私有 token，不进生态层
+ * - 取值依据见 DESIGN_SYSTEM_V1_PLAN.md §二（非复制单仓，取生态中位/共识值）
+ */
+
+:root,
+[data-dsl-theme='light'] {
+  /* ===== Color · 6 semantic roles ===== */
+  --dsl-bg:               #fafbfd;
+  --dsl-surface:          #ffffff;
+  --dsl-surface-alt:      #f0f2f7;
+  --dsl-border:           #e2e7ee;
+  --dsl-border-strong:    #cbd2dd;
+  --dsl-text:             #1a2233;
+  --dsl-text-muted:       #475569;
+  --dsl-text-faint:       #8c99ad;
+  --dsl-primary:          #2456e6;
+  --dsl-primary-hover:    #1c43bd;
+  --dsl-primary-soft:     #e9effd;
+  --dsl-success:          #0e9f6e;
+  --dsl-warning:          #d97706;
+  --dsl-danger:           #dc2626;
+  --dsl-info:             #0369a1;
+
+  /* ===== Shadow ===== */
+  --dsl-shadow-sm:        0 1px 2px rgba(20, 30, 60, 0.06);
+  --dsl-shadow-md:        0 4px 16px -4px rgba(20, 30, 60, 0.12);
+  --dsl-shadow-lg:        0 12px 32px -8px rgba(20, 30, 60, 0.18);
+  --dsl-shadow-hover:     0 2px 6px rgba(20, 30, 60, 0.08),
+                          0 16px 40px -12px rgba(20, 30, 60, 0.22);
+
+  color-scheme: light;
+}
+
+[data-dsl-theme='dark'] {
+  --dsl-bg:               #0c0d10;
+  --dsl-surface:          #151821;
+  --dsl-surface-alt:      #1c2130;
+  --dsl-border:           #262c3d;
+  --dsl-border-strong:    #3a4257;
+  --dsl-text:             #e8ecf4;
+  --dsl-text-muted:       #94a0b8;
+  --dsl-text-faint:       #64748b;
+  --dsl-primary:          #5b8cff;
+  --dsl-primary-hover:    #7aa8ff;
+  --dsl-primary-soft:     rgba(91, 140, 255, 0.14);
+  --dsl-success:          #34d399;
+  --dsl-warning:          #fbbf24;
+  --dsl-danger:           #fb7185;
+  --dsl-info:             #38bdf8;
+
+  --dsl-shadow-sm:        0 1px 2px rgba(0, 0, 0, 0.3);
+  --dsl-shadow-md:        0 4px 16px -4px rgba(0, 0, 0, 0.4);
+  --dsl-shadow-lg:        0 12px 32px -8px rgba(0, 0, 0, 0.5);
+  --dsl-shadow-hover:     0 2px 6px rgba(0, 0, 0, 0.3),
+                          0 16px 40px -12px rgba(0, 0, 0, 0.5);
+
+  color-scheme: dark;
+}
+
+/* ===== Typography（主题无关，单值） ===== */
+:root {
+  --dsl-font-sans: 'Inter Variable', 'Inter', -apple-system, 'Segoe UI',
+    'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+  --dsl-font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Code',
+    'SF Mono', Consolas, monospace;
+
+  --dsl-text-xs:          0.75rem;    /* 12px */
+  --dsl-text-sm:          0.875rem;   /* 14px */
+  --dsl-text-base:        0.9375rem;  /* 15px — 生态基准（5/6 仓用 15px） */
+  --dsl-text-md:          1rem;       /* 16px */
+  --dsl-text-lg:          1.125rem;   /* 18px */
+  --dsl-text-xl:          1.375rem;   /* 22px — H3 */
+  --dsl-text-2xl:         1.625rem;   /* 26px — H2 */
+  --dsl-text-3xl:         2rem;       /* 32px — H1 */
+
+  --dsl-lh-tight:         1.25;
+  --dsl-lh-normal:        1.6;
+  --dsl-lh-relaxed:       1.75;
+
+  /* ===== Spacing（4px 基准） ===== */
+  --dsl-space-1:          4px;
+  --dsl-space-2:          8px;
+  --dsl-space-3:          12px;
+  --dsl-space-4:          16px;
+  --dsl-space-5:          20px;
+  --dsl-space-6:          24px;
+  --dsl-space-8:          32px;
+  --dsl-space-10:         40px;
+  --dsl-space-12:         48px;
+  --dsl-space-16:         64px;
+
+  /* ===== Border Radius ===== */
+  --dsl-radius-sm:        6px;
+  --dsl-radius-md:        10px;
+  --dsl-radius-lg:        14px;
+  --dsl-radius-full:      999px;
+
+  /* ===== Motion ===== */
+  --dsl-dur-fast:         120ms;
+  --dsl-dur-base:         200ms;
+  --dsl-dur-slow:         320ms;
+  --dsl-ease-out:         cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dsl-ease-in-out:      cubic-bezier(0.65, 0, 0.35, 1);
+  --dsl-ease-spring:      cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  /* ===== Z-Index ===== */
+  --dsl-z-sticky:         100;
+  --dsl-z-drawer:         400;
+  --dsl-z-overlay:        500;
+  --dsl-z-modal:          600;
+
+  /* ===== Breakpoint（供 JS 消费，CSS 用 media query） ===== */
+  --dsl-bp-sm:            640px;
+  --dsl-bp-md:            768px;
+  --dsl-bp-lg:            1024px;
+  --dsl-bp-xl:            1280px;
+}
