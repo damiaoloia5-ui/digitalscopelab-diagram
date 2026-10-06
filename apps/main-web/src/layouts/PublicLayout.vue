@@ -30,6 +30,13 @@ function closeMobileNav(): void {
   mobileNavOpen.value = false
 }
 
+/** 抽屉内语言切换：切 URL 并收抽屉（多语句内联 handler 折行会被 Vue dev
+    编译器拒析——收敛为具名函数，W1.1 Phase 0.5 验收修复） */
+function onDrawerLocaleClick(): void {
+  toggleLocale()
+  closeMobileNav()
+}
+
 function onDrawerKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     event.preventDefault()
@@ -213,14 +220,7 @@ onMounted(async () => {
             </a>
             <a href="#modules" @click="closeMobileNav">{{ t.nav.modules }}</a>
             <a href="#faq" @click="closeMobileNav">{{ t.nav.faq }}</a>
-            <button
-              type="button"
-              class="mobile-drawer__locale"
-              @click="
-                toggleLocale()
-                closeMobileNav()
-              "
-            >
+            <button type="button" class="mobile-drawer__locale" @click="onDrawerLocaleClick">
               {{ t.toggle.label }}
             </button>
             <!-- 会话感知：与头部同语义（未登录=登录/注册；已登录=昵称→账号中心） -->
