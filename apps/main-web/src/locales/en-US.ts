@@ -150,6 +150,7 @@ export default {
     ],
   },
   footer: {
+    ecosystem: 'Ecosystem',
     platformVersion: 'Platform version',
     currentVersion: 'Current version',
     note: 'This site never displays fabricated users, orders or operational data; product status reflects actual delivery.',

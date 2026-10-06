@@ -7,6 +7,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import SiteNoticeBar from '@/components/SiteNoticeBar.vue'
+import { ecoFooterGroups, ecoFooterHref, ecoFooterLabel } from '@/config/eco-footer'
 import { useI18n } from '@/locales'
 
 const { t, locale } = useI18n()
@@ -145,7 +146,9 @@ onMounted(async () => {
             :aria-label="t.nav.menu"
             @click="mobileNavOpen = true"
           >
-            <span aria-hidden="true" class="site-header__menu-icon"><span></span><span></span><span></span></span>
+            <span aria-hidden="true" class="site-header__menu-icon"
+              ><span></span><span></span><span></span
+            ></span>
           </button>
           <button type="button" class="locale-toggle" :title="t.toggle.title" @click="toggleLocale">
             {{ t.toggle.label }}
@@ -210,7 +213,14 @@ onMounted(async () => {
             </a>
             <a href="#modules" @click="closeMobileNav">{{ t.nav.modules }}</a>
             <a href="#faq" @click="closeMobileNav">{{ t.nav.faq }}</a>
-            <button type="button" class="mobile-drawer__locale" @click="toggleLocale(); closeMobileNav()">
+            <button
+              type="button"
+              class="mobile-drawer__locale"
+              @click="
+                toggleLocale()
+                closeMobileNav()
+              "
+            >
               {{ t.toggle.label }}
             </button>
             <!-- 会话感知：与头部同语义（未登录=登录/注册；已登录=昵称→账号中心） -->
@@ -243,16 +253,26 @@ onMounted(async () => {
 
     <footer class="site-footer">
       <div class="ds-container site-footer__inner">
+        <!-- W1.1/Task B：统一生态 Footer（契约镜像渲染；跨站跳转统一新标签） -->
+        <nav class="site-footer__eco" :aria-label="t.footer.ecosystem">
+          <div v-for="group in ecoFooterGroups" :key="group.id" class="site-footer__eco-group">
+            <span class="site-footer__eco-label">{{ ecoFooterLabel(group, locale) }}</span>
+            <a
+              v-for="link in group.links"
+              :key="link.id"
+              :href="ecoFooterHref(link.url)"
+              target="_blank"
+              rel="noopener noreferrer"
+              >{{ ecoFooterLabel(link, locale) }}</a
+            >
+          </div>
+        </nav>
         <div class="site-footer__meta">
           <DsLogo :show-text="false" :size="20" />
           <span>© {{ year }} DigitalScopeLab</span>
           <span class="site-footer__dot" aria-hidden="true">·</span>
           <span
             >{{ t.footer.platformVersion }} <code>v{{ APP_VERSION }}</code></span
-          >
-          <span class="site-footer__dot" aria-hidden="true">·</span>
-          <span
-            >{{ t.footer.currentVersion }} <code>v{{ APP_VERSION }}</code></span
           >
           <span class="site-footer__dot" aria-hidden="true">·</span>
           <code>{{ locale }}</code>
@@ -395,6 +415,36 @@ main {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+/* W1.1/Task B：生态分组导航（组标签 + 行内链接，窄屏自然换行） */
+.site-footer__eco {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ds-color-line);
+  font-size: 13px;
+}
+
+.site-footer__eco-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.site-footer__eco-label {
+  color: var(--ds-color-text-muted);
+  font-size: 12px;
+}
+
+.site-footer__eco a {
+  color: var(--ds-color-text-secondary);
+  text-decoration: none;
+}
+
+.site-footer__eco a:hover {
+  color: var(--ds-color-primary-strong);
 }
 
 .site-footer__meta {

@@ -134,6 +134,7 @@ const zhCN = {
     ],
   },
   footer: {
+    ecosystem: '生态',
     platformVersion: '平台版本',
     currentVersion: '当前版本',
     note: '本站不展示任何虚构的用户、订单或运营数据；所有产品状态以实际交付进度为准。',
