@@ -77,8 +77,17 @@ export const useUserStore = defineStore('user', () => {
     await fetchMe()
   }
 
+  /**
+   * 登出（W1.1/C09 · P-A1 纪律）：服务端会话销毁失败（网络/会话已过期 401）
+   * 不得阻塞本地清理——先请求后清理，请求吞错（Cookie 随过期自然失效；
+   * 服务端孤儿会话按 TTL 回收），保证界面始终回到诚实的游客态。
+   */
   async function logout(): Promise<void> {
-    await api.post('/api/v1/auth/logout')
+    try {
+      await api.post('/api/v1/auth/logout')
+    } catch {
+      /* 服务端不可达或会话已失效：本地态照清 */
+    }
     user.value = null
     identities.value = []
   }

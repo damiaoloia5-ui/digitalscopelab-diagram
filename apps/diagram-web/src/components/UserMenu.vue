@@ -14,6 +14,7 @@ const router = useRouter()
 const userStore = useUserStore()
 const menuOpen = ref(false)
 const loginOpen = ref(false)
+const loggingOut = ref(false)
 const root = ref<HTMLElement | null>(null)
 
 function toggleMenu(): void {
@@ -25,8 +26,14 @@ function onDocumentClick(event: MouseEvent): void {
 }
 
 async function handleLogout(): Promise<void> {
+  if (loggingOut.value) return
+  loggingOut.value = true
   menuOpen.value = false
-  await userStore.logout()
+  try {
+    await userStore.logout()
+  } finally {
+    loggingOut.value = false
+  }
 }
 
 onMounted(() => {
@@ -73,8 +80,14 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
           >
             {{ t.nav.account }}
           </RouterLink>
-          <button type="button" class="user-menu__item" role="menuitem" @click="handleLogout">
-            {{ t.nav.logout }}
+          <button
+            type="button"
+            class="user-menu__item"
+            role="menuitem"
+            :disabled="loggingOut"
+            @click="handleLogout"
+          >
+            {{ loggingOut ? '…' : t.nav.logout }}
           </button>
         </div>
       </Transition>
