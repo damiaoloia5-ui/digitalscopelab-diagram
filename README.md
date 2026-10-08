@@ -1,6 +1,8 @@
 # DigitalScope Diagram
 
-DigitalScopeLab 生态的在线软件工程与专业制图产品（当前版本 **0.12**），
+> 生态当前状态与本轮验收边界：[工作区当前状态](../../docs/ECOSYSTEM_CURRENT_STATE.md)（2026-10-08）；历史记录不代表今天的生产状态。
+
+DigitalScopeLab 生态的在线软件工程与专业制图产品（当前源码版本以 `package.json` 为准），
 部署于 `diagram.digitalscopelab.com`（根 = 产品 Landing，`/editor/` = 编辑器，旧深链 301）。
 本仓由原 digitalscopelab-platform 仓原地演变而来（ADR-026，完整 git 历史保留）。
 
