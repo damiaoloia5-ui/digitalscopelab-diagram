@@ -958,6 +958,8 @@ onBeforeUnmount(() => {
   }
 
   .workbench__canvas {
+    /* A definite height lets the nested 100% canvas resolve in the column layout. */
+    flex: none;
     height: 64vh;
   }
 }

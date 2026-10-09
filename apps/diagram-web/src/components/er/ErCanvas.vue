@@ -611,4 +611,18 @@ defineExpose({ chenCanvas })
   background-color: var(--ds-color-line);
   margin: 0 2px;
 }
+
+@media (max-width: 860px) and (pointer: coarse) {
+  .er-canvas__toolbar {
+    width: max-content;
+    max-width: calc(100% - 16px);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .er-canvas__toolbar > * {
+    flex: none;
+    white-space: nowrap;
+  }
+}
 </style>
